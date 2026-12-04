@@ -1,5 +1,6 @@
 const net = require('node:net')
 const os = require('node:os')
+const dgram = require('node:dgram')
 const crypto = require('node:crypto')
 const { EventEmitter } = require('node:events')
 const { WebSocketServer } = require('ws')
@@ -11,6 +12,8 @@ const CONNECT_TIMEOUT_MS = 10_000
 const MIN_PASSWORD_LENGTH = 4
 const MAX_PASSWORD_LENGTH = 64
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const DISCOVERY_PORT = 41234
+const DISCOVERY_REQUEST = { t: 'yijian-lan-discover', v: 1 }
 
 function randomRoomId() {
   let id = ''
@@ -28,6 +31,22 @@ function safeEqual(a, b) {
   const right = Buffer.from(String(b))
   if (left.length !== right.length) return false
   return crypto.timingSafeEqual(left, right)
+}
+
+function parseDiscoveryRoom(message) {
+  if (!message || typeof message !== 'object') return null
+  if (message.t !== 'yijian-lan-room' || message.v !== 1) return null
+  const roomId = typeof message.roomId === 'string' ? message.roomId.slice(0, 12) : ''
+  const port = Number(message.port)
+  if (!roomId || !Number.isInteger(port) || port < 1 || port > 65535) return null
+  return {
+    roomId,
+    port,
+    wsPort: Number.isInteger(Number(message.wsPort)) ? Number(message.wsPort) : null,
+    maxPeers: Math.max(1, Math.min(7, Number(message.maxPeers) || 1)),
+    hostName: typeof message.hostName === 'string' ? message.hostName.slice(0, 24) : '房主',
+    gameId: typeof message.gameId === 'string' ? message.gameId.slice(0, 32) : '',
+  }
 }
 
 function networkAddresses() {
@@ -117,6 +136,8 @@ class LanService extends EventEmitter {
     this.peerSequence = 0
     this.intentionalClose = false
     this.guestConnected = false
+    this.discoverySocket = null
+    this.gameId = ''
   }
 
   getAddresses() {
@@ -136,8 +157,9 @@ class LanService extends EventEmitter {
     }
   }
 
-  async host({ port = 8765, password, maxPeers = 1, name = '房主' } = {}) {
+  async host({ port = 8765, password, maxPeers = 1, name = '房主', gameId = '' } = {}) {
     this.closeSilently()
+    this.gameId = typeof gameId === 'string' ? gameId.slice(0, 32) : ''
     const listenPort = normalizePort(port)
     if (listenPort === null || (listenPort !== 0 && listenPort < 1024)) {
       return { ok: false, error: '端口需要在 1024–65535 之间' }
@@ -232,6 +254,7 @@ class LanService extends EventEmitter {
       wsPort: this.wsPort,
       maxPeers: this.maxPeers,
     })
+    this.startDiscovery()
 
     return {
       ok: true,
@@ -338,6 +361,120 @@ class LanService extends EventEmitter {
         this.emitEvent({ type: 'closed', reason: '与房主的连接已断开' })
         this.mode = 'idle'
       })
+    })
+  }
+
+  startDiscovery() {
+    this.stopDiscovery()
+    if (!this.roomId || !this.port) return
+    const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true })
+    this.discoverySocket = socket
+    socket.on('error', () => {
+      this.stopDiscovery()
+    })
+    socket.on('message', (buffer, rinfo) => {
+      let message = null
+      try {
+        message = JSON.parse(buffer.toString('utf8'))
+      } catch {
+        return
+      }
+      if (!message || message.t !== DISCOVERY_REQUEST.t) return
+      const payload = Buffer.from(JSON.stringify({
+        t: 'yijian-lan-room',
+        v: 1,
+        roomId: this.roomId,
+        port: this.port,
+        wsPort: this.wsPort,
+        maxPeers: this.maxPeers,
+        hostName: this.hostName,
+        gameId: this.gameId,
+      }))
+      try {
+        socket.send(payload, rinfo.port, rinfo.address)
+      } catch {
+        /* noop */
+      }
+    })
+    try {
+      socket.bind(DISCOVERY_PORT, () => {
+        try {
+          socket.setBroadcast(true)
+        } catch {
+          /* noop */
+        }
+      })
+    } catch {
+      this.stopDiscovery()
+    }
+  }
+
+  stopDiscovery() {
+    if (!this.discoverySocket) return
+    const socket = this.discoverySocket
+    this.discoverySocket = null
+    try {
+      socket.close()
+    } catch {
+      /* noop */
+    }
+  }
+
+  discoverRooms({ timeout = 1400, gameId = '' } = {}) {
+    return new Promise((resolve) => {
+      const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true })
+      const rooms = new Map()
+      let settled = false
+      const finish = () => {
+        if (settled) return
+        settled = true
+        try {
+          socket.close()
+        } catch {
+          /* noop */
+        }
+        resolve({ ok: true, rooms: [...rooms.values()] })
+      }
+      const timer = setTimeout(finish, Math.max(300, Math.min(5000, Number(timeout) || 1400)))
+      socket.on('error', () => {
+        clearTimeout(timer)
+        if (!settled) {
+          settled = true
+          resolve({ ok: false, error: '无法扫描局域网房间', rooms: [] })
+        }
+      })
+      socket.on('message', (buffer, rinfo) => {
+        let message = null
+        try {
+          message = JSON.parse(buffer.toString('utf8'))
+        } catch {
+          return
+        }
+        const room = parseDiscoveryRoom(message)
+        if (!room) return
+        if (gameId && room.gameId && room.gameId !== gameId) return
+        room.host = rinfo.address
+        room.key = `${room.roomId}:${room.port}`
+        const existing = rooms.get(room.key)
+        if (!existing) rooms.set(room.key, room)
+        else if (existing.host === '127.0.0.1' && room.host !== '127.0.0.1') rooms.set(room.key, room)
+      })
+      try {
+        socket.bind(0, () => {
+          try {
+            socket.setBroadcast(true)
+            const payload = Buffer.from(JSON.stringify(DISCOVERY_REQUEST))
+            socket.send(payload, DISCOVERY_PORT, '255.255.255.255')
+            socket.send(payload, DISCOVERY_PORT, '127.0.0.1')
+          } catch {
+            clearTimeout(timer)
+            finish()
+          }
+        })
+      } catch {
+        clearTimeout(timer)
+        finish()
+      }
     })
   }
 
@@ -566,6 +703,7 @@ class LanService extends EventEmitter {
 
   closeSilently() {
     this.intentionalClose = true
+    this.stopDiscovery()
     for (const pending of this.pending) {
       clearTimeout(pending.timer)
       pending.socket.destroy()
@@ -608,6 +746,7 @@ class LanService extends EventEmitter {
     this.guestConnected = false
     this.maxPeers = 1
     this.intentionalClose = false
+    this.gameId = ''
   }
 
   emitEvent(data) {
@@ -615,4 +754,4 @@ class LanService extends EventEmitter {
   }
 }
 
-module.exports = { LanService, networkAddresses, proofFor }
+module.exports = { LanService, networkAddresses, proofFor, parseDiscoveryRoom, DISCOVERY_PORT }

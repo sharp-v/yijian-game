@@ -347,6 +347,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 新增「跳棋」：8×8 英式跳棋，强制吃子、连吃、升王与三档 AI
 - 新增「接龙」：Klondike 纸牌接龙，支持翻牌堆、基础堆、撤销和键盘快捷操作
 - 新增全局手柄支持：方向键/左摇杆映射方向，A 确认，B 取消；设置里可关闭
+- 局域网支持自动发现房间：同一局域网内扫描房主房间，回填 IP 和端口后输口令加入
 
 ## 显示大小与长辈模式
 
@@ -419,9 +420,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.2.5-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.2.5-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.2.5-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.2.6-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.2.6-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.2.6-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
@@ -431,7 +432,7 @@ Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；�
 npm test
 ```
 
-目前包含 **100 个规则 / 网络测试**：
+目前包含 **101 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。

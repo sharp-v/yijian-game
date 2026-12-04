@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('yijian', {
     leave: () => ipcRenderer.invoke('lan:leave'),
     status: () => ipcRenderer.invoke('lan:status'),
     addresses: () => ipcRenderer.invoke('lan:addresses'),
+    discoverRooms: (options) => ipcRenderer.invoke('lan:discover', options),
     onEvent: (callback) => {
       const listener = (_event, data) => callback(data)
       ipcRenderer.on('lan:event', listener)

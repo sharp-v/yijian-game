@@ -117,6 +117,10 @@ ipcMain.handle('lan:kick', (event, payload) => {
 ipcMain.handle('lan:leave', () => lan.leave('联机已结束'))
 ipcMain.handle('lan:status', () => lan.status())
 ipcMain.handle('lan:addresses', () => lan.getAddresses())
+ipcMain.handle('lan:discover', (event, options) => {
+  if (!fromAppWindow(event)) return { ok: false, rooms: [], error: '无效的调用来源' }
+  return lan.discoverRooms(options)
+})
 
 app.on('before-quit', () => {
   lan.leave('应用即将关闭')

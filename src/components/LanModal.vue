@@ -45,6 +45,9 @@ const p2pInput = ref('')
 const p2pAnswerInput = ref('')
 const peerCodeInput = ref('')
 const recentRooms = ref([])
+const discoveredRooms = ref([])
+const scanning = ref(false)
+const scannedOnce = ref(false)
 
 onMounted(() => {
   persistNickname()
@@ -109,6 +112,7 @@ async function startHosting() {
     password: password.value.trim(),
     maxPeers: props.maxPeers,
     name: nickname.value,
+    gameId: props.game.id,
   })
   busy.value = false
   if (!result.ok) localError.value = result.error
@@ -214,6 +218,25 @@ function usingRecentRoom(room) {
 
 function forgetRecentRoom(room) {
   recentRooms.value = removeRecentRoom(roomKey(room))
+}
+
+async function scanRooms() {
+  if (!lan.canDiscover || scanning.value) return
+  scanning.value = true
+  localError.value = ''
+  const result = await lan.discoverRooms({ gameId: props.game.id, timeout: 1400 })
+  scanning.value = false
+  scannedOnce.value = true
+  if (!result.ok) localError.value = result.error
+  else discoveredRooms.value = result.rooms || []
+}
+
+function useDiscoveredRoom(room) {
+  tab.value = 'join'
+  joinHost.value = room.host
+  joinPort.value = String(room.port)
+  joinPassword.value = ''
+  localError.value = ''
 }
 
 async function createP2PRoom() {
@@ -491,6 +514,28 @@ function close() {
 
       <template v-else-if="tab === 'join' && !hosting && !joined">
         <p class="lan-desc">输入房主屏幕上的局域网 IP、端口和口令。电脑版填 PC 端口；手机 / 平板填手机端口。</p>
+        <div v-if="lan.canDiscover" class="lan-discovery">
+          <div class="lan-discovery-head">
+            <span>局域网房间</span>
+            <button class="mini-action" type="button" :disabled="scanning" @click="scanRooms">
+              {{ scanning ? '扫描中…' : '扫描' }}
+            </button>
+          </div>
+          <div v-if="discoveredRooms.length" class="lan-discovery-list">
+            <button
+              v-for="room in discoveredRooms"
+              :key="room.key || `${room.host}:${room.port}`"
+              type="button"
+              class="lan-discovery-room"
+              @click="useDiscoveredRoom(room)"
+            >
+              <span>{{ room.hostName }}</span>
+              <em>{{ room.host }}:{{ room.port }} · 房间 {{ room.roomId }}</em>
+            </button>
+          </div>
+          <p v-else-if="scannedOnce" class="lan-discovery-empty">没有发现房间。确认房主已创建房间，且在同一局域网。</p>
+          <p v-else class="lan-discovery-empty">点击扫描，查找同一局域网里正在开房的设备。</p>
+        </div>
         <div class="lan-form">
           <label>
             <span>房主 IP</span>
@@ -747,6 +792,68 @@ function close() {
   border: 1px solid rgba(var(--gold-rgb), 0.14);
   border-radius: 8px;
   background: rgba(var(--gold-rgb), 0.035);
+}
+
+.lan-discovery {
+  margin-bottom: 12px;
+  padding: 9px 10px;
+  border: 1px solid rgba(var(--jade-rgb, 127, 214, 173), 0.16);
+  border-radius: 8px;
+  background: rgba(127, 214, 173, 0.04);
+}
+
+.lan-discovery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-soft);
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.lan-discovery-head .mini-action {
+  height: 25px;
+}
+
+.lan-discovery-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.lan-discovery-room {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lan-discovery-room:hover {
+  border-color: rgba(var(--gold-rgb), 0.3);
+}
+
+.lan-discovery-room span {
+  font-size: calc((10px) * var(--text-scale, 1));
+}
+
+.lan-discovery-room em {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+  font-style: normal;
+}
+
+.lan-discovery-empty {
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  line-height: 1.6;
 }
 
 .recent-rooms-head {

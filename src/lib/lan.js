@@ -707,6 +707,17 @@ export function useLan() {
     return []
   }
 
+  async function discoverRooms(options = {}) {
+    if (!api?.discoverRooms) {
+      return { ok: false, rooms: [], error: '当前环境不支持自动发现房间' }
+    }
+    try {
+      return await api.discoverRooms(options)
+    } catch {
+      return { ok: false, rooms: [], error: '扫描房间失败' }
+    }
+  }
+
   function onMessage(callback) {
     bind()
     messageListeners.add(callback)
@@ -730,10 +741,12 @@ export function useLan() {
     available: Boolean(api || mobileApi || p2pSupported),
     canHost: Boolean(api),
     canP2P: p2pSupported,
+    canDiscover: Boolean(api?.discoverRooms),
     host,
     join,
     leave,
     send,
+    discoverRooms,
     peerHost: createPeerHost,
     peerJoin: joinPeerRoom,
     canPeer: p2pSupported,
