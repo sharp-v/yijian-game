@@ -1,6 +1,7 @@
-const SUIT_ORDER = ['m', 'p', 's', 'z']
-const SUIT_LABELS = { m: '万', p: '筒', s: '条', z: '字' }
+const SUIT_ORDER = ['m', 'p', 's', 'z', 'f']
+const SUIT_LABELS = { m: '万', p: '筒', s: '条', z: '字', f: '花' }
 const HONOR_LABELS = ['东', '南', '西', '北', '中', '发', '白']
+export const FLOWER_LABELS = ['梅', '兰', '竹', '菊', '春', '夏', '秋', '冬']
 
 export const MAHJONG_PLAYER_COUNT = 4
 
@@ -29,11 +30,12 @@ export const MAHJONG_VARIANTS = {
     id: 'guobiao',
     name: '国标麻将',
     short: '8 番',
-    description: '136 张，可吃碰杠；简化算番，8 番底分 + 常见番型。',
+    description: '136 张 + 8 张花牌，可吃碰杠；简化算番，8 番底分 + 常见番型。',
     includeHonors: true,
     allowChi: true,
     missingSuit: false,
     scoring: 'guobiao',
+    flowers: true,
   },
 }
 
@@ -43,12 +45,14 @@ export function getMahjongVariant(id) {
 
 export function tileLabel(tile) {
   if (!tile) return ''
+  if (tile.suit === 'f') return FLOWER_LABELS[tile.rank - 1] ?? '花'
   if (tile.suit === 'z') return HONOR_LABELS[tile.rank - 1] ?? '字'
   return `${tile.rank}${SUIT_LABELS[tile.suit] ?? ''}`
 }
 
 export function tileShortLabel(tile) {
   if (!tile) return ''
+  if (tile.suit === 'f') return FLOWER_LABELS[tile.rank - 1] ?? '花'
   if (tile.suit === 'z') return HONOR_LABELS[tile.rank - 1] ?? '字'
   return `${tile.rank}${tile.suit.toUpperCase()}`
 }
@@ -59,6 +63,16 @@ export function sortTiles(tiles) {
     if (suit !== 0) return suit
     return a.rank - b.rank || String(a.id).localeCompare(String(b.id))
   })
+}
+
+export function createFlowerTiles() {
+  return FLOWER_LABELS.map((name, index) => ({
+    id: `f${index + 1}`,
+    suit: 'f',
+    rank: index + 1,
+    flower: true,
+    name,
+  }))
 }
 
 export function createTileSet(includeHonors = true) {
@@ -224,9 +238,40 @@ export function chiOptions(hand, tile) {
   return options
 }
 
+function drawNonFlower(game, player) {
+  if (!game.flowers) game.flowers = [[], [], [], []]
+  while (game.wall.length) {
+    const tile = game.wall.pop()
+    if (tile.flower) {
+      game.flowers[player].push(tile)
+      continue
+    }
+    return tile
+  }
+  return null
+}
+
+function replaceInitialFlowers(game) {
+  for (let player = 0; player < 4; player += 1) {
+    let flower = game.hands[player].find((tile) => tile.flower)
+    while (flower) {
+      game.hands[player].splice(game.hands[player].indexOf(flower), 1)
+      game.flowers[player].push(flower)
+      const replacement = drawNonFlower(game, player)
+      if (!replacement) break
+      game.hands[player].push(replacement)
+      flower = game.hands[player].find((tile) => tile.flower)
+    }
+  }
+}
+
 export function createGame(rng = Math.random, variantId = 'tuiduhu', dealer = 0) {
   const variant = getMahjongVariant(variantId)
-  const wall = shuffle(createTileSet(variant.includeHonors), rng)
+  const deck = [
+    ...createTileSet(variant.includeHonors),
+    ...(variant.flowers ? createFlowerTiles() : []),
+  ]
+  const wall = shuffle(deck, rng)
   const hands = [[], [], [], []]
   for (let round = 0; round < 13; round += 1) {
     for (let player = 0; player < 4; player += 1) {
@@ -234,29 +279,16 @@ export function createGame(rng = Math.random, variantId = 'tuiduhu', dealer = 0)
     }
   }
   hands[dealer].push(wall.shift())
-  for (let player = 0; player < 4; player += 1) hands[player] = sortTiles(hands[player])
 
-  const missingSuit = [null, null, null, null]
-  if (variant.missingSuit) {
-    for (let player = 0; player < 4; player += 1) {
-      const suitCounts = { m: 0, p: 0, s: 0 }
-      for (const tile of hands[player]) {
-        if (suitCounts[tile.suit] !== undefined) suitCounts[tile.suit] += 1
-      }
-      const lowest = Math.min(...Object.values(suitCounts))
-      const candidates = Object.keys(suitCounts).filter((suit) => suitCounts[suit] === lowest)
-      missingSuit[player] = candidates[player % candidates.length]
-    }
-  }
-
-  return {
+  const game = {
     variant: variant.id,
-    missingSuit,
+    missingSuit: [null, null, null, null],
     phase: 'discard',
     turn: dealer,
     dealer,
     wall,
     hands,
+    flowers: [[], [], [], []],
     melds: [[], [], [], []],
     discards: [],
     lastDiscard: null,
@@ -268,6 +300,24 @@ export function createGame(rng = Math.random, variantId = 'tuiduhu', dealer = 0)
     result: null,
     round: 1,
   }
+
+  if (variant.flowers) replaceInitialFlowers(game)
+  for (let player = 0; player < 4; player += 1) game.hands[player] = sortTiles(game.hands[player])
+
+  const missingSuit = game.missingSuit
+  if (variant.missingSuit) {
+    for (let player = 0; player < 4; player += 1) {
+      const suitCounts = { m: 0, p: 0, s: 0 }
+      for (const tile of game.hands[player]) {
+        if (suitCounts[tile.suit] !== undefined) suitCounts[tile.suit] += 1
+      }
+      const lowest = Math.min(...Object.values(suitCounts))
+      const candidates = Object.keys(suitCounts).filter((suit) => suitCounts[suit] === lowest)
+      missingSuit[player] = candidates[player % candidates.length]
+    }
+  }
+
+  return game
 }
 
 export function getCounts(hand) {
@@ -457,6 +507,7 @@ function scoreSimple(game, player, selfDraw, sevenPairs) {
   const noTerminals = allTiles.every(
     (tile) => tile.suit === 'z' || (tile.rank !== 1 && tile.rank !== 9),
   )
+  const flowerCount = game.flowers?.[player]?.length ?? 0
   let fan = 1
   const labels = []
   if (sevenPairs) {
@@ -472,6 +523,10 @@ function scoreSimple(game, player, selfDraw, sevenPairs) {
   if (gangCount) {
     fan += gangCount
     labels.push(`${gangCount} 杠`)
+  }
+  if (flowerCount) {
+    fan += flowerCount
+    labels.push(`花牌 ${flowerCount}`)
   }
   if (allTriplets && !sevenPairs) {
     fan += 2
@@ -544,6 +599,11 @@ function scoreGuobiao(game, player, selfDraw, sevenPairs) {
     fan += gangCount
     labels.push(`${gangCount} 杠`)
   }
+  const flowerCount = game.flowers?.[player]?.length ?? 0
+  if (flowerCount) {
+    fan += flowerCount
+    labels.push(`花牌 ${flowerCount}`)
+  }
   const dragonPungs = melds.filter(
     (meld) => meld.type !== 'chi' && meld.tiles[0]?.suit === 'z' && meld.tiles[0]?.rank >= 5,
   ).length
@@ -582,13 +642,13 @@ function finishWin(game, player, selfDraw, winTile) {
 }
 
 function advanceDraw(game, player) {
-  if (!game.wall.length) {
+  const tile = drawNonFlower(game, player)
+  if (!tile) {
     game.phase = 'finished'
     game.winner = null
     game.result = { winner: null, draw: true, label: '流局', score: 0 }
     return
   }
-  const tile = game.wall.pop()
   game.hands[player].push(tile)
   game.hands[player] = sortTiles(game.hands[player])
   game.turn = player
@@ -654,7 +714,13 @@ export function resolveClaims(game) {
       exposed: true,
     })
     if (game.wall.length) {
-      const replacement = game.wall.pop()
+      const replacement = drawNonFlower(game, choice.player)
+      if (!replacement) {
+        game.phase = 'finished'
+        game.result = { winner: null, draw: true, label: '流局', score: 0 }
+        game.claimWindow = null
+        return { ok: true, resolved: 'gang', draw: true }
+      }
       hand.push(replacement)
       game.lastDraw = replacement
     } else {
@@ -724,10 +790,16 @@ export function selfGang(game, player, tileId, type = 'concealed') {
     meld.tiles.push(target)
   }
   if (game.wall.length) {
-    const replacement = game.wall.pop()
-    hand.push(replacement)
-    game.hands[player] = sortTiles(hand)
-    game.lastDraw = replacement
+    const replacement = drawNonFlower(game, player)
+    if (replacement) {
+      hand.push(replacement)
+      game.hands[player] = sortTiles(hand)
+      game.lastDraw = replacement
+    } else {
+      game.phase = 'finished'
+      game.result = { winner: null, draw: true, label: '流局', score: 0 }
+      return { ok: true, draw: true }
+    }
   } else {
     game.phase = 'finished'
     game.result = { winner: null, draw: true, label: '流局', score: 0 }

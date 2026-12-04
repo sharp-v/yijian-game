@@ -122,6 +122,7 @@ const canClaim = computed(
 const selectedTile = computed(() => hand.value.find((tile) => tile.id === selectedId.value) ?? null)
 const lastDiscardId = computed(() => match.value.lastDiscard?.tile?.id ?? null)
 const myMelds = computed(() => match.value.melds[myIndex.value] ?? [])
+const myFlowers = computed(() => match.value.flowers?.[myIndex.value] ?? [])
 const waitingTiles = computed(() => {
   if (match.value.phase === 'finished') return []
   const visible = [
@@ -889,6 +890,10 @@ onBeforeUnmount(() => {
             <span class="meld-label">{{ meldLabel(meld) }}</span>
             <MahjongTile v-for="tile in meld.tiles" :key="tile.id" :tile="tile" small />
           </span>
+          <span v-if="myFlowers.length" class="flower-row">
+            <span class="meld-label">花</span>
+            <em v-for="tile in myFlowers" :key="tile.id">{{ tileLabel(tile) }}</em>
+          </span>
         </div>
 
         <div class="hand-area">
@@ -988,6 +993,7 @@ onBeforeUnmount(() => {
           <div class="side-row"><span class="label">牌墙</span><span class="value">{{ wallCount }} 张</span></div>
           <div class="side-row"><span class="label">手牌</span><span class="value">{{ hand.length }} 张</span></div>
           <div class="side-row"><span class="label">副露</span><span class="value">{{ myMelds.length }} 组</span></div>
+          <div v-if="myFlowers.length" class="side-row"><span class="label">花牌</span><span class="value">{{ myFlowers.map((tile) => tileLabel(tile)).join('、') }}</span></div>
           <div v-if="missingSuit" class="side-row">
             <span class="label">定缺</span>
             <span class="value missing-suit-value">{{ missingSuitLabel }}{{ mustDiscardMissing ? ' · 先打完' : ' · 已完成' }}</span>
@@ -1250,6 +1256,22 @@ onBeforeUnmount(() => {
   color: rgba(205, 227, 209, 0.48);
   font-family: var(--font-mono);
   font-size: calc((7px) * var(--text-scale, 1));
+}
+
+.flower-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border: 1px solid rgba(var(--gold-rgb), 0.16);
+  border-radius: 5px;
+  background: rgba(var(--gold-rgb), 0.05);
+}
+
+.flower-row em {
+  color: var(--gold);
+  font-size: calc((9px) * var(--text-scale, 1));
+  font-style: normal;
 }
 
 .mj-center {

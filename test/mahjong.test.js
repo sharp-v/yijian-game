@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   chiOptions,
   createGame,
+  createFlowerTiles,
   createTileSet,
   discardTile,
   getClaimOptions,
@@ -311,4 +312,17 @@ test('simple scoring adds flush and all-triplet fan labels', () => {
   assert.equal(selfHu(game, 0).ok, true)
   assert.match(game.result.label, /清一色/)
   assert.ok(game.result.fan >= 4)
+})
+
+test('guobiao flowers stay out of hands and auto-replace from wall', () => {
+  const flowers = createFlowerTiles()
+  assert.equal(flowers.length, 8)
+  assert.equal(new Set(flowers.map((tile) => tile.id)).size, 8)
+  assert.equal(tileLabel(flowers[0]), '梅')
+
+  const game = createGame(() => 0.3, 'guobiao', 0)
+  assert.ok(game.flowers.flat().length <= 8)
+  assert.equal(game.flowers.flat().length + game.wall.length, 91)
+  for (const hand of game.hands) assert.equal(hand.some((tile) => tile.flower), false)
+  assert.equal(game.variant, 'guobiao')
 })

@@ -3,7 +3,9 @@ import test from 'node:test'
 import { MAHJONG_VARIANTS, createGame } from '../src/games/mahjong.js'
 
 function totalTiles(game) {
-  return game.wall.length + game.hands.reduce((total, hand) => total + hand.length, 0)
+  return game.wall.length
+    + game.hands.reduce((total, hand) => total + hand.length, 0)
+    + (game.flowers?.flat().length ?? 0)
 }
 
 test('Mahjong variants use different tile sets and rules', () => {
@@ -21,7 +23,8 @@ test('Mahjong variants use different tile sets and rules', () => {
 
   const guobiao = createGame(Math.random, 'guobiao')
   assert.equal(guobiao.variant, 'guobiao')
-  assert.equal(totalTiles(guobiao), 136)
+  assert.equal(totalTiles(guobiao), 144)
   assert.equal(MAHJONG_VARIANTS.guobiao.scoring, 'guobiao')
+  assert.equal(MAHJONG_VARIANTS.guobiao.flowers, true)
   assert.equal(MAHJONG_VARIANTS.sichuan.allowChi, false)
 })
