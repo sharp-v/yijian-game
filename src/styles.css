@@ -961,6 +961,16 @@ a {
   }
 }
 
+@media (pointer: coarse), (max-width: 700px) {
+  .titlebar.is-game {
+    display: none;
+  }
+
+  .game-screen.game-screen {
+    padding-top: calc(14px + env(safe-area-inset-top));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

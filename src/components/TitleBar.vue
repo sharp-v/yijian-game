@@ -47,7 +47,7 @@ function onDoubleClick(event) {
 </script>
 
 <template>
-  <header class="titlebar" :class="{ 'is-desktop': desktop }" @dblclick="onDoubleClick">
+  <header class="titlebar" :class="{ 'is-desktop': desktop, 'is-game': Boolean(game) }" @dblclick="onDoubleClick">
     <div class="titlebar-left">
       <button class="seal" type="button" :title="t('nav.backHall')" @click="emit('home')">弈</button>
       <div class="wordmark">
@@ -312,8 +312,7 @@ button {
 @media (max-width: 640px) {
   .wordmark-en,
   .crumb,
-  .offline-pill,
-  .preview-pill {
+  .offline-pill,  .preview-pill {
     display: none;
   }
 
