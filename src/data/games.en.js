@@ -289,4 +289,18 @@ export const gameEnglish = {
       'Keep jumping until only one peg remains.',
     ],
   },
+  chess: {
+    name: 'Chess',
+    tagline: 'Castle, check, checkmate',
+    description: 'Complete chess rules with check, checkmate, castling, en passant and promotion. Play the AI or a friend on the same screen.',
+    tags: ['vs AI', 'Same screen'],
+    players: '1–2 players',
+    duration: '10–30 min',
+    rules: [
+      'White moves first. Answer check, and avoid checkmate. A king with no legal move and in check is checkmated.',
+      'Knights jump in an L, bishops move diagonally, rooks in straight lines, queens combine both, and pawns move forward but capture diagonally.',
+      'Castling, en passant and pawn promotion to a queen are supported.',
+      'Play against the AI or take turns on the same device.',
+    ],
+  },
 }

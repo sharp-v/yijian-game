@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import BaseModal from './BaseModal.vue'
-import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic } from '../lib/audio'
+import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic, sfx } from '../lib/audio'
 import { localeState, setLocale, t } from '../lib/i18n'
 
 const open = ref(false)
@@ -16,6 +16,7 @@ function close() {
 
 function chooseLocale(locale) {
   setLocale(locale)
+  sfx('click')
 }
 
 defineExpose({ show })

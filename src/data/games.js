@@ -395,6 +395,25 @@ export const games = [
       '不断跳跃，最后棋盘上只剩一枚棋子即完成。',
     ],
   },
+  {
+    id: 'chess',
+    name: '国际象棋',
+    en: 'CHESS',
+    category: '棋类',
+    accent: '#d8c08a',
+    accentSoft: 'rgba(216, 192, 138, 0.16)',
+    tagline: '王车易位，将死为止',
+    description: '完整国际象棋走子、将军、将死、王车易位、吃过路兵和升变。支持人机与双人同屏。',
+    tags: ['人机对战', '双人同屏'],
+    players: '1–2 人',
+    duration: '10–30 分钟',
+    rules: [
+      '白方先行，王被将军时必须应将，无法应将且无合法走子即被将死。',
+      '马走日、象走斜线、车走直线、后兼有车象走法，兵向前走、斜吃。',
+      '支持王车易位、吃过路兵和兵到达底线升变为后。',
+      '人机模式三档 AI；双人模式在同一设备轮流走棋。',
+    ],
+  },
 ]
 
 export const gameMap = Object.fromEntries(games.map((game) => [game.id, game]))

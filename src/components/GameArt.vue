@@ -529,6 +529,37 @@ defineProps({
       <circle cx="238" cy="32" r="2.5" fill="#9fd0a8" opacity="0.55" />
       <text x="238" y="113" fill="#9fd0a8" opacity="0.42" font-size="8" font-family="monospace">32→1</text>
     </template>
+    <template v-else-if="id === 'chess'">
+      <circle cx="145" cy="75" r="64" fill="#d8c08a" opacity="0.05" />
+      <rect x="75" y="10" width="130" height="130" rx="8" fill="#d8c08a" opacity="0.04" stroke="#d8c08a" stroke-opacity="0.25" />
+      <g>
+        <g v-for="row in 8" :key="row">
+          <g v-for="col in 8" :key="col">
+            <rect
+              :x="78 + (col - 1) * 15.5"
+              :y="13 + (row - 1) * 15.5"
+              width="15.5"
+              height="15.5"
+              :fill="(row + col) % 2 === 0 ? '#d8c08a' : '#1b251d'"
+              :opacity="(row + col) % 2 === 0 ? 0.14 : 0.4"
+            />
+          </g>
+        </g>
+      </g>
+      <g font-family="serif" text-anchor="middle" font-size="13">
+        <text x="93" y="100" fill="#ece3ce">♔</text>
+        <text x="124" y="100" fill="#ece3ce">♕</text>
+        <text x="155" y="100" fill="#ece3ce">♖</text>
+        <text x="186" y="100" fill="#1b211b">♚</text>
+        <text x="201" y="100" fill="#1b211b">♛</text>
+        <text x="93" y="38" fill="#1b211b">♟</text>
+        <text x="124" y="38" fill="#1b211b">♞</text>
+        <text x="155" y="38" fill="#1b211b">♝</text>
+        <text x="186" y="38" fill="#ece3ce">♘</text>
+      </g>
+      <circle cx="238" cy="32" r="2.5" fill="#d8c08a" opacity="0.55" />
+      <text x="238" y="115" fill="#d8c08a" opacity="0.42" font-size="8" font-family="monospace">1.e4</text>
+    </template>
   </svg>
 </template>
 

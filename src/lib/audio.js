@@ -12,7 +12,7 @@ function initialEnabled() {
 }
 
 function readSettings() {
-  const defaults = { sfxVolume: 0.75, musicVolume: 0.3, musicEnabled: false }
+  const defaults = { sfxVolume: 0.9, musicVolume: 0.45, musicEnabled: true }
   try {
     const parsed = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null')
     if (!parsed || typeof parsed !== 'object') return defaults
@@ -20,7 +20,7 @@ function readSettings() {
     return {
       sfxVolume: parsed.sfxVolume === undefined ? defaults.sfxVolume : clamp(parsed.sfxVolume),
       musicVolume: parsed.musicVolume === undefined ? defaults.musicVolume : clamp(parsed.musicVolume),
-      musicEnabled: Boolean(parsed.musicEnabled),
+      musicEnabled: parsed.musicEnabled === undefined ? defaults.musicEnabled : Boolean(parsed.musicEnabled),
     }
   } catch {
     return defaults
@@ -38,6 +38,8 @@ export const audio = reactive({
 })
 
 let context = null
+let masterGain = null
+let sfxGain = null
 let musicGain = null
 let musicTimer = null
 let musicPhrase = 0
@@ -49,6 +51,19 @@ function getContext() {
     const AudioCtor = window.AudioContext || window.webkitAudioContext
     if (!AudioCtor) return null
     context = new AudioCtor()
+    masterGain = context.createGain()
+    masterGain.gain.value = 1.35
+    const compressor = context.createDynamicsCompressor()
+    compressor.threshold.value = -20
+    compressor.knee.value = 24
+    compressor.ratio.value = 5
+    compressor.attack.value = 0.003
+    compressor.release.value = 0.25
+    masterGain.connect(compressor)
+    compressor.connect(context.destination)
+    sfxGain = context.createGain()
+    sfxGain.gain.value = 1
+    sfxGain.connect(masterGain)
   }
   if (context.state === 'suspended') context.resume().catch(() => {})
   return context
@@ -60,7 +75,7 @@ function ensureMusicGain() {
   if (!musicGain) {
     musicGain = ctx.createGain()
     musicGain.gain.value = audio.musicVolume
-    musicGain.connect(ctx.destination)
+    musicGain.connect(masterGain)
   }
   musicGain.gain.setTargetAtTime(audio.musicVolume, ctx.currentTime, 0.08)
   return musicGain
@@ -97,7 +112,7 @@ function tone(freq, duration = 0.08, { type = 'sine', gain = 0.045, delay = 0, s
   envelope.gain.exponentialRampToValueAtTime(peak, start + 0.012)
   envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration)
   oscillator.connect(envelope)
-  envelope.connect(ctx.destination)
+  envelope.connect(sfxGain)
   oscillator.start(start)
   oscillator.stop(start + duration + 0.02)
 }
@@ -127,7 +142,7 @@ function playMusicPhrase() {
     oscillator.type = index === 0 ? 'sine' : 'triangle'
     oscillator.frequency.setValueAtTime(freq, start)
     envelope.gain.setValueAtTime(0.0001, start)
-    envelope.gain.exponentialRampToValueAtTime(index === 0 ? 0.045 : 0.028, start + 1.2)
+    envelope.gain.exponentialRampToValueAtTime(index === 0 ? 0.14 : 0.085, start + 1.2)
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + 5.8)
     oscillator.connect(envelope)
     envelope.connect(bus)
@@ -208,39 +223,39 @@ export function sfx(name = 'click') {
   if (!audio.enabled) return
   switch (name) {
     case 'place':
-      tone(220, 0.09, { type: 'triangle', gain: 0.055, slide: -60 })
+      tone(220, 0.09, { type: 'triangle', gain: 0.16, slide: -60 })
       break
     case 'click':
-      tone(620, 0.045, { type: 'sine', gain: 0.028 })
+      tone(620, 0.045, { type: 'sine', gain: 0.12 })
       break
     case 'deal':
-      tone(320, 0.05, { type: 'triangle', gain: 0.024, delay: 0 })
-      tone(420, 0.05, { type: 'triangle', gain: 0.02, delay: 0.05 })
+      tone(320, 0.05, { type: 'triangle', gain: 0.11, delay: 0 })
+      tone(420, 0.05, { type: 'triangle', gain: 0.085, delay: 0.05 })
       break
     case 'flip':
-      tone(500, 0.05, { type: 'sine', gain: 0.025, slide: 140 })
+      tone(500, 0.05, { type: 'sine', gain: 0.1, slide: 140 })
       break
     case 'capture':
-      tone(180, 0.12, { type: 'sawtooth', gain: 0.038, slide: -70 })
+      tone(180, 0.12, { type: 'sawtooth', gain: 0.18, slide: -70 })
       break
     case 'error':
-      tone(150, 0.12, { type: 'square', gain: 0.025 })
+      tone(150, 0.12, { type: 'square', gain: 0.11 })
       break
     case 'win':
       ;[523.25, 659.25, 783.99, 1046.5].forEach((freq, index) =>
-        tone(freq, 0.16, { type: 'sine', gain: 0.035, delay: index * 0.09 }),
+        tone(freq, 0.16, { type: 'sine', gain: 0.12, delay: index * 0.09 }),
       )
       break
     case 'lose':
       ;[392, 349.23, 293.66, 220].forEach((freq, index) =>
-        tone(freq, 0.18, { type: 'triangle', gain: 0.032, delay: index * 0.1 }),
+        tone(freq, 0.18, { type: 'triangle', gain: 0.1, delay: index * 0.1 }),
       )
       break
     case 'tick':
-      tone(760, 0.035, { type: 'sine', gain: 0.02 })
+      tone(760, 0.035, { type: 'sine', gain: 0.075 })
       break
     default:
-      tone(600, 0.05, { gain: 0.02 })
+      tone(600, 0.05, { gain: 0.1 })
   }
 }
 

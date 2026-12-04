@@ -1,10 +1,12 @@
 <script setup>
 import BaseModal from './BaseModal.vue'
+import { sfx } from '../lib/audio'
 import { t } from '../lib/i18n'
 import { closeThemePicker, setTheme, THEMES, themeState } from '../lib/theme'
 
 function choose(id) {
   setTheme(id)
+  sfx('click')
 }
 </script>
 
