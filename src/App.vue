@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch 
 import TitleBar from './components/TitleBar.vue'
 import HomeView from './views/HomeView.vue'
 import { getGame } from './data/games'
+import { exitMobileFullscreen, requestMobileFullscreen } from './lib/display'
 import { localizeGame, localeState } from './lib/i18n'
 
 const views = {
@@ -53,6 +54,7 @@ function syncTitle() {
 
 function openGame(id) {
   if (!views[id]) return
+  requestMobileFullscreen()
   activeId.value = id
   if (window.location.hash !== `#/${id}`) window.location.hash = `#/${id}`
   syncTitle()
@@ -60,6 +62,7 @@ function openGame(id) {
 }
 
 function goHome() {
+  exitMobileFullscreen()
   activeId.value = null
   if (window.location.hash !== '#/') window.location.hash = '#/'
   syncTitle()

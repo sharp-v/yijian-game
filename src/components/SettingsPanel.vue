@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic, sfx } from '../lib/audio'
-import { displayState, resetDisplay, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
+import { displayState, resetDisplay, setAllowZoom, setAutoFullscreen, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
 import { localeState, setLocale, t } from '../lib/i18n'
 import { loadNickname, saveNickname } from '../lib/nickname'
 
@@ -137,6 +137,35 @@ defineExpose({ show })
         <button class="display-reset" type="button" @click="restoreDisplay">
           {{ t('settings.resetDisplay') }}
         </button>
+      </div>
+
+      <div class="mobile-display-toggles">
+        <div class="mobile-toggle-row">
+          <span>{{ t('settings.autoFullscreen') }}</span>
+          <button
+            class="sound-switch"
+            type="button"
+            :class="{ on: displayState.autoFullscreen }"
+            :aria-pressed="displayState.autoFullscreen"
+            :aria-label="t('settings.autoFullscreen')"
+            @click="setAutoFullscreen(!displayState.autoFullscreen)"
+          >
+            <i></i>
+          </button>
+        </div>
+        <div class="mobile-toggle-row">
+          <span>{{ t('settings.allowZoom') }}</span>
+          <button
+            class="sound-switch"
+            type="button"
+            :class="{ on: displayState.allowZoom }"
+            :aria-pressed="displayState.allowZoom"
+            :aria-label="t('settings.allowZoom')"
+            @click="setAllowZoom(!displayState.allowZoom)"
+          >
+            <i></i>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -348,6 +377,22 @@ defineExpose({ show })
 .display-reset:hover {
   color: var(--text-soft);
   border-color: var(--line-strong);
+}
+
+.mobile-display-toggles {
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+}
+
+.mobile-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  color: var(--text-soft);
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .lang-switch {

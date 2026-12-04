@@ -1274,8 +1274,6 @@ onBeforeUnmount(() => {
   line-height: 1;
   cursor: default;
   transition:
-    left 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    top 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
     transform 0.2s,
     box-shadow 0.2s;
   box-shadow:

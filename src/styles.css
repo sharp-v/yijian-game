@@ -1078,6 +1078,11 @@ a {
   }
 }
 
+html[data-allow-zoom='false'],
+html[data-allow-zoom='false'] body {
+  touch-action: pan-x pan-y;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -13,17 +13,37 @@ function clampTo(value, options, fallback) {
 function readSettings() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
-    if (!parsed || typeof parsed !== 'object') return { uiScale: 100, textScale: 100 }
+    if (!parsed || typeof parsed !== 'object') {
+      return { uiScale: 100, textScale: 100, allowZoom: false, autoFullscreen: true }
+    }
     return {
       uiScale: clampTo(parsed.uiScale, UI_SCALES, 100),
       textScale: clampTo(parsed.textScale, TEXT_SCALES, 100),
+      allowZoom: parsed.allowZoom === true,
+      autoFullscreen: parsed.autoFullscreen !== false,
     }
   } catch {
-    return { uiScale: 100, textScale: 100 }
+    return { uiScale: 100, textScale: 100, allowZoom: false, autoFullscreen: true }
   }
 }
 
 export const displayState = reactive(readSettings())
+
+function applyZoomPolicy() {
+  if (typeof document === 'undefined') return
+  const allowZoom = displayState.allowZoom
+  const root = document.documentElement
+  root.dataset.allowZoom = String(allowZoom)
+  const viewport = document.querySelector('meta[name="viewport"]')
+  if (viewport) {
+    viewport.setAttribute(
+      'content',
+      allowZoom
+        ? 'width=device-width, initial-scale=1.0, viewport-fit=cover'
+        : 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover',
+    )
+  }
+}
 
 export function applyDisplay() {
   if (typeof document === 'undefined') return
@@ -35,13 +55,19 @@ export function applyDisplay() {
   root.style.setProperty('--text-scale', String(text / 100))
   root.dataset.uiScale = String(ui)
   root.dataset.textScale = String(text)
+  applyZoomPolicy()
 }
 
 export function saveDisplay() {
   try {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ uiScale: displayState.uiScale, textScale: displayState.textScale }),
+      JSON.stringify({
+        uiScale: displayState.uiScale,
+        textScale: displayState.textScale,
+        allowZoom: displayState.allowZoom,
+        autoFullscreen: displayState.autoFullscreen,
+      }),
     )
   } catch {
     /* noop */
@@ -60,13 +86,66 @@ export function setTextScale(value) {
   saveDisplay()
 }
 
-export function resetDisplay() {
-  displayState.uiScale = 100
-  displayState.textScale = 100
+export function setAllowZoom(value) {
+  displayState.allowZoom = Boolean(value)
   applyDisplay()
   saveDisplay()
 }
 
+export function setAutoFullscreen(value) {
+  displayState.autoFullscreen = Boolean(value)
+  saveDisplay()
+}
+
+export function resetDisplay() {
+  displayState.uiScale = 100
+  displayState.textScale = 100
+  displayState.allowZoom = false
+  applyDisplay()
+  saveDisplay()
+}
+
+export function requestMobileFullscreen() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return
+  if (!displayState.autoFullscreen) return
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches
+  const standalone =
+    window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true
+  if (!coarse || standalone || document.fullscreenElement) return
+  if (!document.documentElement.requestFullscreen) return
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
+    /* iPhone Safari and some embedded browsers do not expose fullscreen. */
+  })
+}
+
+export function exitMobileFullscreen() {
+  if (typeof document === 'undefined' || !document.fullscreenElement) return
+  document.exitFullscreen?.().catch(() => {
+    /* noop */
+  })
+}
+
+let gestureGuardInstalled = false
+
+function installGestureGuard() {
+  if (gestureGuardInstalled || typeof document === 'undefined') return
+  gestureGuardInstalled = true
+  const prevent = (event) => {
+    if (!displayState.allowZoom) event.preventDefault()
+  }
+  document.addEventListener('gesturestart', prevent, { passive: false })
+  document.addEventListener('gesturechange', prevent, { passive: false })
+  document.addEventListener('gestureend', prevent, { passive: false })
+  document.addEventListener(
+    'touchmove',
+    (event) => {
+      if (!displayState.allowZoom && event.touches.length > 1) event.preventDefault()
+    },
+    { passive: false },
+  )
+}
+
 export function initDisplay() {
   applyDisplay()
+  installGestureGuard()
 }
