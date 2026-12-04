@@ -7,11 +7,15 @@ test('online options normalize time limits and undo switch', () => {
     moveSeconds: 30,
     gameSeconds: 600,
     allowUndo: false,
+    mahjongVariant: 'tuiduhu',
   })
   assert.deepEqual(normalizeOnlineOptions({ moveSeconds: 45, gameSeconds: 601, allowUndo: true }), {
     moveSeconds: 0,
     gameSeconds: 0,
     allowUndo: true,
+    mahjongVariant: 'tuiduhu',
   })
   assert.equal(normalizeOnlineOptions({}).allowUndo, true)
+  assert.equal(normalizeOnlineOptions({ mahjongVariant: 'sichuan' }).mahjongVariant, 'sichuan')
+  assert.equal(normalizeOnlineOptions({ mahjongVariant: 'bad' }).mahjongVariant, 'tuiduhu')
 })

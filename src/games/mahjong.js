@@ -4,6 +4,43 @@ const HONOR_LABELS = ['东', '南', '西', '北', '中', '发', '白']
 
 export const MAHJONG_PLAYER_COUNT = 4
 
+export const MAHJONG_VARIANTS = {
+  tuiduhu: {
+    id: 'tuiduhu',
+    name: '推倒胡',
+    short: '经典',
+    description: '136 张，可吃碰杠，无番数门槛。',
+    includeHonors: true,
+    allowChi: true,
+    missingSuit: false,
+    scoring: 'simple',
+  },
+  sichuan: {
+    id: 'sichuan',
+    name: '四川麻将',
+    short: '定缺',
+    description: '108 张，缺一门，定缺打完才能胡，不吃牌。',
+    includeHonors: false,
+    allowChi: false,
+    missingSuit: true,
+    scoring: 'simple',
+  },
+  guobiao: {
+    id: 'guobiao',
+    name: '国标麻将',
+    short: '8 番',
+    description: '136 张，可吃碰杠；简化算番，8 番底分 + 常见番型。',
+    includeHonors: true,
+    allowChi: true,
+    missingSuit: false,
+    scoring: 'guobiao',
+  },
+}
+
+export function getMahjongVariant(id) {
+  return MAHJONG_VARIANTS[id] ?? MAHJONG_VARIANTS.tuiduhu
+}
+
 export function tileLabel(tile) {
   if (!tile) return ''
   if (tile.suit === 'z') return HONOR_LABELS[tile.rank - 1] ?? '字'
@@ -24,7 +61,7 @@ export function sortTiles(tiles) {
   })
 }
 
-export function createTileSet() {
+export function createTileSet(includeHonors = true) {
   const tiles = []
   for (const suit of ['m', 'p', 's']) {
     for (let rank = 1; rank <= 9; rank += 1) {
@@ -33,9 +70,11 @@ export function createTileSet() {
       }
     }
   }
-  for (let rank = 1; rank <= 7; rank += 1) {
-    for (let copy = 0; copy < 4; copy += 1) {
-      tiles.push({ id: `z${rank}-${copy}`, suit: 'z', rank })
+  if (includeHonors) {
+    for (let rank = 1; rank <= 7; rank += 1) {
+      for (let copy = 0; copy < 4; copy += 1) {
+        tiles.push({ id: `z${rank}-${copy}`, suit: 'z', rank })
+      }
     }
   }
   return tiles
@@ -145,11 +184,14 @@ function handNeeds(tile, hand) {
   return same * 3 + neighbors
 }
 
-export function aiChooseDiscard(hand) {
+export function aiChooseDiscard(hand, missingSuit = null) {
   if (!hand.length) return null
-  let best = hand[0]
+  const pool = missingSuit && hand.some((tile) => tile.suit === missingSuit)
+    ? hand.filter((tile) => tile.suit === missingSuit)
+    : hand
+  let best = pool[0]
   let bestScore = Number.POSITIVE_INFINITY
-  for (const tile of hand) {
+  for (const tile of pool) {
     const score = handNeeds(tile, hand) + Math.random() * 0.12
     if (score < bestScore) {
       best = tile
@@ -182,8 +224,9 @@ export function chiOptions(hand, tile) {
   return options
 }
 
-export function createGame(rng = Math.random) {
-  const wall = shuffle(createTileSet(), rng)
+export function createGame(rng = Math.random, variantId = 'tuiduhu') {
+  const variant = getMahjongVariant(variantId)
+  const wall = shuffle(createTileSet(variant.includeHonors), rng)
   const hands = [[], [], [], []]
   for (let round = 0; round < 13; round += 1) {
     for (let player = 0; player < 4; player += 1) {
@@ -193,7 +236,22 @@ export function createGame(rng = Math.random) {
   hands[0].push(wall.shift())
   for (let player = 0; player < 4; player += 1) hands[player] = sortTiles(hands[player])
 
+  const missingSuit = [null, null, null, null]
+  if (variant.missingSuit) {
+    for (let player = 0; player < 4; player += 1) {
+      const suitCounts = { m: 0, p: 0, s: 0 }
+      for (const tile of hands[player]) {
+        if (suitCounts[tile.suit] !== undefined) suitCounts[tile.suit] += 1
+      }
+      const lowest = Math.min(...Object.values(suitCounts))
+      const candidates = Object.keys(suitCounts).filter((suit) => suitCounts[suit] === lowest)
+      missingSuit[player] = candidates[player % candidates.length]
+    }
+  }
+
   return {
+    variant: variant.id,
+    missingSuit,
     phase: 'discard',
     turn: 0,
     dealer: 0,
@@ -216,18 +274,33 @@ export function getCounts(hand) {
   return countTiles(hand)
 }
 
+function rulesOf(game) {
+  return getMahjongVariant(game?.variant)
+}
+
+function hasMissingTiles(game, player, hand = game.hands[player]) {
+  const missing = game.missingSuit?.[player]
+  return Boolean(missing) && hand.some((tile) => tile.suit === missing)
+}
+
+function canWinHand(game, player, tiles) {
+  return !hasMissingTiles(game, player, tiles) && isWinningHand(tiles, game.melds[player].length)
+}
+
 export function getSelfOptions(game) {
   const player = game.turn
   if (game.phase !== 'discard' || game.winner !== null) return { hu: false, gangs: [] }
   const hand = game.hands[player]
   const meldCount = game.melds[player].length
-  const hu = isWinningHand(hand, meldCount)
+  const hu = canWinHand(game, player, hand)
   const counts = countTiles(hand)
+  const missing = game.missingSuit?.[player]
   const gangs = []
   for (const [key, value] of counts.entries()) {
     if (value === 4) {
       const suit = key[0]
       const rank = Number(key.slice(1))
+      if (missing && suit === missing) continue
       const tiles = hand.filter((tile) => tile.suit === suit && tile.rank === rank)
       if (tiles.length === 4) gangs.push({ type: 'concealed', tiles, tile: tiles[0] })
     }
@@ -235,6 +308,7 @@ export function getSelfOptions(game) {
   for (const meld of game.melds[player]) {
     if (meld.type !== 'peng') continue
     const tile = meld.tiles[0]
+    if (missing && tile.suit === missing) continue
     const extra = hand.find((item) => item.suit === tile.suit && item.rank === tile.rank)
     if (extra) gangs.push({ type: 'added', tiles: [extra], tile: extra, meld })
   }
@@ -264,19 +338,27 @@ export function discardTile(game, player, tileId) {
   }
   const index = game.hands[player].findIndex((tile) => tile.id === tileId)
   if (index < 0) return { ok: false, error: '这张牌不在手中' }
+  const tileToDiscard = game.hands[player][index]
+  const missing = game.missingSuit?.[player]
+  if (missing && hasMissingTiles(game, player) && tileToDiscard.suit !== missing) {
+    return { ok: false, error: '请先打完定缺花色' }
+  }
   const [tile] = game.hands[player].splice(index, 1)
   game.discards.push({ player, tile })
   game.lastDiscard = { player, tile }
   game.lastDraw = null
   const discarder = player
+  const rules = rulesOf(game)
   const eligible = []
   for (let offset = 1; offset < 4; offset += 1) {
     const candidate = (discarder + offset) % 4
     const hand = game.hands[candidate]
+    if (game.missingSuit?.[candidate] === tile.suit) continue
     const same = hand.filter((item) => item.suit === tile.suit && item.rank === tile.rank).length
-    const meldCount = game.melds[candidate].length
-    const hu = isWinningHand([...hand, tile], meldCount)
-    const chi = candidate === (discarder + 1) % 4 ? chiOptions(hand, tile) : []
+    const hu = canWinHand(game, candidate, [...hand, tile])
+    const chi = rules.allowChi && candidate === (discarder + 1) % 4
+      ? chiOptions(hand, tile)
+      : []
     if (!hu && same < 2 && !chi.length) continue
     eligible.push({
       player: candidate,
@@ -337,13 +419,7 @@ function removeDiscard(game, window) {
   if (index >= 0) game.discards.splice(index, 1)
 }
 
-function finishWin(game, player, selfDraw, winTile) {
-  const meldCount = game.melds[player].length
-  const hand = game.hands[player]
-  const sevenPairs = meldCount === 0 && hand.length === 14 && (() => {
-    const counts = countTiles(hand)
-    return [...counts.values()].every((value) => value % 2 === 0)
-  })()
+function scoreSimple(game, player, selfDraw, sevenPairs) {
   const gangCount = game.melds[player].filter((meld) => meld.type === 'gang').length
   const fan = 1 + (selfDraw ? 1 : 0) + (sevenPairs ? 2 : 0) + gangCount
   const labels = []
@@ -351,6 +427,78 @@ function finishWin(game, player, selfDraw, winTile) {
   if (selfDraw) labels.push('自摸')
   else labels.push('点炮')
   if (gangCount) labels.push(`${gangCount} 杠`)
+  if (game.missingSuit?.[player]) labels.push('定缺')
+  return { fan, labels }
+}
+
+function scoreGuobiao(game, player, selfDraw, sevenPairs) {
+  const hand = game.hands[player]
+  const melds = game.melds[player]
+  const allTiles = [...hand, ...melds.flatMap((meld) => meld.tiles)]
+  const suits = new Set(allTiles.filter((tile) => tile.suit !== 'z').map((tile) => tile.suit))
+  const honors = allTiles.filter((tile) => tile.suit === 'z')
+  const labels = ['国标底分']
+  let fan = 8
+
+  if (selfDraw) {
+    fan += 1
+    labels.push('自摸')
+  }
+  if (melds.every((meld) => !meld.exposed)) {
+    fan += 2
+    labels.push('门前清')
+  }
+  if (sevenPairs) {
+    fan += 24
+    labels.push('七对')
+  }
+  if (!honors.length) {
+    fan += 1
+    labels.push('无字')
+  }
+  if (suits.size === 1 && !honors.length) {
+    fan += 24
+    labels.push('清一色')
+  } else if (suits.size === 1 && honors.length) {
+    fan += 6
+    labels.push('混一色')
+  } else if (!suits.size && honors.length) {
+    fan += 64
+    labels.push('字一色')
+  }
+  if (suits.size <= 2 && honors.length) {
+    fan += 1
+    labels.push('缺一门')
+  }
+  if (allTiles.every((tile) => tile.suit !== 'z' && tile.rank !== 1 && tile.rank !== 9)) {
+    fan += 2
+    labels.push('断幺')
+  }
+  const gangCount = melds.filter((meld) => meld.type === 'gang').length
+  if (gangCount) {
+    fan += gangCount
+    labels.push(`${gangCount} 杠`)
+  }
+  const dragonPungs = melds.filter(
+    (meld) => meld.type !== 'chi' && meld.tiles[0]?.suit === 'z' && meld.tiles[0]?.rank >= 5,
+  ).length
+  if (dragonPungs) {
+    fan += dragonPungs * 2
+    labels.push(`箭刻 ${dragonPungs}`)
+  }
+  return { fan, labels }
+}
+
+function finishWin(game, player, selfDraw, winTile) {
+  const hand = game.hands[player]
+  const sevenPairs = game.melds[player].length === 0 && hand.length === 14 && (() => {
+    const counts = countTiles(hand)
+    return [...counts.values()].every((value) => value % 2 === 0)
+  })()
+  const scoring = game.variant === 'guobiao'
+    ? scoreGuobiao(game, player, selfDraw, sevenPairs)
+    : scoreSimple(game, player, selfDraw, sevenPairs)
+  const { fan, labels } = scoring
   game.phase = 'finished'
   game.winner = player
   game.winType = selfDraw ? 'self-draw' : 'discard'
@@ -362,6 +510,7 @@ function finishWin(game, player, selfDraw, winTile) {
     fan,
     score: fan,
     sevenPairs,
+    variant: game.variant,
     label: labels.join(' · '),
   }
   game.claimWindow = null
@@ -479,7 +628,7 @@ export function resolveClaims(game) {
 
 export function selfHu(game, player) {
   if (game.phase !== 'discard' || game.turn !== player) return { ok: false, error: '还没轮到你' }
-  if (!isWinningHand(game.hands[player], game.melds[player].length)) {
+  if (!canWinHand(game, player, game.hands[player])) {
     return { ok: false, error: '当前手牌还不能胡' }
   }
   finishWin(game, player, true, game.lastDraw ?? null)
@@ -492,6 +641,9 @@ export function selfGang(game, player, tileId, type = 'concealed') {
   const target = hand.find((tile) => tile.id === tileId)
     ?? (tileId?.suit ? hand.find((tile) => tile.suit === tileId.suit && tile.rank === tileId.rank) : null)
   if (!target) return { ok: false, error: '这张牌不在手中' }
+  if (game.missingSuit?.[player] === target.suit) {
+    return { ok: false, error: '定缺花色不能杠' }
+  }
   if (type === 'concealed') {
     const same = hand.filter((tile) => tile.suit === target.suit && tile.rank === target.rank)
     if (same.length < 4) return { ok: false, error: '四张相同才能杠' }

@@ -4,6 +4,7 @@ import BaseModal from './BaseModal.vue'
 import { useLan } from '../lib/lan'
 import { loadNickname, normalizeNickname, saveNickname } from '../lib/nickname'
 import { GAME_TIME_OPTIONS, MOVE_TIME_OPTIONS, onlineOptions, saveOnlineOptions } from '../lib/online-options'
+import { MAHJONG_VARIANTS } from '../games/mahjong'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -328,19 +329,25 @@ function close() {
       <template v-else-if="peerHosting">
         <div class="online-config">
           <div class="online-config-title">联机规则</div>
-          <label>
+          <label v-if="props.game.id === 'mahjong'" class="online-config-wide">
+            <span>麻将玩法</span>
+            <select v-model="onlineOptions.mahjongVariant" @change="saveOnlineOptions">
+              <option v-for="variant in MAHJONG_VARIANTS" :key="variant.id" :value="variant.id">{{ variant.name }} · {{ variant.short }}</option>
+            </select>
+          </label>
+          <label v-if="props.game.id !== 'mahjong'">
             <span>步时</span>
             <select v-model.number="onlineOptions.moveSeconds" @change="saveOnlineOptions">
               <option v-for="item in MOVE_TIME_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
             </select>
           </label>
-          <label>
+          <label v-if="props.game.id !== 'mahjong'">
             <span>局时</span>
             <select v-model.number="onlineOptions.gameSeconds" @change="saveOnlineOptions">
               <option v-for="item in GAME_TIME_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
             </select>
           </label>
-          <label class="online-config-check">
+          <label v-if="props.game.id !== 'mahjong'" class="online-config-check">
             <input v-model="onlineOptions.allowUndo" type="checkbox" @change="saveOnlineOptions" />
             <span>允许悔棋（需对方同意）</span>
           </label>
@@ -440,19 +447,25 @@ function close() {
       <template v-else-if="hosting">
         <div class="online-config">
           <div class="online-config-title">联机规则</div>
-          <label>
+          <label v-if="props.game.id === 'mahjong'" class="online-config-wide">
+            <span>麻将玩法</span>
+            <select v-model="onlineOptions.mahjongVariant" @change="saveOnlineOptions">
+              <option v-for="variant in MAHJONG_VARIANTS" :key="variant.id" :value="variant.id">{{ variant.name }} · {{ variant.short }}</option>
+            </select>
+          </label>
+          <label v-if="props.game.id !== 'mahjong'">
             <span>步时</span>
             <select v-model.number="onlineOptions.moveSeconds" @change="saveOnlineOptions">
               <option v-for="item in MOVE_TIME_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
             </select>
           </label>
-          <label>
+          <label v-if="props.game.id !== 'mahjong'">
             <span>局时</span>
             <select v-model.number="onlineOptions.gameSeconds" @change="saveOnlineOptions">
               <option v-for="item in GAME_TIME_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
             </select>
           </label>
-          <label class="online-config-check">
+          <label v-if="props.game.id !== 'mahjong'" class="online-config-check">
             <input v-model="onlineOptions.allowUndo" type="checkbox" @change="saveOnlineOptions" />
             <span>允许悔棋（需对方同意）</span>
           </label>
@@ -1034,6 +1047,15 @@ function close() {
 
 .online-config-check {
   width: 100%;
+}
+
+.online-config-wide {
+  width: 100%;
+}
+
+.online-config-wide select {
+  flex: 1;
+  min-width: 0;
 }
 
 .online-config-check input {

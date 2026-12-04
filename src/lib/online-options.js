@@ -13,9 +13,10 @@ export const GAME_TIME_OPTIONS = [
   { value: 1200, label: '20 分钟' },
   { value: 1800, label: '30 分钟' },
 ]
+export const MAHJONG_VARIANT_IDS = ['tuiduhu', 'sichuan', 'guobiao']
 
 function readOptions() {
-  const defaults = { moveSeconds: 0, gameSeconds: 0, allowUndo: true }
+  const defaults = { moveSeconds: 0, gameSeconds: 0, allowUndo: true, mahjongVariant: 'tuiduhu' }
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
     if (!parsed || typeof parsed !== 'object') return defaults
@@ -27,6 +28,7 @@ function readOptions() {
         ? Number(parsed.gameSeconds)
         : 0,
       allowUndo: parsed.allowUndo === undefined ? true : Boolean(parsed.allowUndo),
+      mahjongVariant: MAHJONG_VARIANT_IDS.includes(parsed.mahjongVariant) ? parsed.mahjongVariant : 'tuiduhu',
     }
   } catch {
     return defaults
@@ -52,5 +54,6 @@ export function normalizeOnlineOptions(value = {}) {
       ? Number(value.gameSeconds)
       : 0,
     allowUndo: value.allowUndo === undefined ? true : Boolean(value.allowUndo),
+    mahjongVariant: MAHJONG_VARIANT_IDS.includes(value.mahjongVariant) ? value.mahjongVariant : 'tuiduhu',
   }
 }

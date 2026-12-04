@@ -5,11 +5,13 @@ import GameResult from '../components/GameResult.vue'
 import LanModal from '../components/LanModal.vue'
 import MahjongTile from '../components/MahjongTile.vue'
 import {
+  MAHJONG_VARIANTS,
   aiChooseDiscard,
   createGame,
   discardTile,
   getClaimOptions,
   getSelfOptions,
+  getMahjongVariant,
   resolveClaims,
   respondClaim,
   selfGang,
@@ -21,6 +23,7 @@ import { recordPlay, recordResult } from '../lib/stats'
 import { useLan } from '../lib/lan'
 import { canonicalNames } from '../lib/names'
 import { sfx } from '../lib/audio'
+import { onlineOptions } from '../lib/online-options'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -31,7 +34,8 @@ const emit = defineEmits(['back'])
 const lan = useLan()
 const mode = ref('solo')
 const lanOpen = ref(false)
-const match = ref(createGame())
+const variant = ref('tuiduhu')
+const match = ref(createGame(Math.random, variant.value))
 const myIndex = ref(0)
 const names = ref(['你', '阿岚', '老周', '小满'])
 const selectedId = ref(null)
@@ -56,8 +60,8 @@ let offLanMessage = null
 let offLanPeer = null
 let offLanClosed = null
 
-function emptyGame() {
-  const game = createGame()
+function emptyGame(variantId = variant.value) {
+  const game = createGame(Math.random, variantId)
   game.hands = [[], [], [], []]
   game.wall = []
   game.melds = [[], [], [], []]
@@ -77,6 +81,12 @@ const counts = computed(() =>
 )
 const wallCount = computed(() => (mode.value === 'guest' ? remoteWall.value : match.value.wall.length))
 const turn = computed(() => match.value.turn)
+const variantConfig = computed(() => getMahjongVariant(variant.value))
+const missingSuit = computed(() => match.value.missingSuit?.[myIndex.value] ?? null)
+const missingSuitLabel = computed(() => ({ m: '万', p: '筒', s: '条', z: '字' }[missingSuit.value] ?? ''))
+const mustDiscardMissing = computed(
+  () => Boolean(missingSuit.value) && hand.value.some((tile) => tile.suit === missingSuit.value),
+)
 const topIndex = computed(() => (myIndex.value + 2) % 4)
 const rightIndex = computed(() => (myIndex.value + 1) % 4)
 const leftIndex = computed(() => (myIndex.value + 3) % 4)
@@ -187,22 +197,27 @@ function startSolo() {
   mode.value = 'solo'
   myIndex.value = 0
   names.value = ['你', '阿岚', '老周', '小满']
-  match.value = createGame()
+  match.value = createGame(Math.random, variant.value)
   resetRoundState()
   recordPlay('mahjong')
   scheduleAI(700)
 }
 
+function changeVariant() {
+  if (mode.value === 'solo') startSolo()
+}
+
 function startHostedMatch() {
   clearTimers()
   resetRoundState()
-  match.value = createGame()
+  match.value = createGame(Math.random, variant.value)
   recordPlay('mahjong')
   broadcastStart(true)
 }
 
 function beginHostedGame() {
   if (lan.state.peers.length < 3) return
+  variant.value = getMahjongVariant(onlineOptions.mahjongVariant).id
   mode.value = 'host'
   myIndex.value = 0
   names.value = canonicalNames([
@@ -222,18 +237,21 @@ function beginGuestGame(payload) {
   if (!payload || (payload.gameId && payload.gameId !== 'mahjong')) return
   clearTimers()
   mode.value = 'guest'
+  variant.value = getMahjongVariant(payload.variant ?? payload.state?.variant).id
   myIndex.value = Number(payload.slot) || 1
   names.value = payload.names ?? ['房主', '玩家一', '玩家二', '玩家三']
   lanOpen.value = false
   roomBroken.value = false
   resetRoundState()
-  match.value = emptyGame()
+  match.value = emptyGame(variant.value)
   if (payload.record) recordPlay('mahjong')
   applyState(payload.state)
 }
 
 function snapshotFor(slot) {
   return {
+    variant: match.value.variant,
+    missingSuit: [...(match.value.missingSuit ?? [null, null, null, null])],
     phase: match.value.phase,
     turn: match.value.turn,
     dealer: match.value.dealer,
@@ -272,6 +290,7 @@ function broadcastStart(record) {
         gameId: 'mahjong',
         slot: Number(slot),
         names: names.value,
+        variant: variant.value,
         record,
         state: snapshotFor(Number(slot)),
       },
@@ -283,6 +302,11 @@ function broadcastStart(record) {
 function applyState(state) {
   if (!state) return
   const target = match.value
+  target.variant = getMahjongVariant(state.variant ?? variant.value).id
+  variant.value = target.variant
+  target.missingSuit = Array.isArray(state.missingSuit)
+    ? [...state.missingSuit]
+    : [null, null, null, null]
   target.phase = state.phase
   target.turn = state.turn
   target.dealer = state.dealer
@@ -346,6 +370,10 @@ function afterEngine() {
 
 function selectTile(tile) {
   if (!isMyTurn.value) return
+  if (mustDiscardMissing.value && tile.suit !== missingSuit.value) {
+    showNotice(`请先打完定缺的${missingSuitLabel.value}`, 1400)
+    return
+  }
   selectedId.value = selectedId.value === tile.id ? null : tile.id
   sfx('flip')
 }
@@ -488,7 +516,7 @@ function runAiTurn() {
     afterEngine()
     return
   }
-  const tile = aiChooseDiscard(match.value.hands[player])
+  const tile = aiChooseDiscard(match.value.hands[player], match.value.missingSuit?.[player])
   if (!tile) return
   const out = discardTile(match.value, player, tile.id)
   if (!out.ok) return
@@ -561,7 +589,7 @@ function autoTurn() {
     humanSelfGang(gang)
     return
   }
-  const tile = aiChooseDiscard(hand.value)
+  const tile = aiChooseDiscard(hand.value, missingSuit.value)
   if (!tile) return
   selectedId.value = tile.id
   discardSelected()
@@ -589,6 +617,10 @@ function handleLanMessage({ peerId, event, payload }) {
     if (mode.value === 'guest') applyState(payload?.state)
     return
   }
+  if (event === 'rejected' && mode.value === 'guest') {
+    showNotice(payload?.message || '房主没有接受这次操作')
+    return
+  }
   if (mode.value !== 'host') return
   const slot = Number(peerSlots[peerId])
   if (!slot) return
@@ -596,6 +628,7 @@ function handleLanMessage({ peerId, event, payload }) {
     if (match.value.phase !== 'discard' || match.value.turn !== slot) return
     const out = discardTile(match.value, slot, payload?.tileId)
     if (out.ok) afterEngine()
+    else lan.send('rejected', { message: out.error }, peerId)
     return
   }
   if (event === 'claim') {
@@ -878,6 +911,7 @@ onBeforeUnmount(() => {
             </template>
 
             <template v-else-if="isMyTurn">
+              <span v-if="mustDiscardMissing" class="action-prompt missing-prompt">请先打完定缺的{{ missingSuitLabel }}</span>
               <button v-if="selfOptions?.hu" class="btn btn-primary action-hu" type="button" @click="humanSelfHu">自摸</button>
               <button
                 v-for="(gang, index) in selfOptions?.gangs ?? []"
@@ -906,13 +940,24 @@ onBeforeUnmount(() => {
       <aside class="play-side">
         <div class="side-card">
           <div class="side-card-title"><span>本局</span><span>{{ mode === 'solo' ? 'SOLO' : 'LAN · 4P' }}</span></div>
+          <div v-if="mode === 'solo'" class="variant-picker">
+            <span class="label">玩法</span>
+            <select v-model="variant" @change="changeVariant">
+              <option v-for="item in MAHJONG_VARIANTS" :key="item.id" :value="item.id">{{ item.name }}</option>
+            </select>
+          </div>
+          <div v-else class="side-row"><span class="label">玩法</span><span class="value">{{ variantConfig.name }}</span></div>
           <div class="side-row"><span class="label">你的座位</span><span class="value">{{ ['东','南','西','北'][myIndex] }}</span></div>
           <div class="side-row"><span class="label">牌墙</span><span class="value">{{ wallCount }} 张</span></div>
           <div class="side-row"><span class="label">手牌</span><span class="value">{{ hand.length }} 张</span></div>
           <div class="side-row"><span class="label">副露</span><span class="value">{{ myMelds.length }} 组</span></div>
+          <div v-if="missingSuit" class="side-row">
+            <span class="label">定缺</span>
+            <span class="value missing-suit-value">{{ missingSuitLabel }}{{ mustDiscardMissing ? ' · 先打完' : ' · 已完成' }}</span>
+          </div>
           <div class="role-line">
-            <span class="role-chip landlord">推倒胡</span>
-            <span class="role-chip farmer">吃碰杠胡</span>
+            <span class="role-chip landlord">{{ variantConfig.name }}</span>
+            <span class="role-chip farmer">{{ variantConfig.short }}</span>
           </div>
         </div>
 
@@ -929,8 +974,11 @@ onBeforeUnmount(() => {
 
         <div class="side-card tip-card">
           <div class="side-card-title"><span>规则</span><span>RULES</span></div>
-          <p>推倒胡：四副顺子/刻子 + 一对将，或七对。支持吃、碰、明杠、暗杠、补杠。</p>
-          <p>吃只能吃上家；胡 &gt; 杠 &gt; 碰 &gt; 吃。牌墙摸完则流局。</p>
+          <p>{{ variantConfig.name }}：{{ variantConfig.description }}</p>
+          <p v-if="variantConfig.missingSuit">定缺花色自动分配；定缺牌打完前不能吃碰杠胡，也不能先打其他花色。</p>
+          <p v-if="variantConfig.scoring === 'guobiao'">采用简化算番：8 番底分 + 自摸、门前清、清一色、混一色、七对、断幺、杠、箭刻等常见番型。</p>
+          <p v-if="variantConfig.allowChi">支持吃、碰、明杠、暗杠、补杠；胡 &gt; 杠 &gt; 碰 &gt; 吃。牌墙摸完则流局。</p>
+          <p v-else>四川麻将不吃牌，只能碰、杠、胡；胡 &gt; 杠 &gt; 碰。牌墙摸完则流局。</p>
           <p>联机时房主统一校验，手牌只同步给你自己的设备。</p>
         </div>
       </aside>
@@ -1308,6 +1356,39 @@ onBeforeUnmount(() => {
   gap: 7px;
   min-height: 42px;
   padding: 7px 4px 1px;
+}
+
+.variant-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.variant-picker .label {
+  color: var(--faint);
+  font-size: calc((10px) * var(--text-scale, 1));
+}
+
+.variant-picker select {
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  outline: none;
+  background: var(--field-bg);
+  color: var(--text);
+  font-size: calc((10px) * var(--text-scale, 1));
+}
+
+.missing-suit-value {
+  color: var(--gold) !important;
+}
+
+.missing-prompt {
+  color: var(--gold);
 }
 
 .action-prompt {
