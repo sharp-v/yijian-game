@@ -459,6 +459,25 @@ export const games = [
       '把 52 张牌全部收进基础堆即获胜。',
     ],
   },
+  {
+    id: 'jigsaw',
+    name: '拼图',
+    en: 'JIGSAW',
+    category: '益智',
+    accent: '#e6b27c',
+    accentSoft: 'rgba(230, 178, 124, 0.16)',
+    tagline: '交换图块，拼回山水',
+    description: '把打乱的山水图块交换回正确位置。3×3、4×4、5×5 三档难度，带原图预览和步数计时。',
+    tags: ['图片拼图', '三档难度', '原图预览'],
+    players: '1 人',
+    duration: '2–15 分钟',
+    rules: [
+      '点击一张图块选中，再点另一张交换位置。',
+      '把每块图放回正确位置，拼回完整山水图即完成。',
+      '支持 3×3、4×4、5×5 三档难度。',
+      '可随时打开原图预览辅助记忆。',
+    ],
+  },
 ]
 
 export const gameMap = Object.fromEntries(games.map((game) => [game.id, game]))

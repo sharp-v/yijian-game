@@ -2,7 +2,7 @@
 
 > 一室清风，几局闲棋。
 
-一个用 **Electron + Vue 3** 做的单机游戏合集，同时支持 PC / 手机局域网联机、三人斗地主和四人麻将。不需要账号，没有广告和弹窗，打开就能玩。单机与电脑局域网不需要互联网；电脑或手机之间用房间码直连时，需要联网完成一次握手。当前收录二十四款小游戏，先把「一个人也能安静玩一局」这件事做好，再加几张局域网牌桌。
+一个用 **Electron + Vue 3** 做的单机游戏合集，同时支持 PC / 手机局域网联机、三人斗地主和四人麻将。不需要账号，没有广告和弹窗，打开就能玩。单机与电脑局域网不需要互联网；电脑或手机之间用房间码直连时，需要联网完成一次握手。当前收录二十五款小游戏，先把「一个人也能安静玩一局」这件事做好，再加几张局域网牌桌。
 
 ![弈间游戏大厅](docs/screenshots/home.png)
 
@@ -350,6 +350,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 局域网支持自动发现房间：同一局域网内扫描房主房间，回填 IP 和端口后输口令加入
 - 纸牌、麻将和棋子增加入场动画；跳棋支持方向键 + 回车操作；尊重系统减少动态效果设置
 - 设置新增「关于与更新」：显示版本、检查 GitHub 最新 Release，并提供下载页入口
+- 新增「拼图」：3×3/4×4/5×5 图片交换拼图，带原图预览、步数、计时和最佳成绩
 
 ## 显示大小与长辈模式
 
@@ -422,9 +423,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.2.8-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.2.8-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.2.8-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.2.9-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.2.9-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.2.9-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
@@ -451,7 +452,7 @@ Android 正式签名需要在 `android/app/build.gradle` 配置 release keystore
 npm test
 ```
 
-目前包含 **103 个规则 / 网络测试**：
+目前包含 **106 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。
