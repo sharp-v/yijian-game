@@ -4,6 +4,8 @@ import { onBeforeUnmount, onMounted } from 'vue'
 defineProps({
   title: { type: String, default: '' },
   eyebrow: { type: String, default: 'RULES' },
+  compact: { type: Boolean, default: false },
+  wide: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close'])
@@ -30,7 +32,7 @@ onBeforeUnmount(() => {
   <Teleport to="#app">
     <Transition name="modal" appear>
       <div class="modal-mask" @click.self="emit('close')">
-        <div class="modal-card" role="dialog" aria-modal="true" :aria-label="title">
+        <div class="modal-card" :class="{ 'is-compact': compact, 'is-wide': wide }" role="dialog" aria-modal="true" :aria-label="title">
           <div class="modal-head">
             <div>
               <span class="eyebrow">{{ eyebrow }}</span>

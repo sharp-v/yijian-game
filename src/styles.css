@@ -1032,6 +1032,38 @@ a {
   }
 }
 
+@media (max-width: 600px), (pointer: coarse) {
+  .modal-card.is-compact {
+    max-height: calc(100dvh * var(--ui-inverse, 1) - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 14px 13px;
+    border-radius: 15px;
+  }
+
+  .modal-card.is-compact .modal-head {
+    margin-bottom: 8px;
+  }
+
+  .modal-card.is-compact .modal-head h3 {
+    margin-top: 2px;
+    font-size: calc((20px) * var(--text-scale, 1));
+  }
+
+  .modal-card.is-compact .eyebrow {
+    font-size: calc((7px) * var(--text-scale, 1));
+  }
+
+  .modal-card.is-compact .modal-close {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .modal-card.is-compact.is-wide {
+    width: min(700px, 100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

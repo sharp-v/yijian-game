@@ -53,9 +53,10 @@ defineExpose({ show })
 </script>
 
 <template>
-  <BaseModal v-if="open" :title="t('settings.title')" eyebrow="SETTINGS" @close="close">
+  <BaseModal v-if="open" :title="t('settings.title')" eyebrow="SETTINGS" compact wide @close="close">
     <p class="settings-intro">{{ t('settings.intro') }}</p>
 
+    <div class="settings-body">
     <section class="settings-section">
       <div class="settings-label">{{ t('settings.language') }}</div>
       <div class="lang-switch">
@@ -192,6 +193,7 @@ defineExpose({ show })
 
     <div class="settings-actions">
       <button class="btn" type="button" @click="close">{{ t('settings.done') }}</button>
+    </div>
     </div>
   </BaseModal>
 </template>
@@ -463,9 +465,115 @@ input[type='range'] {
   margin-top: 18px;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px), (pointer: coarse) {
+  .settings-intro {
+    display: none;
+  }
+
+  .settings-section {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .settings-label {
+    margin-bottom: 6px;
+  }
+
+  .lang-switch button {
+    height: 31px;
+  }
+
+  .nickname-setting input {
+    height: 32px;
+  }
+
+  .nickname-hint,
+  .display-setting small,
+  .volume-row small {
+    display: none;
+  }
+
+  .display-setting {
+    margin-top: 7px;
+  }
+
+  .display-heading {
+    margin-bottom: 4px;
+  }
+
+  .scale-options {
+    gap: 3px;
+  }
+
+  .scale-options button {
+    height: 28px;
+  }
+
+  .display-actions {
+    gap: 4px;
+    margin-top: 7px;
+  }
+
+  .display-elder,
+  .display-reset {
+    min-height: 30px;
+    padding: 2px 4px;
+  }
+
+  .sound-toggle-row {
+    font-size: calc((10px) * var(--text-scale, 1));
+  }
+
+  .music-row {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .volume-row {
+    gap: 3px;
+    margin-top: 7px;
+  }
+
+  .settings-actions {
+    position: sticky;
+    bottom: -14px;
+    margin-top: 9px;
+    padding: 7px 0 0;
+    background: var(--modal-bg);
+  }
+
   .settings-actions .btn {
     width: 100%;
+    min-height: 38px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .settings-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 0 14px;
+  }
+
+  .settings-section {
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .settings-section:nth-child(3),
+  .settings-section:nth-child(4) {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+  }
+
+  .settings-actions {
+    position: static;
+    grid-column: 1 / -1;
+    margin-top: 5px;
+    padding-top: 5px;
   }
 }
 </style>

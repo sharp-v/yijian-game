@@ -11,7 +11,7 @@ function choose(id) {
 </script>
 
 <template>
-  <BaseModal v-if="themeState.open" :title="t('theme.title')" eyebrow="APPEARANCE" @close="closeThemePicker">
+  <BaseModal v-if="themeState.open" :title="t('theme.title')" eyebrow="APPEARANCE" compact @close="closeThemePicker">
     <p class="theme-intro">{{ t('theme.intro') }}</p>
 
     <div class="theme-grid">
@@ -244,21 +244,102 @@ function choose(id) {
   margin-top: 16px;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 600px), (pointer: coarse) {
+  .theme-intro,
+  .theme-desc,
+  .theme-note {
+    display: none;
+  }
+
+  .theme-grid {
+    gap: 6px;
+  }
+
+  .theme-card {
+    gap: 5px;
+    padding: 4px;
+  }
+
   .theme-preview {
-    height: 62px;
+    height: 50px;
+  }
+
+  .swatch-bar {
+    height: 10px;
+  }
+
+  .swatch-body {
+    gap: 3px;
+    padding: 7px 8px;
+  }
+
+  .swatch-title {
+    width: 30px;
+    height: 4px;
+  }
+
+  .swatch-line {
+    width: 56px;
+    height: 2px;
+  }
+
+  .swatch-line.short {
+    width: 38px;
+  }
+
+  .swatch-chip {
+    width: 24px;
+    height: 8px;
+  }
+
+  .swatch-dot {
+    right: 8px;
+    bottom: 8px;
+    width: 5px;
+    height: 5px;
   }
 
   .theme-name strong {
-    font-size: calc((15px) * var(--text-scale, 1));
+    font-size: calc((14px) * var(--text-scale, 1));
   }
 
-  .theme-desc {
-    font-size: calc((8px) * var(--text-scale, 1));
+  .theme-name em {
+    font-size: calc((6px) * var(--text-scale, 1));
+  }
+
+  .theme-active {
+    top: 7px;
+    right: 7px;
+    padding: 1px 4px;
+    font-size: calc((7px) * var(--text-scale, 1));
+  }
+
+  .theme-actions {
+    position: sticky;
+    bottom: -14px;
+    margin-top: 9px;
+    padding: 7px 0 0;
+    background: var(--modal-bg);
   }
 
   .theme-actions .btn {
     width: 100%;
+    min-height: 38px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .theme-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .theme-preview {
+    height: 42px;
+  }
+
+  .theme-copy {
+    padding: 0 2px 1px;
   }
 }
 </style>
