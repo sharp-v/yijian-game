@@ -73,6 +73,7 @@ const statusText = computed(() => {
   if (match.draw) return '棋盘已满 · 和棋'
   if (match.thinking) return 'AI 正在算棋'
   if (lanActive.value) {
+    if (lanRole.value === 'spectator') return `观战中 · ${match.turn === CONNECT4_ONE ? '黑方' : '白方'}落子`
     return match.turn === lanSide.value ? '轮到你落子' : `等待${lanOpponentName.value}落子`
   }
   if (mode.value === 'ai') return match.turn === CONNECT4_ONE ? '轮到你落子' : 'AI 回合'
@@ -150,9 +151,10 @@ function beginHostedGame() {
 
 function beginGuestGame(payload) {
   if (!payload || (payload.gameId && payload.gameId !== 'connect4')) return
+  const spectating = Boolean(lan.state.spectator)
   lanActive.value = true
-  lanRole.value = 'guest'
-  lanSide.value = payload.side === CONNECT4_ONE ? CONNECT4_ONE : CONNECT4_TWO
+  lanRole.value = spectating ? 'spectator' : 'guest'
+  lanSide.value = spectating ? null : payload.side === CONNECT4_ONE ? CONNECT4_ONE : CONNECT4_TWO
   lanNotice.value = ''
   lanOpen.value = false
   mode.value = 'pvp'
@@ -162,7 +164,7 @@ function beginGuestGame(payload) {
 
 function canLocalPlay() {
   if (match.winner || match.draw || match.thinking) return false
-  if (lanActive.value) return match.turn === lanSide.value
+  if (lanActive.value) return lanRole.value !== 'spectator' && match.turn === lanSide.value
   if (mode.value === 'ai') return match.turn === CONNECT4_ONE
   return true
 }
@@ -280,7 +282,7 @@ function handleLanMessage({ event, payload }) {
     return
   }
   if (!lanActive.value) return
-  if (lanRole.value === 'guest') {
+  if (lanRole.value === 'guest' || lanRole.value === 'spectator') {
     if (event === 'snapshot' && payload?.state) applySnapshot(payload.state)
     return
   }
@@ -295,6 +297,14 @@ function handleLanMessage({ event, payload }) {
 }
 
 function handleLanPeer(payload) {
+  if (payload.type === 'spectator-joined') {
+    if (lanActive.value && lanRole.value === 'host') sendSnapshot()
+    return
+  }
+  if (payload.type === 'joined') {
+    if (lanActive.value && lanRole.value === 'host') sendSnapshot()
+    return
+  }
   if (payload.type !== 'left') return
   if (lanActive.value && lanRole.value === 'host') {
     lanActive.value = false
