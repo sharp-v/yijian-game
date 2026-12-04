@@ -106,7 +106,8 @@ const redCaptured = computed(() => match.captured.filter((piece) => piece.side =
 const blackCaptured = computed(() => match.captured.filter((piece) => piece.side === BLACK))
 
 const lanSideLabel = computed(() => (lanSide.value === RED ? '红方' : '黑方'))
-const lanRoleLabel = computed(() => (lanRole.value === 'host' ? '房主' : '挑战者'))
+const lanRoleLabel = computed(() => (lanRole.value === 'host' ? '房主' : lanRole.value === 'spectator' ? '观战' : '挑战者'))
+const lanViewLabel = computed(() => (lanRole.value === 'spectator' ? '观战中' : `你执${lanSideLabel.value}`))
 const undoDisabled = computed(
   () =>
     !match.history.length ||
@@ -127,6 +128,7 @@ const statusText = computed(() => {
   }
   if (match.thinking) return 'AI 正在推演'
   if (lanActive.value) {
+    if (lanRole.value === 'spectator') return `观战中 · ${match.turn === RED ? '红方' : '黑方'}行棋`
     if (match.turn !== lanSide.value) return `等待${lanOpponentName.value}行棋`
     if (match.check) return '你被将军'
     return '轮到你行棋'
@@ -272,10 +274,11 @@ function beginHostedGame() {
 
 function beginGuestGame(payload) {
   if (!payload || (payload.gameId && payload.gameId !== 'xiangqi')) return
+  const spectating = Boolean(lan.state.spectator)
   matchOptions.value = normalizeOnlineOptions(payload.options || onlineOptions)
   lanActive.value = true
-  lanRole.value = 'guest'
-  lanSide.value = payload.side === RED ? RED : BLACK
+  lanRole.value = spectating ? 'spectator' : 'guest'
+  lanSide.value = spectating ? null : payload.side === RED ? RED : BLACK
   lanOpponentName.value = opponentNameFor(lan.state.selfName || '玩家', lan.state.hostName || '房主', false)
   lanNotice.value = ''
   lanOpen.value = false
@@ -318,7 +321,7 @@ function selectPiece(row, col) {
 
 function canLocalPlay() {
   if (match.winner || match.thinking) return false
-  if (lanActive.value) return match.turn === lanSide.value
+  if (lanActive.value) return lanRole.value !== 'spectator' && match.turn === lanSide.value
   if (match.mode === 'ai' || lanActive.value) return match.turn === RED
   if (match.mode === 'endgame') return match.turn === RED
   return true
@@ -426,12 +429,16 @@ function finishGame(side, reason, { network = false, resign = false, timeout = f
       : resign
         ? '你已认输'
         : '超时判负'
-    subtitle = `局域网对局 · 你执${lanSideLabel.value} · ${lanRoleLabel.value}`
+    subtitle = lanRole.value === 'spectator'
+      ? '局域网观战 · 对局已结束'
+      : `局域网对局 · 你执${lanSideLabel.value} · ${lanRoleLabel.value}`
   } else if (lanActive.value) {
     title = humanWon
       ? `将死对手，你赢了`
       : `被${side === BLACK ? '黑方' : '红方'}${reasonText}`
-    subtitle = `局域网对局 · 你执${lanSideLabel.value} · ${lanRoleLabel.value}`
+    subtitle = lanRole.value === 'spectator'
+      ? '局域网观战 · 对局已结束'
+      : `局域网对局 · 你执${lanSideLabel.value} · ${lanRoleLabel.value}`
   } else if (match.mode === 'pvp') {
     title = `${side === RED ? '红方' : '黑方'}胜 · ${reasonText}`
     subtitle = '同屏对弈，胜负已分。'
@@ -457,7 +464,7 @@ function handleClockTimeout(loser) {
 }
 
 function resignGame() {
-  if (!lanActive.value || resultRecorded.value) return
+  if (!lanActive.value || lanRole.value === 'spectator' || resultRecorded.value) return
   if (!window.confirm('确定认输吗？本局将直接判负。')) return
   const winner = otherSide(lanSide.value)
   clock.stop()
@@ -471,6 +478,7 @@ function resignGame() {
 }
 
 function requestUndo() {
+  if (lanRole.value === 'spectator') return
   if (!lanActive.value || !matchOptions.value.allowUndo || undoPending.value || incomingUndo.value) return
   if (!match.history.length || match.winner || match.thinking) return
   undoPending.value = true
@@ -581,6 +589,13 @@ function handleLanMessage({ peerId, event, payload }) {
   }
   if (!lanActive.value) return
 
+  if (lanRole.value === 'spectator') {
+    if (event === 'snapshot' && payload?.state) applySnapshot(payload.state)
+    else if (event === 'resigned') finishGame(payload?.winner === RED ? RED : BLACK, 'resign', { network: true, resign: true })
+    else if (event === 'timeout') finishGame(payload?.winner === RED ? RED : BLACK, 'timeout', { network: true, timeout: true })
+    return
+  }
+
   if (lanRole.value === 'guest') {
     if (event === 'snapshot' && payload?.state) applySnapshot(payload.state)
     else if (event === 'resigned') {
@@ -654,6 +669,14 @@ function handleLanMessage({ peerId, event, payload }) {
 }
 
 function handleLanPeer(payload) {
+  if (payload.type === 'spectator-joined') {
+    if (lanActive.value && lanRole.value === 'host') sendSnapshot()
+    return
+  }
+  if (payload.type === 'joined') {
+    if (lanActive.value && lanRole.value === 'host') sendSnapshot()
+    return
+  }
   if (payload.type !== 'left' || !lanActive.value || lanRole.value !== 'host') return
   clock.stop()
   lanActive.value = false
@@ -734,7 +757,7 @@ onBeforeUnmount(() => {
         局域网联机
       </button>
       <button v-else class="btn btn-sm" type="button" @click="leaveLan">断开联机</button>
-      <button v-if="lanActive" class="btn btn-sm danger-soft" type="button" @click="resignGame">认输</button>
+      <button v-if="lanActive && lanRole !== 'spectator'" class="btn btn-sm danger-soft" type="button" @click="resignGame">认输</button>
       <button class="btn btn-sm mobile-side-toggle" type="button" @click="mobileSideOpen = !mobileSideOpen">
         {{ mobileSideOpen ? '关闭配置' : '配置' }}
       </button>
@@ -849,7 +872,7 @@ onBeforeUnmount(() => {
         <div class="board-hint">
           <span>{{ selectedPiece ? `已选 ${PIECE_NAMES[selectedPiece.side][selectedPiece.type]}` : lanActive ? '轮到你时点击棋子走子' : '点击棋子查看可行走法' }}</span>
           <span v-if="match.legalMoves.length">{{ match.legalMoves.length }} 个落点</span>
-          <span v-else-if="lanActive">联机 · 你执{{ lanSideLabel }}</span>
+          <span v-else-if="lanActive">联机 · {{ lanViewLabel }}</span>
           <span v-else>红方先行 · 帅将不可照面</span>
         </div>
       </section>
@@ -909,7 +932,7 @@ onBeforeUnmount(() => {
           <div v-if="lanActive" class="lan-inline">
             <div class="lan-inline-row">
               <span>{{ lanRoleLabel }}</span>
-              <span>你执{{ lanSideLabel }}</span>
+              <span>{{ lanViewLabel }}</span>
               <span class="lan-status"><i></i>已连接</span>
             </div>
             <p v-if="lanNotice" class="lan-inline-note">{{ lanNotice }}</p>

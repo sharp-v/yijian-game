@@ -355,6 +355,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 手机端局域网房间断线后自动重连：主机保留 8 秒恢复令牌，客人用原 peerId 恢复，不清空对局
 - 桌面 TCP 客人也支持断线自动重连：主客使用恢复令牌重新握手，peerId 不变
 - 五子棋新增手机观战：不占玩家座位、只接收状态快照、棋盘只读
+- 中国象棋也支持手机观战：复用棋子快照、观战不占座位、不可走子
 
 ## 显示大小与长辈模式
 
@@ -427,9 +428,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.3.3-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.3.3-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.3.3-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.3.4-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.3.4-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.3.4-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
