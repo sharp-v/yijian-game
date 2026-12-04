@@ -1,4 +1,4 @@
-const FALLBACK_VERSION = '0.3.5'
+const FALLBACK_VERSION = '0.3.6'
 
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : FALLBACK_VERSION
 export const RELEASE_REPO = 'sharp-v/yijian-game'
@@ -21,13 +21,35 @@ export function compareVersions(a, b) {
 
 export function normalizeRelease(release) {
   if (!release || typeof release !== 'object') return null
+  const assets = Array.isArray(release.assets)
+    ? release.assets
+      .filter((asset) => asset && typeof asset.name === 'string' && asset.browser_download_url)
+      .map((asset) => ({
+        name: asset.name,
+        url: asset.browser_download_url,
+        size: Number(asset.size) || 0,
+      }))
+    : []
   return {
     tag: String(release.tag_name || release.name || ''),
     name: String(release.name || release.tag_name || ''),
     url: String(release.html_url || RELEASE_PAGE),
     notes: String(release.body || '').slice(0, 1200),
     publishedAt: release.published_at || null,
+    assets,
   }
+}
+
+export function selectWindowsUpdateAsset(assets = []) {
+  if (!Array.isArray(assets)) return null
+  return assets.find((asset) =>
+    /^Yijian-.*-Setup\.exe$/i.test(asset?.name || '')
+    && /^https:\/\/(github\.com|objects\.githubusercontent\.com)\//i.test(asset?.url || ''),
+  ) || null
+}
+
+export function isAllowedUpdateUrl(url) {
+  return /^https:\/\/(github\.com|objects\.githubusercontent\.com)\//i.test(String(url || ''))
 }
 
 export async function fetchLatestRelease({ fetchImpl = globalThis.fetch, timeout = 8000 } = {}) {
@@ -66,6 +88,7 @@ export async function checkAppUpdate({ current = APP_VERSION, fetchImpl, timeout
           name: result.name || latest,
           url: result.url || RELEASE_PAGE,
           notes: result.notes || '',
+          assets: Array.isArray(result.assets) ? result.assets : [],
         },
         url: result.url || RELEASE_PAGE,
       }
@@ -96,4 +119,29 @@ export async function currentAppVersion() {
     }
   }
   return APP_VERSION
+}
+
+export async function downloadAppUpdate(asset) {
+  if (!asset || !isAllowedUpdateUrl(asset.url)) {
+    return { ok: false, error: '更新地址不受信任' }
+  }
+  if (typeof window === 'undefined' || typeof window.yijian?.downloadUpdate !== 'function') {
+    return { ok: false, error: '当前环境不支持自动下载，请打开下载页手动安装' }
+  }
+  try {
+    return await window.yijian.downloadUpdate({ url: asset.url, name: asset.name })
+  } catch {
+    return { ok: false, error: '下载更新失败' }
+  }
+}
+
+export async function installAppUpdate(filePath) {
+  if (typeof window === 'undefined' || typeof window.yijian?.installUpdate !== 'function') {
+    return { ok: false, error: '当前环境不支持自动启动安装程序' }
+  }
+  try {
+    return await window.yijian.installUpdate(filePath)
+  } catch {
+    return { ok: false, error: '启动安装程序失败' }
+  }
 }

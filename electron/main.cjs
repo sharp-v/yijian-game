@@ -1,5 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron')
 const path = require('node:path')
+const fs = require('node:fs')
+const https = require('node:https')
 const { pathToFileURL } = require('node:url')
 const { LanService } = require('./lan-service.cjs')
 
@@ -16,6 +18,70 @@ lan.on('event', (data) => {
 
 function fromAppWindow(event) {
   return mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents
+}
+
+function isAllowedUpdateUrl(url) {
+  return /^https:\/\/(github\.com|objects\.githubusercontent\.com)\//i.test(String(url || ''))
+}
+
+function downloadUpdate(url, destination, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    if (!isAllowedUpdateUrl(url)) {
+      reject(new Error('不信任的更新地址'))
+      return
+    }
+    if (redirects > 5) {
+      reject(new Error('更新下载重定向过多'))
+      return
+    }
+    const request = https.get(url, {
+      headers: { 'User-Agent': 'Yijian-Game-Hall', Accept: 'application/octet-stream' },
+      timeout: 30000,
+    }, (response) => {
+      if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
+        const location = response.headers.location
+        response.resume()
+        if (!location) {
+          reject(new Error('更新下载地址无效'))
+          return
+        }
+        downloadUpdate(new URL(location, url).href, destination, redirects + 1).then(resolve, reject)
+        return
+      }
+      if (response.statusCode !== 200) {
+        response.resume()
+        reject(new Error(`下载失败：HTTP ${response.statusCode}`))
+        return
+      }
+      const length = Number(response.headers['content-length']) || 0
+      if (length > 320 * 1024 * 1024) {
+        response.resume()
+        reject(new Error('更新包过大，已停止下载'))
+        return
+      }
+      const stream = fs.createWriteStream(destination)
+      let received = 0
+      response.on('data', (chunk) => {
+        received += chunk.length
+        if (received > 320 * 1024 * 1024) {
+          request.destroy()
+          stream.destroy()
+          fs.rm(destination, { force: true }, () => {})
+          reject(new Error('更新包过大，已停止下载'))
+        }
+      })
+      response.pipe(stream)
+      stream.on('finish', () => {
+        stream.close(() => resolve({ path: destination, size: received }))
+      })
+      stream.on('error', (error) => {
+        fs.rm(destination, { force: true }, () => {})
+        reject(error)
+      })
+    })
+    request.on('timeout', () => request.destroy(new Error('更新下载超时')))
+    request.on('error', reject)
+  })
 }
 
 function createWindow() {
@@ -115,6 +181,13 @@ ipcMain.handle('app:check-update', async (event) => {
       name: release.name || release.tag_name || '',
       url: release.html_url || 'https://github.com/sharp-v/yijian-game/releases',
       notes: String(release.body || '').slice(0, 1200),
+      assets: Array.isArray(release.assets)
+        ? release.assets.map((asset) => ({
+          name: asset.name,
+          url: asset.browser_download_url,
+          size: Number(asset.size) || 0,
+        }))
+        : [],
     }
   } catch (error) {
     return {
@@ -123,6 +196,39 @@ ipcMain.handle('app:check-update', async (event) => {
     }
   } finally {
     clearTimeout(timer)
+  }
+})
+
+ipcMain.handle('app:download-update', async (event, options) => {
+  if (!fromAppWindow(event)) return { ok: false, error: '无效的调用来源' }
+  const url = String(options?.url || '')
+  const name = path.basename(String(options?.name || 'Yijian-Update-Setup.exe'))
+  if (!/^Yijian-.*-Setup\.exe$/i.test(name)) return { ok: false, error: '更新包名称不正确' }
+  if (!isAllowedUpdateUrl(url)) return { ok: false, error: '更新地址不受信任' }
+  const destination = path.join(app.getPath('temp'), name)
+  try {
+    await fs.promises.rm(destination, { force: true })
+    const result = await downloadUpdate(url, destination)
+    return { ok: true, path: result.path, size: result.size, name }
+  } catch (error) {
+    return { ok: false, error: error?.message || '下载更新失败' }
+  }
+})
+ipcMain.handle('app:install-update', async (event, filePath) => {
+  if (!fromAppWindow(event)) return { ok: false, error: '无效的调用来源' }
+  const resolved = path.resolve(String(filePath || ''))
+  const tempRoot = path.resolve(app.getPath('temp'))
+  if (!resolved.startsWith(tempRoot) || !/\.exe$/i.test(resolved)) {
+    return { ok: false, error: '更新包路径不正确' }
+  }
+  try {
+    await fs.promises.access(resolved, fs.constants.R_OK)
+    const error = await shell.openPath(resolved)
+    if (error) return { ok: false, error }
+    setTimeout(() => app.quit(), 1200)
+    return { ok: true }
+  } catch {
+    return { ok: false, error: '找不到已下载的更新包' }
   }
 })
 

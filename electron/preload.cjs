@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('yijian', {
   isMaximized: () => ipcRenderer.invoke('window:is-maximized'),
   appVersion: () => ipcRenderer.invoke('app:version'),
   checkUpdate: () => ipcRenderer.invoke('app:check-update'),
+  downloadUpdate: (options) => ipcRenderer.invoke('app:download-update', options),
+  installUpdate: (filePath) => ipcRenderer.invoke('app:install-update', filePath),
   onMaximized: (callback) => {
     const listener = (_event, value) => callback(value)
     ipcRenderer.on('window:maximized', listener)

@@ -5,13 +5,15 @@ import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic, sfx } fr
 import { displayState, resetDisplay, setAllowZoom, setAutoFullscreen, setGamepad, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
 import { localeState, setLocale, t } from '../lib/i18n'
 import { loadNickname, saveNickname } from '../lib/nickname'
-import { APP_VERSION, currentAppVersion, checkAppUpdate } from '../lib/app-update'
+import { APP_VERSION, currentAppVersion, checkAppUpdate, downloadAppUpdate, installAppUpdate, selectWindowsUpdateAsset } from '../lib/app-update'
 
 const open = ref(false)
 const nicknameDraft = ref(loadNickname())
 const version = ref(APP_VERSION)
 const checkingUpdate = ref(false)
-const updateState = ref({ kind: 'idle', message: '', url: '' })
+const updateState = ref({ kind: 'idle', message: '', url: '', asset: null })
+const downloading = ref(false)
+const updatePath = ref('')
 
 onMounted(async () => {
   version.value = await currentAppVersion()
@@ -28,14 +30,40 @@ async function checkUpdate() {
     return
   }
   if (result.hasUpdate) {
+    const asset = selectWindowsUpdateAsset(result.release.assets)
     updateState.value = {
       kind: 'update',
       message: `${t('settings.newVersion')} ${result.latest}`,
       url: result.url,
+      asset,
     }
   } else {
-    updateState.value = { kind: 'latest', message: t('settings.latest'), url: result.url }
+    updateState.value = { kind: 'latest', message: t('settings.latest'), url: result.url, asset: null }
   }
+}
+
+async function downloadUpdate() {
+  if (!updateState.value.asset || downloading.value) return
+  const confirmed = window.confirm(t('settings.updateWarning'))
+  if (!confirmed) return
+  downloading.value = true
+  updateState.value = { ...updateState.value, message: t('settings.downloading') }
+  const result = await downloadAppUpdate(updateState.value.asset)
+  downloading.value = false
+  if (!result.ok) {
+    updateState.value = { ...updateState.value, message: result.error }
+    return
+  }
+  updatePath.value = result.path
+  updateState.value = { ...updateState.value, message: t('settings.downloaded') }
+}
+
+async function installUpdate() {
+  if (!updatePath.value) return
+  const confirmed = window.confirm(t('settings.installHint'))
+  if (!confirmed) return
+  const result = await installAppUpdate(updatePath.value)
+  if (!result.ok) updateState.value = { ...updateState.value, message: result.error }
 }
 
 function persistNickname() {
@@ -272,10 +300,16 @@ defineExpose({ show })
       </div>
       <p v-if="updateState.kind !== 'idle'" class="update-message" :class="updateState.kind">
         {{ updateState.message }}
-        <a v-if="updateState.url && updateState.kind === 'update'" :href="updateState.url" target="_blank" rel="noreferrer">
-          {{ t('settings.download') }}
-        </a>
       </p>
+      <div v-if="updateState.kind === 'update'" class="update-actions">
+        <button v-if="updateState.asset" class="btn btn-sm primary-soft" type="button" :disabled="downloading" @click="downloadUpdate">
+          {{ downloading ? t('settings.downloading') : t('settings.downloadUpdate') }}
+        </button>
+        <button v-if="updatePath" class="btn btn-sm primary-soft" type="button" @click="installUpdate">
+          {{ t('settings.installUpdate') }}
+        </button>
+        <a :href="updateState.url" target="_blank" rel="noreferrer">{{ t('settings.download') }}</a>
+      </div>
       <p class="update-note">{{ t('settings.updateNote') }}</p>
     </section>
 
@@ -603,6 +637,20 @@ input[type='range'] {
 
 .update-message.update {
   color: var(--gold);
+}
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.update-actions a {
+  color: var(--gold);
+  font-size: calc((9px) * var(--text-scale, 1));
+  text-decoration: underline;
 }
 
 .update-note {

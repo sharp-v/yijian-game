@@ -357,6 +357,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 五子棋新增手机观战：不占玩家座位、只接收状态快照、棋盘只读
 - 中国象棋也支持手机观战：复用棋子快照、观战不占座位、不可走子
 - 四子棋、黑白棋、井字棋也接入观战：只读快照、不占玩家位
+- 设置更新检查支持下载 Windows Setup 并启动安装程序；未签名安装包会先给出 SmartScreen 警告
 
 ## 显示大小与长辈模式
 
@@ -429,9 +430,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.3.5-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.3.5-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.3.5-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.3.6-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.3.6-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.3.6-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
@@ -458,7 +459,7 @@ Android 正式签名需要在 `android/app/build.gradle` 配置 release keystore
 npm test
 ```
 
-目前包含 **106 个规则 / 网络测试**：
+目前包含 **107 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import {
   checkAppUpdate,
   compareVersions,
+  isAllowedUpdateUrl,
   normalizeRelease,
   parseVersion,
+  selectWindowsUpdateAsset,
 } from '../src/lib/app-update.js'
 
 test('version parsing and comparison', () => {
@@ -48,4 +50,21 @@ test('release normalization and update check', async () => {
     fetchImpl: async () => ({ ok: false, status: 503 }),
   })
   assert.equal(failed.ok, false)
+})
+
+test('update assets are filtered to trusted Windows installers', () => {
+  const assets = normalizeRelease({
+    tag_name: 'v0.3.6',
+    assets: [
+      { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/a/b', size: 10 },
+      { name: 'Yijian-0.3.6-Setup.exe', browser_download_url: 'https://github.com/releases/download/x/Yijian-0.3.6-Setup.exe', size: 100 },
+      { name: 'Yijian-0.3.6-Portable.zip', browser_download_url: 'https://github.com/x', size: 50 },
+    ],
+  }).assets
+  assert.equal(assets.length, 3)
+  const setup = selectWindowsUpdateAsset(assets)
+  assert.equal(setup.name, 'Yijian-0.3.6-Setup.exe')
+  assert.equal(isAllowedUpdateUrl(setup.url), true)
+  assert.equal(isAllowedUpdateUrl('https://evil.example.com/Yijian-0.3.6-Setup.exe'), false)
+  assert.equal(isAllowedUpdateUrl('http://github.com/x'), false)
 })
