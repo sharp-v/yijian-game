@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
+import BaseModal from '../components/BaseModal.vue'
 import LanModal from '../components/LanModal.vue'
 import LandscapeGate from '../components/LandscapeGate.vue'
 import MahjongTile from '../components/MahjongTile.vue'
@@ -35,6 +36,7 @@ const emit = defineEmits(['back'])
 const lan = useLan()
 const mode = ref('solo')
 const lanOpen = ref(false)
+const mobileConfigOpen = ref(false)
 const variant = ref('tuiduhu')
 const match = ref(createGame(Math.random, variant.value))
 const myIndex = ref(0)
@@ -206,6 +208,7 @@ function startSolo() {
 
 function changeVariant() {
   if (mode.value === 'solo') startSolo()
+  mobileConfigOpen.value = false
 }
 
 function startHostedMatch() {
@@ -750,7 +753,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GameShell :game="props.game" @back="$emit('back')">
+  <GameShell :game="props.game" class="compact-landscape" @back="$emit('back')">
     <template #actions>
       <button v-if="mode === 'solo'" class="btn btn-sm" type="button" @click="openLan">
         <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -1005,6 +1008,42 @@ onBeforeUnmount(() => {
       @home="$emit('back')"
     />
   </GameShell>
+
+  <div class="mobile-game-config">
+    <button type="button" aria-label="麻将配置" title="麻将配置" @click="mobileConfigOpen = true">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.35" />
+        <path d="M19.3 13.3a7.7 7.7 0 0 0 0-2.6l1.7-1.3-1.9-3.3-2 .8a7.5 7.5 0 0 0-2.2-1.3l-.3-2.1h-3.8l-.3 2.1a7.5 7.5 0 0 0-2.2 1.3l-2-.8-1.9 3.3 1.7 1.3a7.7 7.7 0 0 0 0 2.6l-1.7 1.3 1.9 3.3 2-.8a7.5 7.5 0 0 0 2.2 1.3l.3 2.1h3.8l.3-2.1a7.5 7.5 0 0 0 2.2-1.3l2 .8 1.9-3.3-1.7-1.3Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" />
+      </svg>
+    </button>
+  </div>
+
+  <BaseModal v-if="mobileConfigOpen" title="麻将配置" eyebrow="SETTINGS" @close="mobileConfigOpen = false">
+    <div class="mobile-config-row">
+      <span>玩法</span>
+      <select v-if="mode === 'solo'" v-model="variant" @change="changeVariant">
+        <option v-for="item in MAHJONG_VARIANTS" :key="item.id" :value="item.id">{{ item.name }}</option>
+      </select>
+      <strong v-else>{{ variantConfig.name }}</strong>
+    </div>
+    <div class="mobile-config-row">
+      <span>托管</span>
+      <button class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">{{ auto ? '取消托管' : '开启托管' }}</button>
+    </div>
+    <div v-if="mode === 'solo'" class="mobile-config-row">
+      <span>联机</span>
+      <button class="btn btn-sm" type="button" @click="openLan(); mobileConfigOpen = false">四人联机</button>
+    </div>
+    <div class="mobile-config-row">
+      <span>重新开局</span>
+      <button class="btn btn-sm" type="button" @click="restartGame(); mobileConfigOpen = false">重新开局</button>
+    </div>
+    <div class="mobile-config-rules">
+      <h4>规则</h4>
+      <p v-for="rule in props.game.rules" :key="rule">{{ rule }}</p>
+    </div>
+  </BaseModal>
+
   <LandscapeGate game-name="麻将" />
 </template>
 
@@ -1582,6 +1621,49 @@ onBeforeUnmount(() => {
     width: 100%;
     margin-right: 0;
     text-align: center;
+  }
+}
+
+@media (max-width: 900px) {
+  .play-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .play-side {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .mj-main {
+    padding: 4px 6px;
+  }
+
+  .mj-table {
+    min-height: 250px;
+  }
+
+  .hand-area {
+    padding-bottom: 0;
+  }
+
+  .hand-head {
+    display: none;
+  }
+
+  .hand-cards {
+    --tile-w: clamp(27px, 4.3vw, 38px);
+    justify-content: flex-start;
+    min-height: calc(var(--tile-w) * 1.35 + 8px);
+    padding: 6px 2px 0;
+  }
+
+  .hand-cards :deep(.mj-tile) {
+    --tile-w: clamp(27px, 4.3vw, 38px);
+  }
+
+  .play-layout {
+    padding-bottom: 0;
   }
 }
 .auto-on {

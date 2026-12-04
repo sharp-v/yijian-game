@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
+import BaseModal from '../components/BaseModal.vue'
 import LandscapeGate from '../components/LandscapeGate.vue'
 import PlayingCard from '../components/PlayingCard.vue'
 import DouDizhuOnlineView from './DouDizhuOnlineView.vue'
@@ -31,6 +32,7 @@ defineEmits(['back'])
 
 const match = ref(createGame())
 const online = ref(false)
+const mobileConfigOpen = ref(false)
 const selectedIds = ref([])
 const thinking = ref(false)
 const notice = ref('')
@@ -437,7 +439,7 @@ onBeforeUnmount(() => {
 
 <template>
   <DouDizhuOnlineView v-if="online" :game="props.game" @exit="online = false" />
-  <GameShell v-else :game="props.game" @back="$emit('back')">
+  <GameShell v-else :game="props.game" class="compact-landscape" @back="$emit('back')">
     <template #actions>
       <button class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
         {{ auto ? '取消托管' : '托管' }}
@@ -664,6 +666,35 @@ onBeforeUnmount(() => {
       @home="$emit('back')"
     />
   </GameShell>
+
+  <div v-if="!online" class="mobile-game-config">
+    <button type="button" aria-label="斗地主配置" title="斗地主配置" @click="mobileConfigOpen = true">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.35" />
+        <path d="M19.3 13.3a7.7 7.7 0 0 0 0-2.6l1.7-1.3-1.9-3.3-2 .8a7.5 7.5 0 0 0-2.2-1.3l-.3-2.1h-3.8l-.3 2.1a7.5 7.5 0 0 0-2.2 1.3l-2-.8-1.9 3.3 1.7 1.3a7.7 7.7 0 0 0 0 2.6l-1.7 1.3 1.9 3.3 2-.8a7.5 7.5 0 0 0 2.2 1.3l.3 2.1h3.8l.3-2.1a7.5 7.5 0 0 0 2.2-1.3l2 .8 1.9-3.3-1.7-1.3Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" />
+      </svg>
+    </button>
+  </div>
+
+  <BaseModal v-if="mobileConfigOpen && !online" title="斗地主配置" eyebrow="SETTINGS" @close="mobileConfigOpen = false">
+    <div class="mobile-config-row">
+      <span>托管</span>
+      <button class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">{{ auto ? '取消托管' : '开启托管' }}</button>
+    </div>
+    <div class="mobile-config-row">
+      <span>重新开局</span>
+      <button class="btn btn-sm" type="button" @click="startGame(); mobileConfigOpen = false">重新开局</button>
+    </div>
+    <div class="mobile-config-row">
+      <span>联机</span>
+      <button class="btn btn-sm" type="button" @click="online = true; mobileConfigOpen = false">三人联机</button>
+    </div>
+    <div class="mobile-config-rules">
+      <h4>规则</h4>
+      <p v-for="rule in props.game.rules" :key="rule">{{ rule }}</p>
+    </div>
+  </BaseModal>
+
   <LandscapeGate game-name="斗地主" />
 </template>
 
@@ -1618,6 +1649,54 @@ onBeforeUnmount(() => {
 
   .play-btn {
     min-width: 85px;
+  }
+}
+
+@media (max-width: 900px) {
+  .play-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .play-side {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .ddz-main {
+    padding: 4px 6px;
+  }
+
+  .ddz-table {
+    min-height: 245px;
+  }
+
+  .hand-area {
+    padding: 4px 2px 0;
+  }
+
+  .hand-head {
+    display: none;
+  }
+
+  .hand-cards {
+    --card-w: clamp(27px, 4.3vw, 40px);
+    justify-content: flex-start;
+    min-height: calc(var(--card-w) * 1.4 + 10px);
+    padding-top: 7px;
+  }
+
+  .hand-cards :deep(.playing-card) {
+    --card-w: clamp(27px, 4.3vw, 40px);
+  }
+
+  .hand-actions {
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+
+  .play-layout {
+    padding-bottom: 0;
   }
 }
 .auto-on {
