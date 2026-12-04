@@ -341,6 +341,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 中国象棋新增局面评估条，可查看红黑双方形势
 - 中国象棋新增 3 个残局练习局面，可选择车马炮、车兵、马炮等残局
 - 斗地主新增记牌器、加倍阶段、春天/反春判定和 AI 难度分档
+- 麻将新增番种（清一色/混一色/碰碰胡/断幺/门前清）、庄家轮转和听牌剩余张数提示
 
 ## 显示大小与长辈模式
 
@@ -413,9 +414,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.1.9-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.1.9-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.1.9-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.2.0-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.2.0-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.2.0-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
@@ -425,7 +426,7 @@ Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；�
 npm test
 ```
 
-目前包含 **85 个规则 / 网络测试**：
+目前包含 **87 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。

@@ -14,6 +14,7 @@ import {
   getClaimOptions,
   getSelfOptions,
   getMahjongVariant,
+  getWaitingTiles,
   resolveClaims,
   respondClaim,
   selfGang,
@@ -40,6 +41,7 @@ const mobileConfigOpen = ref(false)
 const variant = ref('tuiduhu')
 const match = ref(createGame(Math.random, variant.value))
 const myIndex = ref(0)
+const soloDealer = ref(0)
 const names = ref(['你', '阿岚', '老周', '小满'])
 const selectedId = ref(null)
 const notice = ref('')
@@ -120,6 +122,14 @@ const canClaim = computed(
 const selectedTile = computed(() => hand.value.find((tile) => tile.id === selectedId.value) ?? null)
 const lastDiscardId = computed(() => match.value.lastDiscard?.tile?.id ?? null)
 const myMelds = computed(() => match.value.melds[myIndex.value] ?? [])
+const waitingTiles = computed(() => {
+  if (match.value.phase === 'finished') return []
+  const visible = [
+    ...match.value.discards.map((entry) => entry.tile),
+    ...myMelds.value.flatMap((meld) => meld.tiles),
+  ]
+  return getWaitingTiles(hand.value, myMelds.value.length, missingSuit.value, visible)
+})
 const resultLines = computed(() => {
   if (!result.value.show) return []
   const r = match.value.result
@@ -134,6 +144,7 @@ const resultLines = computed(() => {
     { label: '和牌', value: playerName(r.winner) },
     { label: '方式', value: r.selfDraw ? '自摸' : '点炮' },
     { label: '番数', value: `${r.fan} 番` },
+    { label: '庄家', value: playerName(match.value.dealer) },
     { label: '剩余牌墙', value: `${wallCount.value} 张` },
   ]
 })
@@ -195,18 +206,20 @@ function resetRoundState() {
   notice.value = ''
 }
 
-function startSolo() {
+function startSolo(rotateDealer = false) {
   clearTimers()
   mode.value = 'solo'
   myIndex.value = 0
+  if (rotateDealer) soloDealer.value = (soloDealer.value + 1) % 4
   names.value = ['你', '阿岚', '老周', '小满']
-  match.value = createGame(Math.random, variant.value)
+  match.value = createGame(Math.random, variant.value, soloDealer.value)
   resetRoundState()
   recordPlay('mahjong')
   scheduleAI(700)
 }
 
 function changeVariant() {
+  soloDealer.value = 0
   if (mode.value === 'solo') startSolo()
   mobileConfigOpen.value = false
 }
@@ -713,6 +726,7 @@ function openLan() {
 async function leaveOnline() {
   await lan.leave()
   roomBroken.value = false
+  soloDealer.value = 0
   startSolo()
   showNotice('已回到单机练习桌', 1400)
 }
@@ -733,7 +747,7 @@ function restartGame() {
     return
   }
   if (mode.value === 'host') startHostedMatch()
-  else startSolo()
+  else startSolo(true)
 }
 
 onMounted(() => {
@@ -841,6 +855,7 @@ onBeforeUnmount(() => {
               <span v-else-if="isMyTurn">轮到你摸打</span>
               <span v-else>{{ currentName }} 摸打中</span>
             </div>
+            <div class="dealer-line">庄家 · {{ playerName(match.dealer) }}{{ match.dealer === myIndex ? '（你）' : '' }}</div>
             <div v-if="lastDiscard" class="last-discard">
               <span>{{ displayName(lastDiscard.player) }} 打出</span>
               <MahjongTile :tile="lastDiscard.tile" small />
@@ -886,6 +901,14 @@ onBeforeUnmount(() => {
             <span class="selected-status">
               {{ selectedTile ? `已选 ${tileLabel(selectedTile)}` : '点击手牌选择' }}
             </span>
+          </div>
+
+          <div v-if="waitingTiles.length" class="waiting-row">
+            <span class="waiting-label">听牌</span>
+            <span v-for="tile in waitingTiles" :key="`${tile.suit}${tile.rank}`" class="waiting-tile">
+              {{ tile.label }}<b>{{ tile.remaining }}</b>
+            </span>
+            <em v-if="waitingTiles.every((tile) => !tile.remaining)">已绝张</em>
           </div>
 
           <div class="hand-cards">
@@ -961,6 +984,7 @@ onBeforeUnmount(() => {
           </div>
           <div v-else class="side-row"><span class="label">玩法</span><span class="value">{{ variantConfig.name }}</span></div>
           <div class="side-row"><span class="label">你的座位</span><span class="value">{{ ['东','南','西','北'][myIndex] }}</span></div>
+          <div class="side-row"><span class="label">庄家</span><span class="value">{{ playerName(match.dealer) }}{{ match.dealer === myIndex ? '（你）' : '' }}</span></div>
           <div class="side-row"><span class="label">牌墙</span><span class="value">{{ wallCount }} 张</span></div>
           <div class="side-row"><span class="label">手牌</span><span class="value">{{ hand.length }} 张</span></div>
           <div class="side-row"><span class="label">副露</span><span class="value">{{ myMelds.length }} 组</span></div>
@@ -1397,6 +1421,51 @@ onBeforeUnmount(() => {
   font-family: var(--font-mono);
   font-size: calc((18px) * var(--text-scale, 1));
   font-weight: 400;
+}
+
+.waiting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px 7px;
+}
+
+.waiting-label {
+  color: var(--gold);
+  font-size: calc((9px) * var(--text-scale, 1));
+  letter-spacing: 0.12em;
+}
+
+.waiting-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 5px;
+  border: 1px solid rgba(var(--gold-rgb), 0.2);
+  border-radius: 4px;
+  background: rgba(var(--gold-rgb), 0.07);
+  color: var(--text-soft);
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.waiting-tile b {
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.waiting-row em {
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  font-style: normal;
+}
+
+.dealer-line {
+  margin-top: 3px;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  letter-spacing: 0.06em;
 }
 
 .selected-status {

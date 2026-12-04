@@ -7,6 +7,7 @@ import {
   discardTile,
   getClaimOptions,
   getSelfOptions,
+  getWaitingTiles,
   isWinningHand,
   resolveClaims,
   respondClaim,
@@ -260,4 +261,54 @@ test('mahjong labels honor and suited tiles', () => {
   const all = tiles()
   assert.equal(tileLabel(tileAt(all, 'z', 1)), '东')
   assert.equal(tileLabel(tileAt(all, 'm', 9)), '9万')
+})
+
+test('dealer rotates and waiting tiles list remaining copies', () => {
+  const game = createGame(() => 0.25, 'tuiduhu', 2)
+  assert.equal(game.dealer, 2)
+  assert.equal(game.turn, 2)
+  assert.equal(game.hands[2].length, 14)
+  assert.equal(game.hands[0].length, 13)
+
+  const all = tiles()
+  const t = (suit, rank, copy = 0) => tileAt(all, suit, rank, copy)
+  const hand = [
+    t('m', 1), t('m', 2), t('m', 3),
+    t('m', 4), t('m', 5), t('m', 6),
+    t('p', 1), t('p', 2), t('p', 3),
+    t('p', 7), t('p', 7, 1), t('p', 7, 2),
+    t('p', 2, 1),
+  ]
+  const waits = getWaitingTiles(hand)
+  assert.ok(waits.some((tile) => tile.suit === 'p' && tile.rank === 2))
+  assert.ok(waits.every((tile) => tile.remaining >= 1 && tile.label))
+})
+
+test('simple scoring adds flush and all-triplet fan labels', () => {
+  const all = tiles()
+  const t = (suit, rank, copy = 0) => tileAt(all, suit, rank, copy)
+  const hand = [
+    t('m', 1), t('m', 2), t('m', 3),
+    t('m', 4), t('m', 5), t('m', 6),
+    t('m', 7), t('m', 8), t('m', 9),
+    t('m', 1, 1), t('m', 1, 2), t('m', 1, 3),
+    t('m', 2, 1), t('m', 2, 2),
+  ]
+  const game = {
+    phase: 'discard',
+    turn: 0,
+    wall: [],
+    hands: [hand, [], [], []],
+    melds: [[], [], [], []],
+    discards: [],
+    lastDraw: hand[13],
+    claimWindow: null,
+    winner: null,
+    winType: null,
+    winTile: null,
+    result: null,
+  }
+  assert.equal(selfHu(game, 0).ok, true)
+  assert.match(game.result.label, /清一色/)
+  assert.ok(game.result.fan >= 4)
 })

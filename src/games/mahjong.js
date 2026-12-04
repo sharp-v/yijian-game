@@ -224,7 +224,7 @@ export function chiOptions(hand, tile) {
   return options
 }
 
-export function createGame(rng = Math.random, variantId = 'tuiduhu') {
+export function createGame(rng = Math.random, variantId = 'tuiduhu', dealer = 0) {
   const variant = getMahjongVariant(variantId)
   const wall = shuffle(createTileSet(variant.includeHonors), rng)
   const hands = [[], [], [], []]
@@ -233,7 +233,7 @@ export function createGame(rng = Math.random, variantId = 'tuiduhu') {
       hands[player].push(wall.shift())
     }
   }
-  hands[0].push(wall.shift())
+  hands[dealer].push(wall.shift())
   for (let player = 0; player < 4; player += 1) hands[player] = sortTiles(hands[player])
 
   const missingSuit = [null, null, null, null]
@@ -253,8 +253,8 @@ export function createGame(rng = Math.random, variantId = 'tuiduhu') {
     variant: variant.id,
     missingSuit,
     phase: 'discard',
-    turn: 0,
-    dealer: 0,
+    turn: dealer,
+    dealer,
     wall,
     hands,
     melds: [[], [], [], []],
@@ -330,6 +330,31 @@ export function getClaimOptions(game, player) {
     chi: entry.chi,
     responded: Boolean(responded),
   }
+}
+
+/**
+ * Tiles that would complete a ready hand, with the number of copies still
+ * unseen by the player. `visibleTiles` should contain exposed melds and all
+ * table discards (but not the player's own hand).
+ */
+export function getWaitingTiles(hand, meldCount = 0, missingSuit = null, visibleTiles = []) {
+  if (!Array.isArray(hand) || hand.length + meldCount * 3 !== 13) return []
+  const unique = new Map()
+  for (const tile of createTileSet(true)) unique.set(`${tile.suit}${tile.rank}`, tile)
+  const handCounts = countTiles(hand)
+  const visibleCounts = countTiles(visibleTiles)
+  const waits = []
+  for (const tile of unique.values()) {
+    if (missingSuit && tile.suit === missingSuit) continue
+    const key = `${tile.suit}${tile.rank}`
+    if (!isWinningHand([...hand, tile], meldCount)) continue
+    const remaining = Math.max(
+      0,
+      4 - (handCounts.get(key) ?? 0) - (visibleCounts.get(key) ?? 0),
+    )
+    waits.push({ ...tile, remaining, label: tileLabel(tile) })
+  }
+  return waits
 }
 
 export function discardTile(game, player, tileId) {
@@ -420,13 +445,53 @@ function removeDiscard(game, window) {
 }
 
 function scoreSimple(game, player, selfDraw, sevenPairs) {
-  const gangCount = game.melds[player].filter((meld) => meld.type === 'gang').length
-  const fan = 1 + (selfDraw ? 1 : 0) + (sevenPairs ? 2 : 0) + gangCount
+  const hand = game.hands[player]
+  const melds = game.melds[player]
+  const allTiles = [...hand, ...melds.flatMap((meld) => meld.tiles)]
+  const gangCount = melds.filter((meld) => meld.type === 'gang').length
+  const suits = new Set(allTiles.filter((tile) => tile.suit !== 'z').map((tile) => tile.suit))
+  const hasHonors = allTiles.some((tile) => tile.suit === 'z')
+  const counts = countTiles(hand)
+  const allTriplets = melds.every((meld) => meld.type !== 'chi')
+    && [...counts.values()].every((value) => value === 2 || value === 3)
+  const noTerminals = allTiles.every(
+    (tile) => tile.suit === 'z' || (tile.rank !== 1 && tile.rank !== 9),
+  )
+  let fan = 1
   const labels = []
-  if (sevenPairs) labels.push('七对')
-  if (selfDraw) labels.push('自摸')
-  else labels.push('点炮')
-  if (gangCount) labels.push(`${gangCount} 杠`)
+  if (sevenPairs) {
+    fan += 2
+    labels.push('七对')
+  }
+  if (selfDraw) {
+    fan += 1
+    labels.push('自摸')
+  } else {
+    labels.push('点炮')
+  }
+  if (gangCount) {
+    fan += gangCount
+    labels.push(`${gangCount} 杠`)
+  }
+  if (allTriplets && !sevenPairs) {
+    fan += 2
+    labels.push('碰碰胡')
+  }
+  if (suits.size === 1 && !hasHonors) {
+    fan += 4
+    labels.push('清一色')
+  } else if (suits.size === 1 && hasHonors) {
+    fan += 2
+    labels.push('混一色')
+  }
+  if (noTerminals) {
+    fan += 1
+    labels.push('断幺')
+  }
+  if (melds.every((meld) => !meld.exposed)) {
+    fan += 1
+    labels.push('门前清')
+  }
   if (game.missingSuit?.[player]) labels.push('定缺')
   return { fan, labels }
 }
