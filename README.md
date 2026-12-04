@@ -253,10 +253,10 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.1.0-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.1.0-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.1.0-iOS-Source.zip` | iOS Capacitor 工程，需 macOS + Xcode 签名 |
-| `release/Yijian-0.1.0-Android-Source.zip` | Android Capacitor 工程，需 Android Studio / JDK |
+| `release/Yijian-0.1.1-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.1.1-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.1.1-iOS-Source.zip` | iOS Capacitor 工程，需 macOS + Xcode 签名 |
+| `release/Yijian-0.1.1-Android-Source.zip` | Android Capacitor 工程，需 Android Studio / JDK |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。iOS 无法在当前 Windows 环境产出 IPA，需要把 `iOS-Source.zip` 解压到 macOS，执行 `pod install` 后在 Xcode 里签名归档。Android 当前环境没有 JDK / Android SDK，因此提供已同步的 Android Studio 工程，不直接生成 APK。
 
