@@ -329,6 +329,9 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 修复 iOS Safari 中国象棋棋子移动后被拉伸、留下长条残影的问题
 - 象棋棋盘改为单个 SVG `viewBox`，棋子、标记和落点使用 SVG 坐标，不再依赖百分比 `aspect-ratio`
 - 移动端不再使用 CSS `zoom`，界面缩放固定 100%，保留文字大小设置
+- 终局弹窗采用固定操作区 + 可滚动内容区，适配手机竖屏、横屏和安全区
+- 局域网、规则等通用弹窗统一使用手机紧凑边距
+- 手机按钮和棋子增加按压反馈，Android 支持轻量震动
 
 ## 显示大小与长辈模式
 
@@ -401,9 +404,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.1.5-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.1.5-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.1.5-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.1.6-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.1.6-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.1.6-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 

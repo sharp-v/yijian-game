@@ -983,7 +983,6 @@ function close() {
   .p2p-choice {
     flex-direction: column;
   }
-
   .lan-actions .btn,
   .lan-submit {
     width: 100%;
@@ -1148,5 +1147,36 @@ function close() {
   font-weight: 600;
   letter-spacing: 0.22em;
   text-align: center;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .lan-tabs {
+    margin-bottom: 8px;
+  }
+
+  .lan-desc {
+    margin-bottom: 8px;
+    font-size: calc((10px) * var(--text-scale, 1));
+    line-height: 1.55;
+  }
+
+  .lan-nickname-hint,
+  .lan-mobile-only,
+  .lan-security {
+    display: none;
+  }
+
+  .p2p-choice-btn {
+    min-height: 76px;
+    padding: 9px 10px;
+  }
+
+  .p2p-choice-icon {
+    font-size: calc((15px) * var(--text-scale, 1));
+  }
+
+  .lan-submit {
+    margin-top: 8px;
+  }
 }
 </style>

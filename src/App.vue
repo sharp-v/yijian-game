@@ -4,6 +4,7 @@ import TitleBar from './components/TitleBar.vue'
 import HomeView from './views/HomeView.vue'
 import { getGame } from './data/games'
 import { exitMobileFullscreen, requestMobileFullscreen } from './lib/display'
+import { tapFeedback } from './lib/haptics'
 import { localizeGame, localeState } from './lib/i18n'
 
 const views = {
@@ -69,14 +70,23 @@ function goHome() {
   window.scrollTo({ top: 0, behavior: 'instant' })
 }
 
+function onPointerTap(event) {
+  const target = event.target?.closest?.('button, .game-card, .xq-piece')
+  if (target) tapFeedback(6)
+}
+
 onMounted(() => {
   readHash()
   window.addEventListener('hashchange', readHash)
+  document.addEventListener('pointerup', onPointerTap, { passive: true })
 })
 
 watch(() => localeState.locale, syncTitle)
 
-onBeforeUnmount(() => window.removeEventListener('hashchange', readHash))
+onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', readHash)
+  document.removeEventListener('pointerup', onPointerTap)
+})
 </script>
 
 <template>

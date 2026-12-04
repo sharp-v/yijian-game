@@ -9,6 +9,9 @@ export default defineConfig({
     port: 5173,
     strictPort: false,
     allowedHosts: true,
+    watch: {
+      ignored: ['**/.cache/**', '**/android/**', '**/ios/**', '**/release/**'],
+    },
   },
   build: {
     outDir: 'dist',

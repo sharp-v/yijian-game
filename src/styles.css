@@ -1053,6 +1053,32 @@ a {
 }
 
 @media (max-width: 600px), (pointer: coarse) {
+  .modal-mask {
+    padding: 10px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .modal-card:not(.is-compact) {
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+
+  .modal-card:not(.is-compact) .modal-head {
+    margin-bottom: 10px;
+  }
+
+  .modal-card:not(.is-compact) .modal-head h3 {
+    font-size: calc((22px) * var(--text-scale, 1));
+  }
+
+  .modal-card:not(.is-compact) .modal-close {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media (max-width: 600px), (pointer: coarse) {
   .modal-card.is-compact {
     max-height: calc(100dvh * var(--ui-inverse, 1) - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     padding: 14px 13px;
@@ -1087,6 +1113,24 @@ a {
 html[data-allow-zoom='false'],
 html[data-allow-zoom='false'] body {
   touch-action: pan-x pan-y;
+}
+
+@media (pointer: coarse) {
+  .btn:active,
+  .tb-button:active,
+  .mobile-game-config button:active,
+  .lan-tabs button:active,
+  .result-actions .btn:active {
+    transform: scale(0.96);
+  }
+
+  .game-card:active {
+    transform: scale(0.985);
+  }
+
+  .xq-piece:active .xq-piece-disc {
+    stroke-width: 6;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

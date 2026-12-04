@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { t } from '../lib/i18n'
+import { tapFeedback } from '../lib/haptics'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -22,6 +23,14 @@ const seal = computed(() => {
   if (props.tone === 'draw') return '和'
   return '胜'
 })
+
+watch(
+  () => props.show,
+  (show) => {
+    if (!show) return
+    tapFeedback(props.tone === 'win' ? [18, 36, 24] : 18)
+  },
+)
 </script>
 
 <template>
@@ -32,15 +41,17 @@ const seal = computed(() => {
           <div class="result-rays" aria-hidden="true"></div>
           <span v-for="n in 10" :key="n" class="spark" :style="{ '--i': n }" aria-hidden="true"></span>
 
-          <div class="result-seal">{{ seal }}</div>
-          <span class="eyebrow">{{ tone === 'win' ? 'VICTORY' : tone === 'loss' ? 'DEFEAT' : 'DRAW' }}</span>
-          <h2>{{ title }}</h2>
-          <p v-if="subtitle">{{ subtitle }}</p>
+          <div class="result-body">
+            <div class="result-seal">{{ seal }}</div>
+            <span class="eyebrow">{{ tone === 'win' ? 'VICTORY' : tone === 'loss' ? 'DEFEAT' : 'DRAW' }}</span>
+            <h2>{{ title }}</h2>
+            <p v-if="subtitle">{{ subtitle }}</p>
 
-          <div v-if="lines.length" class="result-lines">
-            <div v-for="line in lines" :key="line.label" class="result-line">
-              <span>{{ line.label }}</span>
-              <strong>{{ line.value }}</strong>
+            <div v-if="lines.length" class="result-lines">
+              <div v-for="line in lines" :key="line.label" class="result-line">
+                <span>{{ line.label }}</span>
+                <strong>{{ line.value }}</strong>
+              </div>
             </div>
           </div>
 
@@ -108,6 +119,18 @@ const seal = computed(() => {
   font-size: calc((31px) * var(--text-scale, 1));
   line-height: 1;
   box-shadow: inset 0 0 24px rgba(var(--accent-rgb), 0.08), 0 0 40px rgba(var(--accent-rgb), 0.08);
+  animation: seal-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+@keyframes seal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.62) rotate(-7deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
 }
 
 .tone-loss .result-seal {
@@ -155,6 +178,18 @@ const seal = computed(() => {
   line-height: 1.7;
 }
 
+.result-body {
+  position: relative;
+}
+
+.result-body > p {
+  position: relative;
+  z-index: 1;
+  color: var(--muted);
+  font-size: calc((12px) * var(--text-scale, 1));
+  line-height: 1.7;
+}
+
 .result-lines {
   position: relative;
   z-index: 1;
@@ -171,6 +206,30 @@ const seal = computed(() => {
   padding: 7px 0;
   color: var(--muted);
   font-size: calc((11px) * var(--text-scale, 1));
+  animation: result-line-in 0.3s ease both;
+}
+
+.result-line:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.result-line:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.result-line:nth-child(4) {
+  animation-delay: 0.15s;
+}
+
+@keyframes result-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .result-line strong {
@@ -270,13 +329,138 @@ const seal = computed(() => {
   transform: translateY(16px) scale(0.96);
 }
 
-@media (max-width: 520px) {
+@media (pointer: coarse), (max-width: 600px) {
+  .result-mask {
+    padding: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
   .result-card {
-    padding: 28px 22px 22px;
+    display: flex;
+    flex-direction: column;
+    width: min(420px, 100%);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 0;
+    overflow: hidden;
+    border-radius: 18px;
+  }
+
+  .result-body {
+    min-height: 0;
+    padding: 18px 16px 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .result-seal {
+    width: 50px;
+    height: 50px;
+    margin-bottom: 10px;
+    border-radius: 14px;
+    font-size: calc((26px) * var(--text-scale, 1));
+  }
+
+  .result-card h2 {
+    margin: 6px 0 4px;
+    font-size: calc((24px) * var(--text-scale, 1));
+  }
+
+  .result-body > p {
+    font-size: calc((10px) * var(--text-scale, 1));
+    line-height: 1.6;
+  }
+
+  .result-lines {
+    margin: 12px 0 8px;
+    padding: 4px 8px;
+  }
+
+  .result-line {
+    padding: 5px 0;
+    font-size: calc((10px) * var(--text-scale, 1));
+  }
+
+  .result-line strong {
+    font-size: calc((11px) * var(--text-scale, 1));
   }
 
   .result-actions {
+    flex: 0 0 auto;
     grid-template-columns: 1fr;
+    gap: 7px;
+    padding: 8px 16px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgba(10, 17, 13, 0.96) 28%);
+  }
+
+  .result-actions .btn {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .result-rays {
+    top: -72px;
+    width: 210px;
+    height: 210px;
+  }
+
+  .spark {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .result-mask {
+    padding: 8px;
+  }
+
+  .result-card {
+    width: min(640px, 100%);
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+
+  .result-body {
+    padding: 10px 16px 4px;
+  }
+
+  .result-seal {
+    width: 38px;
+    height: 38px;
+    margin-bottom: 6px;
+    border-radius: 11px;
+    font-size: calc((20px) * var(--text-scale, 1));
+  }
+
+  .result-card h2 {
+    margin: 3px 0 2px;
+    font-size: calc((22px) * var(--text-scale, 1));
+  }
+
+  .result-body > p {
+    display: none;
+  }
+
+  .result-lines {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 18px;
+    margin: 6px 0 8px;
+    padding: 2px 6px;
+  }
+
+  .result-line {
+    padding: 4px 0;
+  }
+
+  .result-actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    padding: 6px 16px calc(10px + env(safe-area-inset-bottom));
+    background: transparent;
+  }
+
+  .result-actions .btn {
+    height: 38px;
+    min-height: 38px;
   }
 }
 </style>
