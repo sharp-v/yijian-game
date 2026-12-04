@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic, sfx } from '../lib/audio'
-import { displayState, resetDisplay, setAllowZoom, setAutoFullscreen, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
+import { displayState, resetDisplay, setAllowZoom, setAutoFullscreen, setGamepad, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
 import { localeState, setLocale, t } from '../lib/i18n'
 import { loadNickname, saveNickname } from '../lib/nickname'
 
@@ -162,6 +162,19 @@ defineExpose({ show })
             :aria-pressed="displayState.allowZoom"
             :aria-label="t('settings.allowZoom')"
             @click="setAllowZoom(!displayState.allowZoom)"
+          >
+            <i></i>
+          </button>
+        </div>
+        <div class="mobile-toggle-row">
+          <span>{{ t('settings.gamepad') }}</span>
+          <button
+            class="sound-switch"
+            type="button"
+            :class="{ on: displayState.gamepad }"
+            :aria-pressed="displayState.gamepad"
+            :aria-label="t('settings.gamepad')"
+            @click="setGamepad(!displayState.gamepad)"
           >
             <i></i>
           </button>

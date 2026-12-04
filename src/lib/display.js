@@ -14,16 +14,17 @@ function readSettings() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
     if (!parsed || typeof parsed !== 'object') {
-      return { uiScale: 100, textScale: 100, allowZoom: false, autoFullscreen: true }
+      return { uiScale: 100, textScale: 100, allowZoom: false, autoFullscreen: true, gamepad: true }
     }
     return {
       uiScale: clampTo(parsed.uiScale, UI_SCALES, 100),
       textScale: clampTo(parsed.textScale, TEXT_SCALES, 100),
       allowZoom: parsed.allowZoom === true,
       autoFullscreen: parsed.autoFullscreen !== false,
+      gamepad: parsed.gamepad !== false,
     }
   } catch {
-    return { uiScale: 100, textScale: 100, allowZoom: false, autoFullscreen: true }
+    return { uiScale: 100, textScale: 100, allowZoom: false, autoFullscreen: true, gamepad: true }
   }
 }
 
@@ -72,6 +73,7 @@ export function saveDisplay() {
         textScale: displayState.textScale,
         allowZoom: displayState.allowZoom,
         autoFullscreen: displayState.autoFullscreen,
+        gamepad: displayState.gamepad,
       }),
     )
   } catch {
@@ -99,6 +101,11 @@ export function setAllowZoom(value) {
 
 export function setAutoFullscreen(value) {
   displayState.autoFullscreen = Boolean(value)
+  saveDisplay()
+}
+
+export function setGamepad(value) {
+  displayState.gamepad = Boolean(value)
   saveDisplay()
 }
 

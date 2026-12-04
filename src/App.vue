@@ -3,7 +3,8 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch 
 import TitleBar from './components/TitleBar.vue'
 import HomeView from './views/HomeView.vue'
 import { getGame } from './data/games'
-import { exitMobileFullscreen, requestMobileFullscreen } from './lib/display'
+import { exitMobileFullscreen, requestMobileFullscreen, displayState } from './lib/display'
+import { startGamepad } from './lib/gamepad'
 import { tapFeedback } from './lib/haptics'
 import { localizeGame, localeState } from './lib/i18n'
 
@@ -81,13 +82,19 @@ onMounted(() => {
   readHash()
   window.addEventListener('hashchange', readHash)
   document.addEventListener('pointerup', onPointerTap, { passive: true })
+  stopGamepad = startGamepad({
+    enabled: () => Boolean(activeId.value) && displayState.gamepad,
+  })
 })
+
+let stopGamepad = null
 
 watch(() => localeState.locale, syncTitle)
 
 onBeforeUnmount(() => {
   window.removeEventListener('hashchange', readHash)
   document.removeEventListener('pointerup', onPointerTap)
+  stopGamepad?.()
 })
 </script>
 
