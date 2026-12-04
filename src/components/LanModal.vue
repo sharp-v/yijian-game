@@ -10,12 +10,13 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'start'])
 const lan = useLan()
+const p2pAvailable = computed(() => lan.canP2P && props.maxPeers === 1 && !lan.canHost)
 
 function randomPassword() {
   return String(Math.floor(100000 + Math.random() * 900000))
 }
 
-const tab = ref(lan.canHost ? 'host' : 'join')
+const tab = ref(lan.canHost ? 'host' : (p2pAvailable.value ? 'p2p' : 'join'))
 const port = ref('8765')
 const password = ref(randomPassword())
 const joinHost = ref('')
@@ -24,9 +25,19 @@ const joinPassword = ref('')
 const busy = ref(false)
 const localError = ref('')
 const copied = ref('')
+const p2pMode = ref(null)
+const p2pOffer = ref('')
+const p2pAnswer = ref('')
+const p2pInput = ref('')
+const p2pAnswerInput = ref('')
 
 const hosting = computed(() => lan.state.mode === 'host' && lan.state.status === 'hosting')
 const joined = computed(() => lan.state.mode === 'guest' && lan.state.status === 'joined')
+const p2pHosting = computed(() => lan.state.transport === 'p2p' && lan.state.mode === 'host')
+const p2pConnected = computed(() => p2pHosting.value && lan.state.status === 'hosting' && lan.state.peers.length > 0)
+const p2pGuestSignaling = computed(
+  () => lan.state.transport === 'p2p' && lan.state.mode === 'guest' && lan.state.status === 'signaling',
+)
 const peerReady = computed(() => lan.state.peers.length >= props.maxPeers)
 const errorText = computed(() => localError.value || lan.state.error)
 const hostAddress = computed(() => {
@@ -90,6 +101,54 @@ async function joinHosting() {
   if (!result.ok) localError.value = result.error
 }
 
+function resetP2PFields() {
+  p2pMode.value = null
+  p2pOffer.value = ''
+  p2pAnswer.value = ''
+  p2pInput.value = ''
+  p2pAnswerInput.value = ''
+}
+
+async function createP2PRoom() {
+  localError.value = ''
+  p2pMode.value = 'host'
+  p2pOffer.value = ''
+  busy.value = true
+  const result = await lan.p2pHost()
+  busy.value = false
+  if (!result.ok) localError.value = result.error
+  else p2pOffer.value = result.offer
+}
+
+async function acceptP2PRoom() {
+  localError.value = ''
+  if (!p2pInput.value.trim()) {
+    localError.value = '请先粘贴另一台手机的配对码'
+    return
+  }
+  busy.value = true
+  const result = await lan.p2pAcceptOffer(p2pInput.value)
+  busy.value = false
+  if (!result.ok) localError.value = result.error
+  else {
+    p2pAnswer.value = result.answer
+    p2pInput.value = ''
+  }
+}
+
+async function finishP2P() {
+  localError.value = ''
+  if (!p2pAnswerInput.value.trim()) {
+    localError.value = '请粘贴对方返回的应答码'
+    return
+  }
+  busy.value = true
+  const result = await lan.p2pCompleteAnswer(p2pAnswerInput.value)
+  busy.value = false
+  if (!result.ok) localError.value = result.error
+  else p2pAnswerInput.value = ''
+}
+
 function startGame() {
   if (!hosting.value || !peerReady.value) return
   emit('start')
@@ -98,18 +157,29 @@ function startGame() {
 async function leaveRoom() {
   await lan.leave()
   localError.value = ''
+  resetP2PFields()
 }
 
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text)
-    copied.value = text
-    window.setTimeout(() => {
-      if (copied.value === text) copied.value = ''
-    }, 1600)
   } catch {
-    copied.value = ''
+    const field = document.createElement('textarea')
+    field.value = text
+    field.style.position = 'fixed'
+    field.style.opacity = '0'
+    document.body.appendChild(field)
+    field.select()
+    try {
+      document.execCommand('copy')
+    } finally {
+      field.remove()
+    }
   }
+  copied.value = text
+  window.setTimeout(() => {
+    if (copied.value === text) copied.value = ''
+  }, 1600)
 }
 
 function close() {
@@ -127,16 +197,103 @@ function close() {
     </div>
 
     <template v-else>
-      <div v-if="!hosting && !joined" class="lan-tabs">
+      <div v-if="!hosting && !joined && !p2pHosting && !p2pGuestSignaling" class="lan-tabs">
         <button v-if="lan.canHost" type="button" :class="{ active: tab === 'host' }" @click="tab = 'host'; localError = ''">创建房间</button>
+        <button v-if="p2pAvailable" type="button" :class="{ active: tab === 'p2p' }" @click="tab = 'p2p'; localError = ''">手机直连</button>
         <button type="button" :class="{ active: tab === 'join' }" @click="tab = 'join'; localError = ''">加入房间</button>
       </div>
 
-      <p v-if="!lan.canHost && !hosting && !joined" class="lan-mobile-only">
-        手机 / 平板端请加入电脑创建的房间；电脑版负责创建房间和校验对局。
+      <p v-if="!lan.canHost && !hosting && !joined && !p2pHosting && !p2pGuestSignaling" class="lan-mobile-only">
+        {{ tab === 'p2p' ? '两台手机打开同一款游戏，一台创建配对码，另一台粘贴配对码，不需要电脑。' : '手机 / 平板端也可以加入电脑创建的房间；电脑版负责创建房间和校验对局。' }}
       </p>
 
-      <template v-if="tab === 'host' && !hosting && !joined">
+      <template v-if="tab === 'p2p' && p2pAvailable && !p2pHosting && !p2pGuestSignaling && !joined">
+        <template v-if="!p2pMode">
+          <div class="p2p-choice">
+            <button class="p2p-choice-btn" type="button" @click="createP2PRoom">
+              <span class="p2p-choice-icon">◌</span>
+              <strong>创建手机房间</strong>
+              <em>生成一段配对码</em>
+            </button>
+            <button class="p2p-choice-btn" type="button" @click="p2pMode = 'join'; localError = ''">
+              <span class="p2p-choice-icon">⌁</span>
+              <strong>加入手机房间</strong>
+              <em>粘贴对方的配对码</em>
+            </button>
+          </div>
+        </template>
+        <template v-else-if="p2pMode === 'join'">
+          <p class="lan-desc">粘贴另一台手机创建的配对码，生成应答码后发回给对方。</p>
+          <textarea v-model="p2pInput" class="p2p-code" rows="4" placeholder="粘贴配对码（YJ1: 开头）"></textarea>
+          <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="acceptP2PRoom">
+            {{ busy ? '正在生成应答…' : '生成应答码' }}
+          </button>
+          <button class="btn lan-submit" type="button" @click="p2pMode = null; localError = ''">返回</button>
+        </template>
+        <template v-else>
+          <p class="lan-desc">正在准备配对码，请保持两台手机在同一 Wi-Fi。</p>
+          <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="createP2PRoom">
+            {{ busy ? '正在生成…' : '重新生成配对码' }}
+          </button>
+          <button class="btn lan-submit" type="button" @click="p2pMode = null; localError = ''">返回</button>
+        </template>
+      </template>
+
+      <template v-else-if="p2pHosting">
+        <div class="lan-room-head">
+          <span class="status-dot" :class="{ thinking: !p2pConnected }"></span>
+          <div>
+            <strong>{{ p2pConnected ? '手机直连已连接' : '手机房间已创建' }}</strong>
+            <span>房间号 {{ lan.state.roomId }} · 手机直连</span>
+          </div>
+        </div>
+
+        <template v-if="!p2pConnected">
+          <p class="lan-desc">1. 复制下面的配对码，发给另一台手机。2. 对方生成应答码后，把应答码粘贴到下面。</p>
+          <span class="lan-section-label">配对码</span>
+          <textarea class="p2p-code" readonly :value="p2pOffer" rows="5"></textarea>
+          <button class="mini-action p2p-copy" type="button" @click="copyText(p2pOffer)">
+            {{ copied === p2pOffer ? '已复制' : '复制配对码' }}
+          </button>
+
+          <span class="lan-section-label p2p-answer-label">对方返回的应答码</span>
+          <textarea v-model="p2pAnswerInput" class="p2p-code" rows="4" placeholder="粘贴应答码（YJ1: 开头）"></textarea>
+          <button class="btn btn-primary lan-submit" type="button" :disabled="busy || !p2pAnswerInput.trim()" @click="finishP2P">
+            {{ busy ? '正在连接…' : '完成连接' }}
+          </button>
+          <p class="lan-note">配对码包含本次连接的临时信息，只发给正在对局的另一台手机。</p>
+        </template>
+
+        <template v-else>
+          <div class="lan-waiting">
+            <span class="waiting-line ready"><i class="status-dot"></i>{{ lan.state.peers.length }} 位玩家已连接，可以开始</span>
+          </div>
+          <div class="lan-actions">
+            <button class="btn" type="button" @click="leaveRoom">关闭房间</button>
+            <button class="btn btn-primary" type="button" @click="startGame">开始对局</button>
+          </div>
+        </template>
+      </template>
+
+      <template v-else-if="p2pGuestSignaling">
+        <div class="lan-room-head">
+          <span class="status-dot thinking"></span>
+          <div>
+            <strong>应答码已生成</strong>
+            <span>房间号 {{ lan.state.roomId }} · 手机直连</span>
+          </div>
+        </div>
+        <p class="lan-desc">把下面的应答码发回给房主，等房主点击「完成连接」。</p>
+        <textarea class="p2p-code" readonly :value="p2pAnswer" rows="5"></textarea>
+        <button class="mini-action p2p-copy" type="button" @click="copyText(p2pAnswer)">
+          {{ copied === p2pAnswer ? '已复制' : '复制应答码' }}
+        </button>
+        <div class="lan-actions">
+          <button class="btn" type="button" @click="leaveRoom">取消</button>
+        </div>
+      </template>
+
+      <template v-else-if="tab === 'host' && !hosting && !joined">
         <p class="lan-desc">在局域网内开一个房间。电脑玩家连接 PC 端口，手机玩家连接手机端口；两个端口使用同一口令。</p>
         <div class="lan-form">
           <label>
@@ -251,7 +408,9 @@ function close() {
       </template>
 
       <p v-if="errorText" class="lan-error">{{ errorText }}</p>
-      <p v-if="!hosting && !joined" class="lan-security">仅在同一局域网内使用；请勿把口令发给不可信的人。</p>
+      <p v-if="!hosting && !joined" class="lan-security">
+        {{ tab === 'p2p' ? '两台手机需要连接同一个 Wi-Fi；配对码只发给一起对局的人。' : '仅在同一局域网内使用；请勿把口令发给不可信的人。' }}
+      </p>
     </template>
   </BaseModal>
 </template>
@@ -259,7 +418,7 @@ function close() {
 <style scoped>
 .lan-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 3px;
   margin-bottom: 18px;
   padding: 3px;
@@ -379,6 +538,84 @@ function close() {
 .lan-submit {
   width: 100%;
   margin-top: 18px;
+}
+
+.p2p-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.p2p-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 108px;
+  padding: 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.p2p-choice-btn:hover {
+  border-color: rgba(127, 214, 173, 0.3);
+  background: rgba(127, 214, 173, 0.05);
+}
+
+.p2p-choice-icon {
+  color: var(--jade);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.p2p-choice-btn strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.p2p-choice-btn em {
+  color: var(--faint);
+  font-size: 9px;
+  font-style: normal;
+}
+
+.p2p-code {
+  width: 100%;
+  min-height: 88px;
+  padding: 9px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  outline: none;
+  background: rgba(5, 12, 8, 0.36);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.p2p-code:focus {
+  border-color: rgba(127, 214, 173, 0.48);
+  background: rgba(5, 12, 8, 0.52);
+}
+
+.p2p-code::placeholder {
+  color: var(--faint);
+  font-family: var(--font-sans);
+}
+
+.p2p-copy {
+  width: 100%;
+  margin-top: 7px;
+}
+
+.p2p-answer-label {
+  margin-top: 15px;
 }
 
 .lan-room-head {
@@ -609,7 +846,8 @@ function close() {
 
 @media (max-width: 520px) {
   .lan-inline-row,
-  .lan-actions {
+  .lan-actions,
+  .p2p-choice {
     flex-direction: column;
   }
 
@@ -620,6 +858,19 @@ function close() {
 
   .lan-credential {
     flex-wrap: wrap;
+  }
+
+  .p2p-choice {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .p2p-choice-btn {
+    min-height: 82px;
+  }
+
+  .p2p-code {
+    font-size: 16px;
   }
 }
 </style>
