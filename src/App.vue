@@ -22,6 +22,10 @@ const views = {
   snake: defineAsyncComponent(() => import('./views/SnakeView.vue')),
   memory: defineAsyncComponent(() => import('./views/MemoryView.vue')),
   minesweeper: defineAsyncComponent(() => import('./views/MinesweeperView.vue')),
+  battleship: defineAsyncComponent(() => import('./views/BattleshipView.vue')),
+  lightsout: defineAsyncComponent(() => import('./views/LightsOutView.vue')),
+  mastermind: defineAsyncComponent(() => import('./views/MastermindView.vue')),
+  pegsolitaire: defineAsyncComponent(() => import('./views/PegSolitaireView.vue')),
 }
 
 function idFromHash() {

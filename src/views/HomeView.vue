@@ -42,7 +42,7 @@ function randomGame() {
       <div class="masthead-copy">
         <span class="eyebrow">A QUIET ARCADE FOR ONE</span>
         <h1>一室清风，<em>几局闲棋。</em></h1>
-        <p>十七款小游戏，单机为主，也支持局域网 1v1、三人斗地主和四人麻将。落子、摸牌、消行，把一段时间慢慢用完。</p>
+        <p>二十一款小游戏，单机为主，也支持局域网 1v1、三人斗地主和四人麻将。落子、摸牌、消行，把一段时间慢慢用完。</p>
       </div>
 
       <div class="masthead-side">

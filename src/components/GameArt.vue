@@ -440,6 +440,95 @@ defineProps({
       </g>
       <circle cx="238" cy="32" r="2.5" fill="#8fb8d8" opacity="0.5" />
     </template>
+    <template v-else-if="id === 'battleship'">
+      <circle cx="146" cy="75" r="64" fill="#6fa8dc" opacity="0.06" />
+      <rect x="63" y="12" width="154" height="126" rx="9" fill="#6fa8dc" opacity="0.035" stroke="#6fa8dc" stroke-opacity="0.22" />
+      <g stroke="#6fa8dc" stroke-opacity="0.14">
+        <path d="M63 37h154M63 62h154M63 87h154M63 112h154M88 12v126M113 12v126M138 12v126M163 12v126M188 12v126" />
+      </g>
+      <g opacity="0.6">
+        <rect x="88" y="37" width="25" height="8" rx="2" fill="#d9b979" opacity="0.35" stroke="#d9b979" stroke-opacity="0.65" />
+        <rect x="138" y="87" width="50" height="8" rx="2" fill="#d9b979" opacity="0.22" stroke="#d9b979" stroke-opacity="0.45" />
+      </g>
+      <g>
+        <circle cx="113" cy="62" r="5" fill="#d97164" opacity="0.8" />
+        <path d="m109 58 8 8m0-8-8 8" stroke="#e29b90" stroke-width="1" />
+        <circle cx="188" cy="37" r="3" fill="#8fb8d8" opacity="0.5" />
+        <circle cx="163" cy="112" r="3" fill="#8fb8d8" opacity="0.5" />
+      </g>
+      <path d="M208 100c8-14 22-22 38-22" stroke="#6fa8dc" stroke-opacity="0.22" stroke-dasharray="3 5" />
+      <circle cx="238" cy="31" r="2.5" fill="#6fa8dc" opacity="0.55" />
+    </template>
+
+    <template v-else-if="id === 'lightsout'">
+      <circle cx="145" cy="75" r="62" fill="#e8c07a" opacity="0.045" />
+      <rect x="76" y="15" width="128" height="120" rx="13" fill="#e8c07a" opacity="0.03" stroke="#e8c07a" stroke-opacity="0.16" />
+      <g>
+        <circle cx="101" cy="40" r="10" fill="#e8c07a" opacity="0.9" />
+        <circle cx="126" cy="40" r="10" fill="#e8c07a" opacity="0.13" stroke="#e8c07a" stroke-opacity="0.28" />
+        <circle cx="151" cy="40" r="10" fill="#e8c07a" opacity="0.9" />
+        <circle cx="176" cy="40" r="10" fill="#e8c07a" opacity="0.13" stroke="#e8c07a" stroke-opacity="0.28" />
+        <circle cx="101" cy="65" r="10" fill="#e8c07a" opacity="0.13" stroke="#e8c07a" stroke-opacity="0.28" />
+        <circle cx="126" cy="65" r="10" fill="#e8c07a" opacity="0.9" />
+        <circle cx="151" cy="65" r="10" fill="#e8c07a" opacity="0.13" stroke="#e8c07a" stroke-opacity="0.28" />
+        <circle cx="176" cy="65" r="10" fill="#e8c07a" opacity="0.9" />
+        <circle cx="101" cy="90" r="10" fill="#e8c07a" opacity="0.13" stroke="#e8c07a" stroke-opacity="0.28" />
+        <circle cx="126" cy="90" r="10" fill="#e8c07a" opacity="0.35" />
+        <circle cx="151" cy="90" r="10" fill="#e8c07a" opacity="0.9" />
+        <circle cx="176" cy="90" r="10" fill="#e8c07a" opacity="0.13" stroke="#e8c07a" stroke-opacity="0.28" />
+        <circle cx="101" cy="115" r="10" fill="#e8c07a" opacity="0.13" stroke="#e8c07a" stroke-opacity="0.28" />
+        <circle cx="126" cy="115" r="10" fill="#e8c07a" opacity="0.9" />
+        <circle cx="151" cy="115" r="10" fill="#e8c07a" opacity="0.13" stroke="#e8c07a" stroke-opacity="0.28" />
+        <circle cx="176" cy="115" r="10" fill="#e8c07a" opacity="0.13" stroke="#e8c07a" stroke-opacity="0.28" />
+      </g>
+      <circle cx="238" cy="32" r="2.5" fill="#e8c07a" opacity="0.55" />
+    </template>
+
+    <template v-else-if="id === 'mastermind'">
+      <circle cx="145" cy="75" r="62" fill="#b6a4e0" opacity="0.055" />
+      <rect x="70" y="20" width="140" height="110" rx="11" fill="#b6a4e0" opacity="0.03" stroke="#b6a4e0" stroke-opacity="0.18" />
+      <g>
+        <circle cx="100" cy="48" r="10" fill="#d86f5f" opacity="0.85" />
+        <circle cx="128" cy="48" r="10" fill="#d9b979" opacity="0.85" />
+        <circle cx="156" cy="48" r="10" fill="#7fd6ad" opacity="0.85" />
+        <circle cx="184" cy="48" r="10" fill="#7db8ff" opacity="0.85" />
+        <circle cx="100" cy="82" r="10" fill="#7fd6ad" opacity="0.35" stroke="#7fd6ad" stroke-opacity="0.5" />
+        <circle cx="128" cy="82" r="10" fill="#d86f5f" opacity="0.35" stroke="#d86f5f" stroke-opacity="0.5" />
+        <circle cx="156" cy="82" r="10" fill="#b6a4e0" opacity="0.75" />
+        <circle cx="184" cy="82" r="10" fill="#d9b979" opacity="0.75" />
+      </g>
+      <g transform="translate(202 39)">
+        <circle cx="0" cy="0" r="4" fill="#e9e4d6" />
+        <circle cx="10" cy="0" r="4" fill="none" stroke="#e9e4d6" stroke-opacity="0.7" />
+        <circle cx="20" cy="0" r="4" fill="none" stroke="#e9e4d6" stroke-opacity="0.35" />
+        <circle cx="0" cy="10" r="4" fill="#e9e4d6" />
+      </g>
+      <circle cx="238" cy="31" r="2.5" fill="#b6a4e0" opacity="0.55" />
+      <text x="140" y="127" fill="#b6a4e0" opacity="0.42" font-size="8" text-anchor="middle" font-family="monospace" letter-spacing="2">4 / 10</text>
+    </template>
+
+    <template v-else-if="id === 'pegsolitaire'">
+      <circle cx="145" cy="75" r="62" fill="#9fd0a8" opacity="0.045" />
+      <g transform="translate(70 8)">
+        <g v-for="row in 7" :key="row">
+          <g v-for="col in 7" :key="col">
+            <template v-if="(row >= 3 && row <= 5) || (col >= 3 && col <= 5)">
+              <rect :x="(col - 1) * 19" :y="(row - 1) * 19" width="15" height="15" rx="4" fill="#9fd0a8" opacity="0.06" stroke="#9fd0a8" stroke-opacity="0.18" />
+              <circle
+                v-if="!(row === 4 && col === 4)"
+                :cx="(col - 1) * 19 + 7.5"
+                :cy="(row - 1) * 19 + 7.5"
+                r="5.5"
+                fill="#d9b979"
+                opacity="0.72"
+              />
+            </template>
+          </g>
+        </g>
+      </g>
+      <circle cx="238" cy="32" r="2.5" fill="#9fd0a8" opacity="0.55" />
+      <text x="238" y="113" fill="#9fd0a8" opacity="0.42" font-size="8" font-family="monospace">32→1</text>
+    </template>
   </svg>
 </template>
 
