@@ -440,6 +440,25 @@ export const games = [
       '对方棋子被吃光或没有任何合法走法即获胜。',
     ],
   },
+  {
+    id: 'solitaire',
+    name: '接龙',
+    en: 'SOLITAIRE',
+    category: '牌类',
+    accent: '#c8a6dd',
+    accentSoft: 'rgba(200, 166, 221, 0.16)',
+    tagline: '红黑相间，收齐四组',
+    description: 'Klondike 纸牌接龙。七列牌阵、翻牌堆、四组基础堆，支持撤销和键盘快捷操作。',
+    tags: ['经典单人纸牌', '撤销', '键盘操作'],
+    players: '1 人',
+    duration: '5–20 分钟',
+    rules: [
+      '牌列按红黑交替、点数递减叠放；空列只能放 K。',
+      '四组基础堆从 A 开始，同花色按点数递增收牌。',
+      '每次从牌堆翻 3 张到回收堆，牌堆空后可循环翻回。',
+      '把 52 张牌全部收进基础堆即获胜。',
+    ],
+  },
 ]
 
 export const gameMap = Object.fromEntries(games.map((game) => [game.id, game]))

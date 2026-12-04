@@ -6,6 +6,8 @@ export const SUITS = [
 ]
 
 export const RANK_LABELS = {
+  1: 'A',
+  2: '2',
   3: '3',
   4: '4',
   5: '5',
