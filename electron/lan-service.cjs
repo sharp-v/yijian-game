@@ -139,6 +139,10 @@ class LanService extends EventEmitter {
     this.guestConnected = false
     this.discoverySocket = null
     this.gameId = ''
+    this.guestJoinInfo = null
+    this.guestResume = ''
+    this.guestReconnectTimer = null
+    this.guestReconnectAttempt = 0
   }
 
   getAddresses() {
@@ -267,7 +271,12 @@ class LanService extends EventEmitter {
     }
   }
 
-  async join({ host, port, password, name = '挑战者', timeout = CONNECT_TIMEOUT_MS } = {}) {
+  async join({ host, port, password, name = '挑战者', timeout = CONNECT_TIMEOUT_MS, silentReconnect = false } = {}) {
+    if (!silentReconnect && this.guestReconnectTimer) {
+      clearTimeout(this.guestReconnectTimer)
+      this.guestReconnectTimer = null
+      this.guestReconnectAttempt = 0
+    }
     this.closeSilently()
     if (!host || typeof host !== 'string') return { ok: false, error: '请填写房主 IP' }
     const targetPort = normalizePort(port)
@@ -275,6 +284,8 @@ class LanService extends EventEmitter {
     if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
       return { ok: false, error: '请填写房间口令' }
     }
+    this.guestJoinInfo = { host, port: targetPort, password, name }
+    this.guestSilentReconnect = silentReconnect
 
     this.mode = 'guest'
     this.intentionalClose = false
@@ -307,15 +318,25 @@ class LanService extends EventEmitter {
         if (message.t === 'challenge') {
           challenge = message
           const answer = proofFor(password, message.room, message.salt)
-          writeFrame(socket, { t: 'auth', v: PROTOCOL_VERSION, proof: answer, name })
+          writeFrame(socket, {
+            t: 'auth',
+            v: PROTOCOL_VERSION,
+            proof: answer,
+            name,
+            resume: this.guestResume || undefined,
+          })
           return
         }
         if (message.t === 'welcome') {
           this.roomId = message.room
           this.peerId = message.peerId
           this.guestConnected = true
+          if (typeof message.resume === 'string') this.guestResume = message.resume
+          this.guestReconnectAttempt = 0
           finish({ ok: true, roomId: this.roomId, peerId: this.peerId, hostName: message.name || '房主' })
-          this.emitEvent({ type: 'connected', roomId: this.roomId, peerId: this.peerId })
+          if (!silentReconnect) {
+            this.emitEvent({ type: 'connected', roomId: this.roomId, peerId: this.peerId })
+          }
           return
         }
         if (message.t === 'error') {
@@ -323,6 +344,10 @@ class LanService extends EventEmitter {
           return
         }
         if (message.t === 'closed') {
+          clearTimeout(this.guestReconnectTimer)
+          this.guestReconnectTimer = null
+          this.guestJoinInfo = null
+          this.guestResume = ''
           this.emitEvent({ type: 'closed', reason: message.reason || '房主已断开连接' })
           if (this.socket === socket) {
             this.socket = null
@@ -347,7 +372,7 @@ class LanService extends EventEmitter {
         if (!settled) {
           finish({ ok: false, error: `连接失败：${error.message}` })
         } else {
-          this.emitEvent({ type: 'closed', reason: '网络连接已断开' })
+          this.handleGuestDisconnect('网络连接已断开')
         }
       })
       socket.on('close', () => {
@@ -359,10 +384,42 @@ class LanService extends EventEmitter {
         }
         this.socket = null
         if (this.intentionalClose) return
-        this.emitEvent({ type: 'closed', reason: '与房主的连接已断开' })
-        this.mode = 'idle'
+        this.handleGuestDisconnect('与房主的连接已断开')
       })
     })
+  }
+
+  handleGuestDisconnect(reason) {
+    if (this.intentionalClose || this.guestReconnectTimer) return
+    if (!this.guestJoinInfo) {
+      this.emitEvent({ type: 'closed', reason })
+      this.mode = 'idle'
+      return
+    }
+    this.scheduleGuestReconnect(0, reason)
+  }
+
+  scheduleGuestReconnect(attempt, reason) {
+    const delays = [350, 900, 1600, 2600, 3800]
+    if (attempt >= 5 || !this.guestJoinInfo) {
+      this.guestJoinInfo = null
+      this.guestResume = ''
+      this.emitEvent({ type: 'closed', reason })
+      this.mode = 'idle'
+      return
+    }
+    this.guestReconnectAttempt = attempt + 1
+    this.guestReconnectTimer = setTimeout(async () => {
+      this.guestReconnectTimer = null
+      if (!this.guestJoinInfo) return
+      const info = this.guestJoinInfo
+      const result = await this.join({
+        ...info,
+        timeout: 6000,
+        silentReconnect: true,
+      })
+      if (!result.ok) this.scheduleGuestReconnect(attempt + 1, reason)
+    }, delays[Math.min(attempt, delays.length - 1)])
   }
 
   startDiscovery() {
@@ -480,7 +537,8 @@ class LanService extends EventEmitter {
   }
 
   handleHostSocket(socket, fallbackName) {
-    if (this.peers.size + this.pending.size >= this.maxPeers) {
+    const activePeers = [...this.peers.values()].filter((peer) => peer.socket).length
+    if (activePeers + this.pending.size >= this.maxPeers) {
       writeFrame(socket, { t: 'error', message: '房间人数已满' })
       socket.destroy()
       return
@@ -488,7 +546,15 @@ class LanService extends EventEmitter {
 
     socket.setNoDelay(true)
     socket.setKeepAlive(true, 15_000)
-    const pending = { socket, peerId: null, name: fallbackName, timer: null, alive: true }
+    let pending = {
+      socket,
+      peerId: null,
+      name: fallbackName,
+      timer: null,
+      alive: true,
+      resume: crypto.randomBytes(8).toString('hex'),
+      disconnectTimer: null,
+    }
     this.pending.add(pending)
 
     const authTimer = setTimeout(() => {
@@ -514,13 +580,48 @@ class LanService extends EventEmitter {
           return
         }
         clearTimeout(authTimer)
+        const resume = typeof message.resume === 'string' ? message.resume : ''
+        let resumed = null
+        if (resume) {
+          for (const peer of this.peers.values()) {
+            if (peer.resume === resume && peer.peerId) {
+              resumed = peer
+              break
+            }
+          }
+        }
+        if (resumed) {
+          this.pending.delete(pending)
+          clearTimeout(resumed.disconnectTimer)
+          resumed.socket = socket
+          resumed.disconnectTimer = null
+          resumed.name = typeof message.name === 'string' ? message.name.slice(0, 24) : resumed.name
+          pending = resumed
+          writeFrame(socket, {
+            t: 'welcome',
+            v: PROTOCOL_VERSION,
+            peerId: resumed.peerId,
+            room: this.roomId,
+            name: this.hostName,
+            resume: resumed.resume,
+            resumed: true,
+          })
+          return
+        }
         this.pending.delete(pending)
         this.peerSequence += 1
         const peerId = `p${this.peerSequence}`
         pending.peerId = peerId
         pending.name = typeof message.name === 'string' ? message.name.slice(0, 24) : fallbackName
         this.peers.set(peerId, pending)
-        writeFrame(socket, { t: 'welcome', v: PROTOCOL_VERSION, peerId, room: this.roomId, name: this.hostName })
+        writeFrame(socket, {
+          t: 'welcome',
+          v: PROTOCOL_VERSION,
+          peerId,
+          room: this.roomId,
+          name: this.hostName,
+          resume: pending.resume,
+        })
         this.emitEvent({ type: 'peer-joined', peerId, name: pending.name })
         return
       }
@@ -535,6 +636,11 @@ class LanService extends EventEmitter {
       } else if (message.t === 'ping') {
         writeFrame(socket, { t: 'pong' })
       } else if (message.t === 'bye') {
+        clearTimeout(pending.disconnectTimer)
+        if (pending.peerId && this.peers.get(pending.peerId) === pending) {
+          this.peers.delete(pending.peerId)
+          this.emitEvent({ type: 'peer-left', peerId: pending.peerId, name: pending.name })
+        }
         socket.destroy()
       }
     })
@@ -542,9 +648,15 @@ class LanService extends EventEmitter {
     socket.on('close', () => {
       clearTimeout(authTimer)
       this.pending.delete(pending)
-      if (pending.peerId) {
-        this.peers.delete(pending.peerId)
-        this.emitEvent({ type: 'peer-left', peerId: pending.peerId, name: pending.name })
+      if (pending.peerId && this.peers.get(pending.peerId) === pending) {
+        if (pending.socket && pending.socket !== socket) return
+        pending.socket = null
+        clearTimeout(pending.disconnectTimer)
+        pending.disconnectTimer = setTimeout(() => {
+          if (this.peers.get(pending.peerId) !== pending) return
+          this.peers.delete(pending.peerId)
+          this.emitEvent({ type: 'peer-left', peerId: pending.peerId, name: pending.name })
+        }, RESUME_GRACE_MS)
       }
     })
     socket.on('error', () => {
@@ -650,6 +762,11 @@ class LanService extends EventEmitter {
       } else if (message.t === 'ping') {
         writeWs(socket, { t: 'pong' })
       } else if (message.t === 'bye') {
+        clearTimeout(pending.disconnectTimer)
+        if (pending.peerId && this.wsPeers.get(pending.peerId) === pending) {
+          this.wsPeers.delete(pending.peerId)
+          this.emitEvent({ type: 'peer-left', peerId: pending.peerId, name: pending.name })
+        }
         socket.close()
       }
     })
@@ -679,7 +796,7 @@ class LanService extends EventEmitter {
       let sent = 0
       if (peerId) {
         const peer = this.peers.get(peerId)
-        if (peer) {
+        if (peer?.socket) {
           writeFrame(peer.socket, message)
           sent += 1
         }
@@ -690,7 +807,7 @@ class LanService extends EventEmitter {
         }
       } else {
         for (const peer of this.peers.values()) {
-          writeFrame(peer.socket, message)
+          if (peer.socket) writeFrame(peer.socket, message)
           sent += 1
         }
         for (const peer of this.wsPeers.values()) {
@@ -709,7 +826,7 @@ class LanService extends EventEmitter {
   kick(peerId, reason = '已被房主移出房间') {
     if (this.mode !== 'host') return { ok: false }
     const peer = this.peers.get(peerId)
-    if (peer) {
+    if (peer?.socket) {
       writeFrame(peer.socket, { t: 'error', message: reason })
       peer.socket.destroy()
       return { ok: true }
@@ -724,10 +841,16 @@ class LanService extends EventEmitter {
   }
 
   leave(reason = '联机已结束') {
+    clearTimeout(this.guestReconnectTimer)
+    this.guestReconnectTimer = null
+    this.guestJoinInfo = null
+    this.guestResume = ''
     if (this.mode === 'host') {
       for (const peer of this.peers.values()) {
-        writeFrame(peer.socket, { t: 'closed', reason })
-        peer.socket.destroy()
+        if (peer.socket) {
+          writeFrame(peer.socket, { t: 'closed', reason })
+          peer.socket.destroy()
+        }
       }
       for (const peer of this.wsPeers.values()) {
         if (peer.socket) {
@@ -754,7 +877,10 @@ class LanService extends EventEmitter {
       pending.socket.destroy()
     }
     this.pending.clear()
-    for (const peer of this.peers.values()) peer.socket.destroy()
+    for (const peer of this.peers.values()) {
+      clearTimeout(peer.disconnectTimer)
+      if (peer.socket) peer.socket.destroy()
+    }
     this.peers.clear()
     for (const pending of this.wsPending) {
       clearTimeout(pending.timer)
