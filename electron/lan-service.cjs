@@ -143,7 +143,9 @@ class LanService extends EventEmitter {
     this.guestResume = ''
     this.guestReconnectTimer = null
     this.guestReconnectAttempt = 0
+    this.spectator = false
     this.wsSpectators = new Map()
+    this.spectators = new Map()
     this.spectatorSequence = 0
     this.maxSpectators = 4
   }
@@ -274,7 +276,7 @@ class LanService extends EventEmitter {
     }
   }
 
-  async join({ host, port, password, name = '挑战者', timeout = CONNECT_TIMEOUT_MS, silentReconnect = false } = {}) {
+  async join({ host, port, password, name = '挑战者', timeout = CONNECT_TIMEOUT_MS, silentReconnect = false, spectator = false } = {}) {
     if (!silentReconnect && this.guestReconnectTimer) {
       clearTimeout(this.guestReconnectTimer)
       this.guestReconnectTimer = null
@@ -287,8 +289,9 @@ class LanService extends EventEmitter {
     if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
       return { ok: false, error: '请填写房间口令' }
     }
-    this.guestJoinInfo = { host, port: targetPort, password, name }
+    this.guestJoinInfo = { host, port: targetPort, password, name, spectator }
     this.guestSilentReconnect = silentReconnect
+    this.spectator = Boolean(spectator)
 
     this.mode = 'guest'
     this.intentionalClose = false
@@ -327,6 +330,7 @@ class LanService extends EventEmitter {
             proof: answer,
             name,
             resume: this.guestResume || undefined,
+            spectator: spectator || undefined,
           })
           return
         }
@@ -334,9 +338,16 @@ class LanService extends EventEmitter {
           this.roomId = message.room
           this.peerId = message.peerId
           this.guestConnected = true
+          this.spectator = Boolean(message.spectator)
           if (typeof message.resume === 'string') this.guestResume = message.resume
           this.guestReconnectAttempt = 0
-          finish({ ok: true, roomId: this.roomId, peerId: this.peerId, hostName: message.name || '房主' })
+          finish({
+            ok: true,
+            roomId: this.roomId,
+            peerId: this.peerId,
+            hostName: message.name || '房主',
+            spectator: this.spectator,
+          })
           if (!silentReconnect) {
             this.emitEvent({ type: 'connected', roomId: this.roomId, peerId: this.peerId })
           }
@@ -540,13 +551,6 @@ class LanService extends EventEmitter {
   }
 
   handleHostSocket(socket, fallbackName) {
-    const activePeers = [...this.peers.values()].filter((peer) => peer.socket).length
-    if (activePeers + this.pending.size >= this.maxPeers) {
-      writeFrame(socket, { t: 'error', message: '房间人数已满' })
-      socket.destroy()
-      return
-    }
-
     socket.setNoDelay(true)
     socket.setKeepAlive(true, 15_000)
     let pending = {
@@ -555,6 +559,7 @@ class LanService extends EventEmitter {
       name: fallbackName,
       timer: null,
       alive: true,
+      spectator: false,
       resume: crypto.randomBytes(8).toString('hex'),
       disconnectTimer: null,
     }
@@ -583,6 +588,37 @@ class LanService extends EventEmitter {
           return
         }
         clearTimeout(authTimer)
+        if (message.spectator === true) {
+          if (this.spectators.size >= this.maxSpectators) {
+            writeFrame(socket, { t: 'error', message: '观战人数已满' })
+            socket.destroy()
+            return
+          }
+          this.pending.delete(pending)
+          this.spectatorSequence += 1
+          const spectatorId = `s${this.spectatorSequence}`
+          pending.peerId = spectatorId
+          pending.spectator = true
+          pending.name = typeof message.name === 'string' ? message.name.slice(0, 24) : '观众'
+          this.spectators.set(spectatorId, pending)
+          writeFrame(socket, {
+            t: 'welcome',
+            v: PROTOCOL_VERSION,
+            peerId: spectatorId,
+            room: this.roomId,
+            name: this.hostName,
+            spectator: true,
+          })
+          this.emitEvent({ type: 'spectator-joined', peerId: spectatorId, name: pending.name })
+          return
+        }
+        const activeTcpPeers = [...this.peers.values()].filter((peer) => peer.socket).length
+        const otherPending = [...this.pending].filter((item) => item !== pending).length
+        if (activeTcpPeers + otherPending >= this.maxPeers) {
+          writeFrame(socket, { t: 'error', message: '房间人数已满' })
+          socket.destroy()
+          return
+        }
         const resume = typeof message.resume === 'string' ? message.resume : ''
         let resumed = null
         if (resume) {
@@ -629,6 +665,16 @@ class LanService extends EventEmitter {
         return
       }
 
+      if (pending.spectator) {
+        if (message.t === 'ping') writeFrame(socket, { t: 'pong' })
+        else if (message.t === 'bye') {
+          this.spectators.delete(pending.peerId)
+          this.emitEvent({ type: 'spectator-left', peerId: pending.peerId, name: pending.name })
+          socket.destroy()
+        }
+        return
+      }
+
       if (message.t === 'msg') {
         this.emitEvent({
           type: 'message',
@@ -651,6 +697,13 @@ class LanService extends EventEmitter {
     socket.on('close', () => {
       clearTimeout(authTimer)
       this.pending.delete(pending)
+      if (pending.spectator) {
+        if (this.spectators.get(pending.peerId) === pending) {
+          this.spectators.delete(pending.peerId)
+          this.emitEvent({ type: 'spectator-left', peerId: pending.peerId, name: pending.name })
+        }
+        return
+      }
       if (pending.peerId && this.peers.get(pending.peerId) === pending) {
         if (pending.socket && pending.socket !== socket) return
         pending.socket = null
@@ -861,6 +914,10 @@ class LanService extends EventEmitter {
           if (peer.socket) writeFrame(peer.socket, message)
           sent += 1
         }
+        for (const spectator of this.spectators.values()) {
+          if (spectator.socket) writeFrame(spectator.socket, message)
+          sent += 1
+        }
         for (const peer of this.wsPeers.values()) {
           if (peer.socket) writeWs(peer.socket, message)
           sent += 1
@@ -907,6 +964,12 @@ class LanService extends EventEmitter {
           peer.socket.destroy()
         }
       }
+      for (const spectator of this.spectators.values()) {
+        if (spectator.socket) {
+          writeFrame(spectator.socket, { t: 'closed', reason: '房主已关闭观战' })
+          spectator.socket.destroy()
+        }
+      }
       for (const peer of this.wsPeers.values()) {
         if (peer.socket) {
           writeWs(peer.socket, { t: 'closed', reason })
@@ -943,6 +1006,10 @@ class LanService extends EventEmitter {
       if (peer.socket) peer.socket.destroy()
     }
     this.peers.clear()
+    for (const spectator of this.spectators.values()) {
+      if (spectator.socket) spectator.socket.destroy()
+    }
+    this.spectators.clear()
     for (const pending of this.wsPending) {
       clearTimeout(pending.timer)
       pending.socket.terminate()
@@ -983,6 +1050,7 @@ class LanService extends EventEmitter {
     this.peerId = null
     this.peerSequence = 0
     this.guestConnected = false
+    this.spectator = false
     this.maxPeers = 1
     this.intentionalClose = false
     this.gameId = ''
