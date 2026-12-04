@@ -599,12 +599,25 @@ a {
   }
 
   .modal-card {
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     padding: 22px 20px;
+    overflow-y: auto;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
   }
 
   body {
     padding-bottom: env(safe-area-inset-bottom);
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
   }
 
   .app-shell {

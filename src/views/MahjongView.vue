@@ -1337,11 +1337,36 @@ onBeforeUnmount(() => {
   }
 
   .hand-cards {
-    --tile-w: clamp(31px, 8vw, 44px);
+    --tile-w: clamp(30px, 7.8vw, 38px);
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hand-cards :deep(.mj-tile) {
+    --tile-w: clamp(30px, 7.8vw, 38px);
+    scroll-snap-align: start;
+  }
+
+  .hand-area {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
   }
 
   .mj-actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 75;
     justify-content: center;
+    min-height: 58px;
+    padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(227, 240, 228, 0.1);
+    background: rgba(8, 14, 11, 0.94);
+    backdrop-filter: blur(16px);
+  }
+
+  .play-layout {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
   }
 
   .action-prompt {

@@ -1434,7 +1434,7 @@ onBeforeUnmount(() => {
   }
 
   .table-center {
-    top: 49%;
+    top: 55%;
     width: 58%;
   }
 
@@ -1492,11 +1492,40 @@ onBeforeUnmount(() => {
   }
 
   .hand-cards {
-    --card-w: clamp(40px, 11vw, 56px);
+    --card-w: clamp(31px, 8.1vw, 42px);
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hand-cards :deep(.playing-card) {
+    --card-w: clamp(31px, 8.1vw, 42px);
+    scroll-snap-align: start;
+  }
+
+  .hand-area {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
 
   .hand-actions {
-    padding-top: 8px;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 75;
+    justify-content: center;
+    gap: 16px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(227, 240, 228, 0.1);
+    background: rgba(8, 14, 11, 0.94);
+    backdrop-filter: blur(16px);
+  }
+
+  .play-layout {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+
+  .hand-hint {
+    min-width: 68px;
   }
 
   .play-btn {
