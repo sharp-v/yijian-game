@@ -12,7 +12,9 @@ import {
   checkWin,
   chooseAIMove,
   createBoard,
+  forbiddenPoints,
   isBoardFull,
+  isForbiddenMove,
 } from '../games/gomoku'
 import { recordPlay, recordResult } from '../lib/stats'
 import { sfx } from '../lib/audio'
@@ -43,6 +45,7 @@ const match = reactive({
 })
 
 const hover = ref(null)
+const boardNotice = ref('')
 const resultRecorded = ref(false)
 const result = ref({ show: false, tone: 'win', title: '', subtitle: '' })
 
@@ -79,6 +82,11 @@ const lastMoveLabel = computed(() => {
 })
 
 const recentMoves = computed(() => match.moves.slice(-8).reverse())
+
+const forbidden = computed(() => {
+  if (match.winner || match.draw || match.turn !== BLACK) return new Map()
+  return forbiddenPoints(match.board, BLACK)
+})
 
 const lanSideLabel = computed(() => (lanSide.value === BLACK ? '黑棋' : '白棋'))
 const lanRoleLabel = computed(() => (lanRole.value === 'host' ? '房主' : '挑战者'))
@@ -120,6 +128,7 @@ function resetMatch({ record = true } = {}) {
   match.draw = false
   match.moves = []
   hover.value = null
+  boardNotice.value = ''
   result.value.show = false
   resultRecorded.value = false
   if (record) recordPlay('gomoku')
@@ -237,13 +246,19 @@ function maybeAI() {
     const move = chooseAIMove(match.board, WHITE, match.difficulty)
     match.thinking = false
     if (move) commitMove(move.row, move.col)
-  }, match.difficulty === 'hard' ? 480 : 360)
+  }, match.difficulty === 'master' ? 720 : match.difficulty === 'hard' ? 480 : 360)
 }
 
 function commitMove(row, col, { remote = false } = {}) {
   if (match.winner || match.draw || match.board[row][col] !== EMPTY) return
   if (lanActive.value && !remote && match.turn !== lanSide.value) return
   const player = match.turn
+  if (player === BLACK && isForbiddenMove(match.board, row, col, BLACK)) {
+    boardNotice.value = '黑棋禁手：长连、四四或三三不能落子'
+    draw()
+    return
+  }
+  boardNotice.value = ''
   match.board[row][col] = player
   match.moves.push({ row, col, player })
   sfx('place')
@@ -352,6 +367,11 @@ function handleClick(event) {
   if (!canLocalPlay()) return
   const point = pointFromEvent(event)
   if (!point || match.board[point.row][point.col] !== EMPTY) return
+  if (match.turn === BLACK && isForbiddenMove(match.board, point.row, point.col, BLACK)) {
+    boardNotice.value = '黑棋禁手：长连、四四或三三不能落子'
+    draw()
+    return
+  }
   if (lanActive.value && lanRole.value === 'guest') {
     lan.send('move', { row: point.row, col: point.col })
     lanNotice.value = '落子已发送，等待房主确认…'
@@ -608,6 +628,25 @@ function draw() {
       const player = match.board[row][col]
       if (player !== EMPTY) drawStone(row, col, player)
     }
+  }
+
+  if (forbidden.value.size) {
+    ctx.save()
+    ctx.strokeStyle = 'rgba(177, 58, 47, 0.78)'
+    ctx.lineWidth = Math.max(1.4, size / 380)
+    for (const key of forbidden.value.keys()) {
+      const [row, col] = key.split(',').map(Number)
+      const cx = inner + col * cell
+      const cy = inner + row * cell
+      const mark = stoneRadius * 0.42
+      ctx.beginPath()
+      ctx.moveTo(cx - mark, cy - mark)
+      ctx.lineTo(cx + mark, cy + mark)
+      ctx.moveTo(cx + mark, cy - mark)
+      ctx.lineTo(cx - mark, cy + mark)
+      ctx.stroke()
+    }
+    ctx.restore()
   }
 
   if (hover.value && !match.winner && !match.draw) {
@@ -874,10 +913,11 @@ onBeforeUnmount(() => {
 
         <div class="board-hint">
           <span><i class="hint-key"></i> 星位</span>
-          <span>黑棋先行 · 连成五子即胜</span>
+          <span>黑棋先行 · 黑棋有三三/四四/长连禁手</span>
           <span v-if="lanActive">联机 · 你执{{ lanSideLabel }}</span>
           <span v-else-if="match.mode === 'ai'">你执黑 · AI 执白</span>
         </div>
+        <p v-if="boardNotice" class="forbidden-note">{{ boardNotice }}</p>
       </section>
 
       <aside class="play-side">
@@ -1242,6 +1282,13 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.forbidden-note {
+  margin-top: 7px;
+  color: #d9897d;
+  font-size: calc((9px) * var(--text-scale, 1));
+  text-align: center;
 }
 
 .hint-key {

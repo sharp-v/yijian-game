@@ -167,22 +167,182 @@ export function pointScore(board, row, col, player) {
 
 export function rateMoves(board, player) {
   const opponent = player === BLACK ? WHITE : BLACK
-  return getCandidateMoves(board).map((move) => {
-    const attack = pointScore(board, move.row, move.col, player)
-    const defense = pointScore(board, move.row, move.col, opponent)
-    const score = attack + defense * 0.94 + Math.random() * 12
-    return { ...move, attack, defense, score }
-  })
+  return getCandidateMoves(board)
+    .filter((move) => !isForbiddenMove(board, move.row, move.col, player))
+    .map((move) => {
+      const attack = pointScore(board, move.row, move.col, player)
+      const defense = pointScore(board, move.row, move.col, opponent)
+      const score = attack + defense * 0.94 + Math.random() * 12
+      return { ...move, attack, defense, score }
+    })
 }
 
 export function findImmediateWin(board, player) {
   for (const move of getCandidateMoves(board)) {
+    if (isForbiddenMove(board, move.row, move.col, player)) continue
     board[move.row][move.col] = player
     const win = checkWin(board, move.row, move.col, player)
     board[move.row][move.col] = EMPTY
     if (win) return move
   }
   return null
+}
+
+/**
+ * Standard Renju forbidden points for black: overline, double-four and
+ * double-three. White has no forbidden points. Five in a row is a win and is
+ * therefore checked before the overline rule.
+ */
+export function isForbiddenMove(board, row, col, player = BLACK) {
+  if (player !== BLACK) return false
+  if (!inBounds(board, row, col) || board[row][col] !== EMPTY) return false
+
+  board[row][col] = player
+  try {
+    const winning = checkWin(board, row, col, player)
+    if (winning) {
+      return winning.length > 5 ? 'overline' : false
+    }
+
+    let fours = 0
+    let openThrees = 0
+    for (const [dr, dc] of DIRECTIONS) {
+      const line = lineAt(board, row, col, dr, dc, player)
+      if (line.includes('xxxxx')) return 'overline'
+      if (hasFour(line)) fours += 1
+      if (hasOpenThree(line)) openThrees += 1
+    }
+    if (fours >= 2) return 'double-four'
+    if (openThrees >= 2) return 'double-three'
+    return false
+  } finally {
+    board[row][col] = EMPTY
+  }
+}
+
+function hasFour(line) {
+  return ['.xxxx.', '.xxxx', 'xxxx.', 'xxx.x', 'x.xxx', '.x.xxx', 'xxx.x.'].some((pattern) =>
+    line.includes(pattern),
+  )
+}
+
+function hasOpenThree(line) {
+  return ['.xxx.', '.xx.x.', '.x.xx.'].some((pattern) => line.includes(pattern))
+}
+
+export function forbiddenPoints(board, player = BLACK) {
+  const result = new Map()
+  if (player !== BLACK) return result
+  for (let row = 0; row < board.length; row += 1) {
+    for (let col = 0; col < board[row].length; col += 1) {
+      if (board[row][col] !== EMPTY) continue
+      const reason = isForbiddenMove(board, row, col, player)
+      if (reason) result.set(`${row},${col}`, reason)
+    }
+  }
+  return result
+}
+
+function legalCandidates(board, player) {
+  return getCandidateMoves(board).filter(
+    (move) => !isForbiddenMove(board, move.row, move.col, player),
+  )
+}
+
+function threatCount(board, row, col, player) {
+  board[row][col] = player
+  let threats = 0
+  for (const [dr, dc] of DIRECTIONS) {
+    const line = lineAt(board, row, col, dr, dc, player)
+    if (hasFour(line) || hasOpenThree(line)) threats += 1
+  }
+  board[row][col] = EMPTY
+  return threats
+}
+
+function findDoubleThreat(board, player) {
+  const moves = legalCandidates(board, player)
+    .map((move) => ({ ...move, threats: threatCount(board, move.row, move.col, player) }))
+    .filter((move) => move.threats >= 2)
+    .sort((a, b) => b.threats - a.threats)
+  return moves[0] || null
+}
+
+function evaluateBoard(board, aiPlayer) {
+  const opponent = aiPlayer === BLACK ? WHITE : BLACK
+  const aiMoves = rateMoves(board, aiPlayer).sort((a, b) => b.score - a.score)
+  const opponentMoves = rateMoves(board, opponent).sort((a, b) => b.score - a.score)
+  const attack = aiMoves[0] ? aiMoves[0].attack + aiMoves[0].defense * 0.8 : 0
+  const defense = opponentMoves[0] ? opponentMoves[0].attack + opponentMoves[0].defense * 0.8 : 0
+  return attack - defense * 0.92
+}
+
+function negamax(board, player, depth, alpha, beta, aiPlayer, lastMove) {
+  if (lastMove) {
+    const win = checkWin(board, lastMove.row, lastMove.col, lastMove.player)
+    if (win) return lastMove.player === aiPlayer ? WIN_SCORE - depth : -WIN_SCORE + depth
+  }
+  if (depth <= 0) return evaluateBoard(board, aiPlayer)
+
+  const opponent = player === BLACK ? WHITE : BLACK
+  const moves = legalCandidates(board, player)
+    .map((move) => {
+      const attack = pointScore(board, move.row, move.col, player)
+      const defense = pointScore(board, move.row, move.col, opponent)
+      return { ...move, score: attack + defense * 0.86 }
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 7)
+
+  if (!moves.length) return 0
+  let best = -Infinity
+  for (const move of moves) {
+    board[move.row][move.col] = player
+    const value = -negamax(board, opponent, depth - 1, -beta, -alpha, aiPlayer, {
+      row: move.row,
+      col: move.col,
+      player,
+    })
+    board[move.row][move.col] = EMPTY
+    best = Math.max(best, value)
+    alpha = Math.max(alpha, value)
+    if (alpha >= beta) break
+  }
+  return best
+}
+
+function chooseMasterMove(board, aiPlayer) {
+  const opponent = aiPlayer === BLACK ? WHITE : BLACK
+  const doubleThreat = findDoubleThreat(board, aiPlayer)
+  if (doubleThreat) return doubleThreat
+  const blockThreat = findDoubleThreat(board, opponent)
+  if (blockThreat) return blockThreat
+
+  const candidates = legalCandidates(board, aiPlayer)
+    .map((move) => {
+      const attack = pointScore(board, move.row, move.col, aiPlayer)
+      const defense = pointScore(board, move.row, move.col, opponent)
+      return { ...move, score: attack + defense * 0.9 }
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8)
+
+  let best = null
+  let bestValue = -Infinity
+  for (const move of candidates) {
+    board[move.row][move.col] = aiPlayer
+    const value = -negamax(board, opponent, 3, -Infinity, Infinity, aiPlayer, {
+      row: move.row,
+      col: move.col,
+      player: aiPlayer,
+    })
+    board[move.row][move.col] = EMPTY
+    if (value > bestValue) {
+      bestValue = value
+      best = move
+    }
+  }
+  return best
 }
 
 function evaluateTwoPly(board, aiPlayer) {
@@ -250,6 +410,11 @@ export function chooseAIMove(board, aiPlayer, difficulty = 'normal') {
     if (move) return { row: move.row, col: move.col }
   }
 
+  if (difficulty === 'master' && stones >= 2) {
+    const move = chooseMasterMove(board, aiPlayer)
+    if (move) return { row: move.row, col: move.col }
+  }
+
   const rated = rateMoves(board, aiPlayer).sort((a, b) => b.score - a.score)
   if (!rated.length) return null
 
@@ -273,4 +438,5 @@ export const AI_LEVELS = [
   { id: 'easy', label: '入门', desc: '随性落子，适合熟悉棋盘' },
   { id: 'normal', label: '进阶', desc: '会攻会守，偶尔露出破绽' },
   { id: 'hard', label: '大师', desc: '预判两步，擅长做活与封堵' },
+  { id: 'master', label: '宗师', desc: '三步搜索，识别双四与双三威胁' },
 ]

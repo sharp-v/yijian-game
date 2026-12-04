@@ -333,6 +333,13 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 局域网、规则等通用弹窗统一使用手机紧凑边距
 - 手机按钮和棋子增加按压反馈，Android 支持轻量震动
 
+### 棋类规则增强
+
+- 五子棋黑棋加入长连、四四、三三禁手，禁手点会在棋盘上标红叉
+- 五子棋新增「宗师」AI，使用三步搜索并优先处理双四/双三威胁
+- 中国象棋支持 1/2/3/4/6 步悔棋
+- 中国象棋新增局面评估条，可查看红黑双方形势
+
 ## 显示大小与长辈模式
 
 标题栏设置里新增「显示」：
@@ -404,9 +411,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.1.6-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.1.6-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.1.6-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.1.7-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.1.7-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.1.7-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
@@ -416,7 +423,7 @@ Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；�
 npm test
 ```
 
-目前包含 **79 个规则 / 网络测试**：
+目前包含 **82 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。

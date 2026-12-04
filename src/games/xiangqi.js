@@ -259,6 +259,25 @@ export function legalMovesFrom(board, row, col) {
   return moves
 }
 
+const PIECE_VALUES = { K: 10000, R: 900, C: 450, H: 400, E: 200, A: 200, P: 100 }
+
+/** Static material + mobility evaluation, positive means red is ahead. */
+export function evaluatePosition(board) {
+  let material = 0
+  let mobility = 0
+  for (let row = 0; row < ROWS; row += 1) {
+    for (let col = 0; col < COLS; col += 1) {
+      const piece = board[row][col]
+      if (!piece) continue
+      const value = PIECE_VALUES[piece.type] || 0
+      material += piece.side === RED ? value : -value
+      const moves = legalMovesFrom(board, row, col).length
+      mobility += piece.side === RED ? moves : -moves
+    }
+  }
+  return Math.round(material + mobility * 3)
+}
+
 export function getAllLegalMoves(board, side) {
   const moves = []
   for (let row = 0; row < ROWS; row += 1) {

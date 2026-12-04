@@ -10,6 +10,7 @@ import {
   RED,
   chooseAIMove,
   createInitialBoard,
+  evaluatePosition,
   getStatus,
   isInCheck,
   legalMovesFrom,
@@ -56,6 +57,15 @@ const lanNotice = ref('')
 const matchOptions = ref(normalizeOnlineOptions(onlineOptions))
 const incomingUndo = ref(false)
 const undoPending = ref(false)
+const undoPlies = ref(2)
+const showEval = ref(false)
+const evaluation = computed(() => evaluatePosition(match.board))
+const evaluationPercent = computed(() => Math.min(94, Math.max(6, 50 + evaluation.value / 40)))
+const evaluationText = computed(() => {
+  const score = evaluation.value
+  if (Math.abs(score) < 60) return '局面均衡'
+  return score > 0 ? `红方领先 ${Math.round(score / 100)}` : `黑方领先 ${Math.round(-score / 100)}`
+})
 const clock = useOnlineClock({ onTimeout: handleClockTimeout })
 let aiTimer = null
 let disposed = false
@@ -513,8 +523,7 @@ function undoAction() {
 function undo() {
   if (lanActive.value || !match.history.length || match.winner || match.thinking) return
   stopAI()
-  const last = match.history[match.history.length - 1]
-  const removeCount = match.mode === 'ai' && last.side === BLACK ? 2 : 1
+  const removeCount = Math.min(Math.max(1, undoPlies.value), match.history.length)
   match.history.splice(Math.max(0, match.history.length - removeCount), removeCount)
   match.captured = []
   const fresh = createInitialBoard()
@@ -811,6 +820,13 @@ onBeforeUnmount(() => {
           </svg>
         </div>
 
+        <div v-if="showEval" class="eval-strip" aria-label="局面评估">
+          <span>红</span>
+          <div class="eval-track"><i :style="{ width: `${evaluationPercent}%` }"></i></div>
+          <span>黑</span>
+          <strong>{{ evaluationText }}</strong>
+        </div>
+
         <div class="board-hint">
           <span>{{ selectedPiece ? `已选 ${PIECE_NAMES[selectedPiece.side][selectedPiece.type]}` : lanActive ? '轮到你时点击棋子走子' : '点击棋子查看可行走法' }}</span>
           <span v-if="match.legalMoves.length">{{ match.legalMoves.length }} 个落点</span>
@@ -899,6 +915,16 @@ onBeforeUnmount(() => {
           <div v-if="lanActive" class="side-row"><span class="label">局时</span><span class="value">{{ matchOptions.gameSeconds ? `${matchOptions.gameSeconds / 60} 分钟` : '不限' }}</span></div>
           <div v-if="lanActive" class="side-row"><span class="label">悔棋</span><span class="value">{{ matchOptions.allowUndo ? '需同意' : '不允许' }}</span></div>
           <div class="side-actions">
+            <label v-if="!lanActive" class="undo-depth">
+              <span>悔棋步数</span>
+              <select v-model.number="undoPlies">
+                <option :value="1">1 步</option>
+                <option :value="2">2 步</option>
+                <option :value="3">3 步</option>
+                <option :value="4">4 步</option>
+                <option :value="6">6 步</option>
+              </select>
+            </label>
             <button class="btn btn-sm" type="button" :disabled="undoDisabled" @click="undoAction">
               <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
                 <path d="M6 5 3 8l3 3M3.5 8H11a4 4 0 0 1 0 8H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
@@ -906,6 +932,9 @@ onBeforeUnmount(() => {
               悔棋
             </button>
             <button class="btn btn-sm primary-soft" type="button" @click="startGame()">重开</button>
+            <button class="btn btn-sm" :class="{ 'primary-soft': showEval }" type="button" @click="showEval = !showEval">
+              局势
+            </button>
           </div>
         </div>
 
@@ -1481,9 +1510,63 @@ onBeforeUnmount(() => {
 
 .side-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
   margin-top: 13px;
+}
+
+.undo-depth {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--faint);
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.undo-depth select {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  outline: none;
+  background: var(--field-bg);
+  color: var(--text-soft);
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.eval-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  max-width: 560px;
+  margin: 10px auto 0;
+  color: var(--faint);
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.eval-strip strong {
+  color: var(--gold);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.eval-track {
+  position: relative;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(163, 70, 58, 0.7), rgba(163, 70, 58, 0.24));
+}
+
+.eval-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--jade);
+  transition: width 0.35s ease;
 }
 
 .primary-soft {

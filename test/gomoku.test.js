@@ -9,7 +9,9 @@ import {
   chooseAIMove,
   createBoard,
   findImmediateWin,
+  forbiddenPoints,
   isBoardFull,
+  isForbiddenMove,
 } from '../src/games/gomoku.js'
 
 function put(board, row, col, player) {
@@ -79,6 +81,49 @@ test('AI never returns an occupied cell', () => {
   board[7][8] = WHITE
   board[6][7] = WHITE
   const move = chooseAIMove(board, BLACK, 'hard')
+  assert.ok(move)
+  assert.equal(board[move.row][move.col], EMPTY)
+})
+
+test('black overline is forbidden but an exact five is a win', () => {
+  const five = createBoard()
+  for (let col = 3; col <= 6; col += 1) put(five, 7, col, BLACK)
+  assert.equal(isForbiddenMove(five, 7, 7, BLACK), false)
+
+  const overline = createBoard()
+  for (let col = 2; col <= 6; col += 1) put(overline, 7, col, BLACK)
+  assert.equal(isForbiddenMove(overline, 7, 7, BLACK), 'overline')
+})
+
+test('black double-three and double-four are forbidden', () => {
+  const doubleThree = createBoard()
+  put(doubleThree, 7, 5, BLACK)
+  put(doubleThree, 7, 6, BLACK)
+  put(doubleThree, 5, 7, BLACK)
+  put(doubleThree, 6, 7, BLACK)
+  assert.equal(isForbiddenMove(doubleThree, 7, 7, BLACK), 'double-three')
+
+  const doubleFour = createBoard()
+  put(doubleFour, 7, 4, BLACK)
+  put(doubleFour, 7, 5, BLACK)
+  put(doubleFour, 7, 6, BLACK)
+  put(doubleFour, 4, 7, BLACK)
+  put(doubleFour, 5, 7, BLACK)
+  put(doubleFour, 6, 7, BLACK)
+  assert.equal(isForbiddenMove(doubleFour, 7, 7, BLACK), 'double-four')
+
+  assert.equal(forbiddenPoints(doubleThree, BLACK).get('7,7'), 'double-three')
+})
+
+test('white has no forbidden moves and master AI returns a legal point', () => {
+  const board = createBoard()
+  board[7][5] = BLACK
+  board[7][6] = BLACK
+  board[5][7] = BLACK
+  board[6][7] = BLACK
+  assert.equal(isForbiddenMove(board, 7, 7, WHITE), false)
+
+  const move = chooseAIMove(board, WHITE, 'master')
   assert.ok(move)
   assert.equal(board[move.row][move.col], EMPTY)
 })
