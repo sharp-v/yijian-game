@@ -31,6 +31,18 @@ const props = defineProps({
 defineEmits(['back'])
 
 const boardRef = ref(null)
+const boardWidth = ref(0)
+let boardResizeObserver = null
+
+const boardMetrics = computed(() => {
+  if (!boardWidth.value) return {}
+  return {
+    '--piece-size': `${boardWidth.value * 0.094}px`,
+    '--last-size': `${boardWidth.value * 0.084}px`,
+    '--move-size': `${boardWidth.value * 0.046}px`,
+    '--capture-size': `${boardWidth.value * 0.082}px`,
+  }
+})
 const match = reactive({
   board: createInitialBoard(),
   turn: RED,
@@ -684,12 +696,25 @@ onMounted(() => {
   offLanPeer = lan.onPeer(handleLanPeer)
   offLanClosed = lan.onClosed(handleLanClosed)
   recordPlay('xiangqi')
-  nextTick(() => maybeAI())
+  nextTick(() => {
+    maybeAI()
+    if (boardRef.value) {
+      boardWidth.value = boardRef.value.clientWidth
+      if (typeof ResizeObserver !== 'undefined') {
+        boardResizeObserver = new ResizeObserver((entries) => {
+          const width = entries[0]?.contentRect?.width
+          if (width) boardWidth.value = width
+        })
+        boardResizeObserver.observe(boardRef.value)
+      }
+    }
+  })
 })
 
 onBeforeUnmount(() => {
   disposed = true
   stopAI()
+  boardResizeObserver?.disconnect()
   offLanMessage?.()
   offLanPeer?.()
   offLanClosed?.()
@@ -745,7 +770,7 @@ onBeforeUnmount(() => {
           <button type="button" class="request-reject" @click="rejectUndo">拒绝</button>
         </div>
 
-        <div ref="boardRef" class="xq-board" :class="{ 'is-thinking': match.thinking }" @click="onBoardClick">
+        <div ref="boardRef" class="xq-board" :style="boardMetrics" :class="{ 'is-thinking': match.thinking }" @click="onBoardClick">
           <div class="board-grain"></div>
           <svg class="xq-lines" viewBox="0 0 900 1000" aria-hidden="true">
             <g stroke="rgba(82, 57, 27, 0.62)" stroke-width="2" fill="none">
@@ -1215,8 +1240,8 @@ onBeforeUnmount(() => {
 .xq-last {
   position: absolute;
   z-index: 1;
-  width: 8.4%;
-  aspect-ratio: 1;
+  width: var(--last-size, 8.4%);
+  height: var(--last-size, 8.4cqw);
   transform: translate(-50%, -50%);
   border: 1.5px dashed rgba(117, 73, 24, 0.55);
   border-radius: 50%;
@@ -1231,8 +1256,8 @@ onBeforeUnmount(() => {
 .xq-move {
   position: absolute;
   z-index: 2;
-  width: 4.6%;
-  aspect-ratio: 1;
+  width: var(--move-size, 4.6%);
+  height: var(--move-size, 4.6cqw);
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: rgba(44, 104, 75, 0.72);
@@ -1242,7 +1267,8 @@ onBeforeUnmount(() => {
 }
 
 .xq-move.capture {
-  width: 8.2%;
+  width: var(--capture-size, 8.2%);
+  height: var(--capture-size, 8.2cqw);
   background: transparent;
   border: 2.2px solid rgba(155, 65, 50, 0.78);
   box-shadow: 0 0 0 3px rgba(155, 65, 50, 0.1);
@@ -1264,8 +1290,8 @@ onBeforeUnmount(() => {
   z-index: 3;
   display: grid;
   place-items: center;
-  width: 9.4%;
-  aspect-ratio: 1;
+  width: var(--piece-size, 9.4%);
+  height: var(--piece-size, 9.4cqw);
   padding: 0;
   transform: translate(-50%, -50%);
   border-radius: 50%;

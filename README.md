@@ -327,6 +327,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 手机默认关闭页面双指缩放，设置里可打开「允许双指缩放」
 - 设置里可开关「进入对局时全屏」；Android 浏览器支持，iPhone Safari 需添加到主屏幕
 - 修复 iOS Safari 中国象棋棋子移动后被拉伸、留下长条残影的问题
+- 象棋棋子、上一步标记和落点改为按棋盘实际像素宽度计算，不再依赖 `aspect-ratio`
 
 ## 显示大小与长辈模式
 
@@ -399,8 +400,8 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.1.3-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.1.3-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.1.4-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.1.4-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。当前 Windows 环境没有 Android SDK，因此本轮只产出 Windows 包；Android 工程源码仍保留在 `android/`，装好 Android Studio / SDK 后可执行 `npm run mobile:sync` 再构建 APK。
 
