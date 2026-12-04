@@ -780,6 +780,9 @@ onBeforeUnmount(() => {
             <div class="seat-info">
               <span class="seat-name">{{ playerName(topIndex) }}</span>
               <span class="seat-count">剩 {{ counts[topIndex] }} 张</span>
+              <span class="seat-hand" aria-hidden="true">
+                <i v-for="n in counts[topIndex]" :key="n"></i>
+              </span>
             </div>
             <div class="meld-row">
               <span v-for="(meld, index) in match.melds[topIndex]" :key="index" class="meld">
@@ -794,6 +797,9 @@ onBeforeUnmount(() => {
             <div class="seat-info">
               <span class="seat-name">{{ playerName(leftIndex) }}</span>
               <span class="seat-count">剩 {{ counts[leftIndex] }} 张</span>
+              <span class="seat-hand" aria-hidden="true">
+                <i v-for="n in counts[leftIndex]" :key="n"></i>
+              </span>
             </div>
             <div class="meld-row">
               <span v-for="(meld, index) in match.melds[leftIndex]" :key="index" class="meld">
@@ -808,6 +814,9 @@ onBeforeUnmount(() => {
             <div class="seat-info">
               <span class="seat-name">{{ playerName(rightIndex) }}</span>
               <span class="seat-count">剩 {{ counts[rightIndex] }} 张</span>
+              <span class="seat-hand" aria-hidden="true">
+                <i v-for="n in counts[rightIndex]" :key="n"></i>
+              </span>
             </div>
             <div class="meld-row">
               <span v-for="(meld, index) in match.melds[rightIndex]" :key="index" class="meld">
@@ -1125,6 +1134,29 @@ onBeforeUnmount(() => {
   font-size: calc((8px) * var(--text-scale, 1));
 }
 
+.seat-hand {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+  padding-left: 1px;
+}
+
+.seat-hand i {
+  width: 7px;
+  height: 10px;
+  margin-left: -2px;
+  border: 1px solid rgba(222, 197, 146, 0.34);
+  border-radius: 1px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.12), transparent 45%),
+    linear-gradient(155deg, #315b45, #1b3827);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.seat-hand i:first-child {
+  margin-left: 0;
+}
+
 .meld-row {
   display: flex;
   flex-wrap: wrap;
@@ -1329,8 +1361,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  gap: 3px;
   min-height: calc(var(--tile-w) * 1.35 + 18px);
-  padding-top: 16px;
+  padding: 16px 4px 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -1341,10 +1374,6 @@ onBeforeUnmount(() => {
 }
 
 .hand-cards :deep(.mj-tile) {
-  margin-left: calc(var(--tile-w) * -0.28);
-}
-
-.hand-cards :deep(.mj-tile:first-child) {
   margin-left: 0;
 }
 
@@ -1514,6 +1543,8 @@ onBeforeUnmount(() => {
 
   .hand-cards {
     --tile-w: clamp(30px, 7.8vw, 38px);
+    justify-content: flex-start;
+    padding-left: 2px;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
   }

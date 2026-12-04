@@ -702,6 +702,9 @@ onBeforeUnmount(() => {
               <div class="seat-info">
                 <span class="seat-name">{{ playerName(leftIndex) }} <em v-if="game.landlord === leftIndex">地主</em></span>
                 <span class="seat-count">剩 {{ counts[leftIndex] }} 张</span>
+                <span class="seat-cards" aria-hidden="true">
+                  <i v-for="n in counts[leftIndex]" :key="n"></i>
+                </span>
               </div>
               <span v-if="messages[leftIndex]" class="seat-bubble">{{ messages[leftIndex] }}</span>
               <span v-if="phase === 'bidding' && bidLabel(leftIndex)" class="bid-tag">{{ bidLabel(leftIndex) }}</span>
@@ -715,6 +718,9 @@ onBeforeUnmount(() => {
               <div class="seat-info">
                 <span class="seat-name">{{ playerName(rightIndex) }} <em v-if="game.landlord === rightIndex">地主</em></span>
                 <span class="seat-count">剩 {{ counts[rightIndex] }} 张</span>
+                <span class="seat-cards" aria-hidden="true">
+                  <i v-for="n in counts[rightIndex]" :key="n"></i>
+                </span>
               </div>
               <span v-if="messages[rightIndex]" class="seat-bubble">{{ messages[rightIndex] }}</span>
               <span v-if="phase === 'bidding' && bidLabel(rightIndex)" class="bid-tag">{{ bidLabel(rightIndex) }}</span>
@@ -1156,6 +1162,29 @@ onBeforeUnmount(() => {
   font-family: var(--font-mono);
   font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.05em;
+}
+
+.seat-cards {
+  display: flex;
+  align-items: center;
+  margin-top: 3px;
+  padding-left: 1px;
+}
+
+.seat-cards i {
+  width: 8px;
+  height: 12px;
+  margin-left: -3px;
+  border: 1px solid rgba(240, 219, 178, 0.35);
+  border-radius: 1px;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.16), transparent 45%),
+    linear-gradient(155deg, #345263, #1d303c);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.seat-cards i:first-child {
+  margin-left: 0;
 }
 
 .seat-bubble {
