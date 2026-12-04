@@ -430,6 +430,8 @@ function onKey(event) {
   }
 }
 
+function onResize() {}
+
 onMounted(() => {
   recordPlay('checkers')
   window.addEventListener('resize', onResize)
