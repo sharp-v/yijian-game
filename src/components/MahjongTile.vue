@@ -97,11 +97,25 @@ const aria = computed(() => (props.tile ? tileLabel(props.tile) : '牌背'))
     0 3px 7px rgba(0, 0, 0, 0.25),
     inset 0 0 0 1px rgba(255, 255, 255, 0.55),
     inset 0 -3px 0 rgba(137, 110, 74, 0.12);
+  animation: tile-enter 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   transition:
     transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 0.18s,
     filter 0.18s;
   -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes tile-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mj-tile {
+    animation: none;
+  }
 }
 
 .mj-tile.is-small {

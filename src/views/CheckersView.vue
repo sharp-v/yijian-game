@@ -29,6 +29,7 @@ const match = reactive({
   moves: 0,
 })
 const selected = ref(null)
+const cursor = ref({ row: 5, col: 0 })
 const thinking = ref(false)
 const result = ref({ show: false, tone: 'win', title: '', subtitle: '' })
 const resultRecorded = ref(false)
@@ -67,6 +68,7 @@ function newGame(record = true) {
   match.moves = 0
   selected.value = null
   thinking.value = false
+  cursor.value = { row: 5, col: 0 }
   resultRecorded.value = false
   result.value = { show: false, tone: 'win', title: '', subtitle: '' }
   history.value = []
@@ -133,6 +135,7 @@ function performMove(move) {
 
 function cellClick(row, col) {
   if (!myTurn.value) return
+  cursor.value = { row, col }
   const key = `${row},${col}`
   if (selected.value && targets.value.has(key)) {
     const move = selectedMoves.value.find(
@@ -187,17 +190,44 @@ function undo() {
   if (match.side === BLACK) scheduleAI(300)
 }
 
-function onResize() {}
+function onKey(event) {
+  if (!myTurn.value) return
+  const moves = {
+    ArrowUp: { row: -1, col: 0 },
+    ArrowDown: { row: 1, col: 0 },
+    ArrowLeft: { row: 0, col: -1 },
+    ArrowRight: { row: 0, col: 1 },
+  }
+  if (moves[event.key]) {
+    event.preventDefault()
+    cursor.value = {
+      row: Math.max(0, Math.min(7, cursor.value.row + moves[event.key].row)),
+      col: Math.max(0, Math.min(7, cursor.value.col + moves[event.key].col)),
+    }
+    sfx('tick')
+    return
+  }
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    cellClick(cursor.value.row, cursor.value.col)
+    return
+  }
+  if (event.key === 'Escape') {
+    selected.value = null
+  }
+}
 
 onMounted(() => {
   recordPlay('checkers')
   window.addEventListener('resize', onResize)
+  window.addEventListener('keydown', onKey)
 })
 
 onBeforeUnmount(() => {
   disposed = true
   stopAI()
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('keydown', onKey)
 })
 </script>
 
@@ -240,6 +270,7 @@ onBeforeUnmount(() => {
               :class="{
                 dark: (Math.floor(index / BOARD_SIZE) + (index % BOARD_SIZE)) % 2 === 1,
                 selected: selected && selected.row === Math.floor(index / BOARD_SIZE) && selected.col === index % BOARD_SIZE,
+                focused: cursor.row === Math.floor(index / BOARD_SIZE) && cursor.col === index % BOARD_SIZE,
                 target: targets.has(`${Math.floor(index / BOARD_SIZE)},${index % BOARD_SIZE}`),
               }"
               :aria-label="piece ? `${piece.side === RED ? '红' : '黑'}棋${piece.king ? '王' : ''}` : '空位'"
@@ -258,6 +289,7 @@ onBeforeUnmount(() => {
           <span>黑 {{ blackCount }}</span>
           <span>{{ match.moves }} 手</span>
           <span>吃子必须连吃</span>
+          <span>方向键移动 · 回车确认</span>
         </div>
       </section>
 
@@ -381,6 +413,11 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 3px rgba(255, 221, 135, 0.85);
 }
 
+.checkers-cell.focused {
+  outline: 2px solid rgba(255, 236, 177, 0.65);
+  outline-offset: -2px;
+}
+
 .checkers-cell.target::after {
   content: '';
   width: 22%;
@@ -396,7 +433,21 @@ onBeforeUnmount(() => {
   place-items: center;
   border-radius: 50%;
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  animation: checker-enter 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   transition: transform 0.15s ease;
+}
+
+@keyframes checker-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkers-piece {
+    animation: none;
+  }
 }
 
 .checkers-piece:hover {

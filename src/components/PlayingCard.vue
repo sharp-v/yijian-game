@@ -83,11 +83,25 @@ const label = computed(() => {
   box-shadow:
     0 3px 7px rgba(0, 0, 0, 0.26),
     inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  animation: card-enter 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   transition:
     transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 0.18s,
     filter 0.18s;
   -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing-card {
+    animation: none;
+  }
 }
 
 .playing-card.is-small {

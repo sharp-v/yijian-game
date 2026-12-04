@@ -348,6 +348,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 新增「接龙」：Klondike 纸牌接龙，支持翻牌堆、基础堆、撤销和键盘快捷操作
 - 新增全局手柄支持：方向键/左摇杆映射方向，A 确认，B 取消；设置里可关闭
 - 局域网支持自动发现房间：同一局域网内扫描房主房间，回填 IP 和端口后输口令加入
+- 纸牌、麻将和棋子增加入场动画；跳棋支持方向键 + 回车操作；尊重系统减少动态效果设置
 
 ## 显示大小与长辈模式
 
@@ -420,9 +421,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.2.6-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.2.6-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.2.6-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.2.7-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.2.7-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.2.7-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
