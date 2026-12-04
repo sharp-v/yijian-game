@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
+import LanModal from '../components/LanModal.vue'
 import {
   BLACK,
   BOARD_SIZE,
@@ -17,6 +18,9 @@ import {
 import { recordPlay, recordResult } from '../lib/stats'
 import { sfx } from '../lib/audio'
 import { tapFeedback } from '../lib/haptics'
+import { useLan } from '../lib/lan'
+import { opponentNameFor } from '../lib/names'
+import { normalizeOnlineOptions, onlineOptions } from '../lib/online-options'
 
 const props = defineProps({ game: { type: Object, required: true } })
 defineEmits(['back'])
@@ -34,8 +38,19 @@ const thinking = ref(false)
 const result = ref({ show: false, tone: 'win', title: '', subtitle: '' })
 const resultRecorded = ref(false)
 const history = ref([])
+const lan = useLan()
+const lanOpen = ref(false)
+const lanActive = ref(false)
+const lanRole = ref(null)
+const lanSide = ref(RED)
+const lanOpponentName = ref('对手')
+const lanNotice = ref('')
+const matchOptions = ref(normalizeOnlineOptions(onlineOptions))
 let aiTimer = null
 let disposed = false
+let offLanMessage = null
+let offLanPeer = null
+let offLanClosed = null
 
 const legal = computed(() => legalMoves(match.board, match.side))
 const selectedMoves = computed(() => {
@@ -52,7 +67,30 @@ const blackCount = computed(() => match.board.flat().filter((piece) => piece?.si
 const difficultyLabel = computed(
   () => CHECKERS_AI_LEVELS.find((level) => level.id === match.difficulty)?.label ?? '进阶',
 )
-const myTurn = computed(() => match.side === RED && !match.winner && !thinking.value)
+const myTurn = computed(() => {
+  if (match.winner || thinking.value) return false
+  if (lanActive.value) {
+    if (lanRole.value === 'spectator') return false
+    return match.side === lanSide.value
+  }
+  return match.side === RED
+})
+const lanSideLabel = computed(() => (lanSide.value === RED ? '红棋' : '黑棋'))
+const lanRoleLabel = computed(() => (lanRole.value === 'host' ? '房主' : lanRole.value === 'spectator' ? '观战' : '挑战者'))
+const lanViewLabel = computed(() => (lanRole.value === 'spectator' ? '观战中' : `你执${lanSideLabel.value}`))
+const statusText = computed(() => {
+  if (match.winner) {
+    if (lanActive.value && lanRole.value !== 'spectator') {
+      return match.winner === lanSide.value ? '你赢了' : '对手获胜'
+    }
+    return match.winner === RED ? '红方获胜' : '黑方获胜'
+  }
+  if (lanActive.value) {
+    if (lanRole.value === 'spectator') return `观战中 · ${match.side === RED ? '红方' : '黑方'}行棋`
+    return match.side === lanSide.value ? '轮到你走' : `等待${lanOpponentName.value}走棋`
+  }
+  return match.side === RED ? '轮到你走' : 'AI 回合'
+})
 
 function stopAI() {
   if (aiTimer) clearTimeout(aiTimer)
@@ -85,6 +123,75 @@ function snapshot() {
   }
 }
 
+function applySnapshot(state) {
+  if (!state || !Array.isArray(state.board)) return
+  match.board = state.board.map((row) => row.map((piece) => (piece ? { ...piece } : null)))
+  match.side = state.side === BLACK ? BLACK : RED
+  match.moves = Number(state.moves) || 0
+  match.winner = state.winner === RED || state.winner === BLACK ? state.winner : null
+  selected.value = null
+  thinking.value = false
+  lanNotice.value = ''
+  if (match.winner && !resultRecorded.value) showLanResult()
+}
+
+function sendSnapshot() {
+  if (lanActive.value && lanRole.value === 'host') {
+    lan.send('snapshot', { state: snapshot() })
+  }
+}
+
+function broadcastStart() {
+  lan.send('start', {
+    gameId: 'checkers',
+    side: BLACK,
+    snapshot: snapshot(),
+    options: { ...matchOptions.value },
+  })
+}
+
+function beginHostedGame() {
+  lanActive.value = true
+  lanRole.value = 'host'
+  lanSide.value = RED
+  lanOpponentName.value = opponentNameFor(lan.state.selfName || '房主', lan.state.peers[0]?.name || '对手', true)
+  lanNotice.value = ''
+  lanOpen.value = false
+  newGame(false)
+  broadcastStart()
+}
+
+function beginGuestGame(payload) {
+  if (!payload || (payload.gameId && payload.gameId !== 'checkers')) return
+  const spectating = Boolean(lan.state.spectator)
+  matchOptions.value = normalizeOnlineOptions(payload.options || onlineOptions)
+  lanActive.value = true
+  lanRole.value = spectating ? 'spectator' : 'guest'
+  lanSide.value = spectating ? null : payload.side === RED ? RED : BLACK
+  lanOpponentName.value = opponentNameFor(lan.state.selfName || '玩家', lan.state.hostName || '房主', false)
+  lanNotice.value = ''
+  lanOpen.value = false
+  newGame(false)
+  if (payload.snapshot) applySnapshot(payload.snapshot)
+}
+
+function showLanResult() {
+  if (resultRecorded.value) return
+  resultRecorded.value = true
+  const spectating = lanRole.value === 'spectator'
+  const humanWon = !spectating && match.winner === lanSide.value
+  if (!spectating) recordResult('checkers', humanWon ? 'win' : 'loss')
+  sfx(humanWon ? 'win' : spectating ? 'tick' : 'lose')
+  result.value = {
+    show: true,
+    tone: spectating ? 'draw' : humanWon ? 'win' : 'loss',
+    title: spectating
+      ? `${match.winner === RED ? '红方' : '黑方'}获胜`
+      : humanWon ? '你赢了' : '对手获胜',
+    subtitle: `共 ${match.moves} 手${lanActive.value ? ' · 局域网对局' : ''}`,
+  }
+}
+
 function pushHistory() {
   history.value.push(snapshot())
   if (history.value.length > 60) history.value.shift()
@@ -93,8 +200,13 @@ function pushHistory() {
 function checkEnd(board, side) {
   if (sideHasMoves(board, side)) return false
   match.winner = side === RED ? BLACK : RED
-  resultRecorded.value = false
   stopAI()
+  if (lanActive.value) {
+    sendSnapshot()
+    showLanResult()
+    return true
+  }
+  resultRecorded.value = false
   const humanWon = match.winner === RED
   recordResult('checkers', humanWon ? 'win' : 'loss')
   resultRecorded.value = true
@@ -112,10 +224,22 @@ function switchTurn() {
   match.side = match.side === RED ? BLACK : RED
   selected.value = null
   if (checkEnd(match.board, match.side)) return
-  if (match.side === BLACK) scheduleAI(420)
+  if (!lanActive.value && match.side === BLACK) scheduleAI(420)
 }
 
-function performMove(move) {
+function performMove(move, { remote = false } = {}) {
+  if (lanActive.value && !remote) {
+    if (lanRole.value === 'spectator') return { chain: false }
+    if (lanRole.value === 'guest') {
+      lan.send('move', {
+        from: move.from,
+        to: move.to,
+        capture: move.capture || null,
+      })
+      lanNotice.value = '落子已发送，等待房主确认…'
+      return { chain: false }
+    }
+  }
   pushHistory()
   match.board = applyMove(match.board, move)
   match.moves += 1
@@ -125,11 +249,13 @@ function performMove(move) {
     const chain = movesForCell(match.board, move.to.row, move.to.col, match.side)
     if (chain.length) {
       selected.value = move.to
+      if (lanActive.value) sendSnapshot()
       return { chain: true }
     }
   }
   selected.value = null
   switchTurn()
+  if (lanActive.value) sendSnapshot()
   return { chain: false }
 }
 
@@ -145,7 +271,8 @@ function cellClick(row, col) {
     return
   }
   const piece = match.board[row][col]
-  if (piece?.side === RED && legal.value.some((move) => move.from.row === row && move.from.col === col)) {
+  const ownSide = lanActive.value ? lanSide.value : RED
+  if (piece?.side === ownSide && legal.value.some((move) => move.from.row === row && move.from.col === col)) {
     selected.value = { row, col }
     sfx('click')
     tapFeedback(5)
@@ -155,7 +282,7 @@ function cellClick(row, col) {
 }
 
 function scheduleAI(delay = 460) {
-  if (disposed || match.winner) return
+  if (disposed || lanActive.value || match.winner) return
   stopAI()
   thinking.value = true
   aiTimer = setTimeout(() => {
@@ -177,7 +304,7 @@ function scheduleAI(delay = 460) {
 }
 
 function undo() {
-  if (thinking.value || !history.value.length) return
+  if (lanActive.value || thinking.value || !history.value.length) return
   stopAI()
   const previous = history.value.pop()
   match.board = previous.board
@@ -188,6 +315,92 @@ function undo() {
   result.value.show = false
   sfx('click')
   if (match.side === BLACK) scheduleAI(300)
+}
+
+function handleLanMessage(message) {
+  if (!message) return
+  const { event, payload: data } = message
+  if (event === 'start' && lanRole.value !== 'host') {
+    beginGuestGame(data)
+    return
+  }
+  if (!lanActive.value) return
+  if (lanRole.value === 'guest' || lanRole.value === 'spectator') {
+    if (event === 'snapshot' && data?.state) applySnapshot(data.state)
+    return
+  }
+  if (lanRole.value !== 'host') return
+  if (event === 'move' && data) {
+    const move = legal.value.find(
+      (candidate) =>
+        candidate.from.row === data.from?.row
+        && candidate.from.col === data.from?.col
+        && candidate.to.row === data.to?.row
+        && candidate.to.col === data.to?.col,
+    )
+    if (move) performMove(move, { remote: true })
+    return
+  }
+  if (event === 'rematch-request') {
+    newGame(false)
+    broadcastStart()
+  }
+}
+
+function handleLanPeer(payload) {
+  if (!lanActive.value || lanRole.value !== 'host') return
+  if (payload.type === 'joined' || payload.type === 'spectator-joined') {
+    sendSnapshot()
+    return
+  }
+  if (payload.type === 'left') {
+    lanActive.value = false
+    lanRole.value = null
+    result.value = {
+      show: true,
+      tone: 'draw',
+      title: '对手已离开',
+      subtitle: '局域网连接已断开，可以返回大厅。',
+    }
+  }
+}
+
+function handleLanClosed(reason) {
+  if (!lanActive.value) return
+  lanActive.value = false
+  lanRole.value = null
+  result.value = {
+    show: true,
+    tone: 'draw',
+    title: '联机已断开',
+    subtitle: reason || '与房主的连接已断开',
+  }
+}
+
+function leaveLan() {
+  lan.leave()
+  lanActive.value = false
+  lanRole.value = null
+  newGame(false)
+}
+
+function closeLanModal() {
+  lanOpen.value = false
+  if (lan.state.mode && !lanActive.value) lan.leave()
+}
+
+function requestRematch() {
+  if (!lanActive.value) {
+    newGame()
+    return
+  }
+  if (lanRole.value === 'host') {
+    newGame(false)
+    broadcastStart()
+  } else if (lanRole.value === 'guest') {
+    lan.send('rematch-request', {})
+    lanNotice.value = '已请求重开，等待房主确认…'
+  }
 }
 
 function onKey(event) {
@@ -221,21 +434,32 @@ onMounted(() => {
   recordPlay('checkers')
   window.addEventListener('resize', onResize)
   window.addEventListener('keydown', onKey)
+  offLanMessage = lan.onMessage(handleLanMessage)
+  offLanPeer = lan.onPeer(handleLanPeer)
+  offLanClosed = lan.onClosed(handleLanClosed)
 })
 
 onBeforeUnmount(() => {
   disposed = true
   stopAI()
+  if (lanActive.value) lan.leave()
   window.removeEventListener('resize', onResize)
   window.removeEventListener('keydown', onKey)
+  offLanMessage?.()
+  offLanPeer?.()
+  offLanClosed?.()
 })
 </script>
 
 <template>
   <GameShell :game="props.game" @back="$emit('back')">
     <template #actions>
-      <button class="btn btn-sm" type="button" :disabled="!history.length || thinking" @click="undo">悔棋</button>
-      <button class="btn btn-sm" type="button" @click="newGame()">重开</button>
+      <button v-if="!lanActive" class="btn btn-sm" type="button" @click="lanOpen = true">局域网联机</button>
+      <button v-else class="btn btn-sm" type="button" @click="leaveLan">断开联机</button>
+      <button class="btn btn-sm" type="button" :disabled="lanActive || !history.length || thinking" @click="undo">悔棋</button>
+      <button class="btn btn-sm" type="button" @click="requestRematch">
+        {{ lanRole === 'guest' ? '请求重开' : '重开' }}
+      </button>
     </template>
 
     <div class="play-layout">
@@ -243,11 +467,10 @@ onBeforeUnmount(() => {
         <div class="checkers-toolbar">
           <div class="checkers-turn">
             <span class="status-dot" :class="{ thinking }"></span>
-            <strong v-if="match.winner">{{ match.winner === RED ? '你赢了' : 'AI 获胜' }}</strong>
-            <strong v-else-if="thinking">AI 思考中…</strong>
-            <strong v-else>{{ match.side === RED ? '轮到你走' : 'AI 回合' }}</strong>
+            <strong>{{ statusText }}</strong>
+            <span v-if="lanActive" class="checkers-lan-badge">{{ lanRoleLabel }} · {{ lanViewLabel }}</span>
           </div>
-          <div class="checkers-levels">
+          <div v-if="!lanActive" class="checkers-levels">
             <button
               v-for="level in CHECKERS_AI_LEVELS"
               :key="level.id"
@@ -291,6 +514,7 @@ onBeforeUnmount(() => {
           <span>吃子必须连吃</span>
           <span>方向键移动 · 回车确认</span>
         </div>
+        <p v-if="lanNotice" class="checkers-notice">{{ lanNotice }}</p>
       </section>
 
       <aside class="play-side">
@@ -316,8 +540,16 @@ onBeforeUnmount(() => {
       :tone="result.tone"
       :title="result.title"
       :subtitle="result.subtitle"
-      @restart="newGame()"
+      @restart="requestRematch"
       @home="$emit('back')"
+    />
+
+    <LanModal
+      v-if="lanOpen"
+      :game="props.game"
+      :max-peers="1"
+      @close="closeLanModal"
+      @start="beginHostedGame"
     />
   </GameShell>
 </template>
@@ -347,6 +579,22 @@ onBeforeUnmount(() => {
 .checkers-turn strong {
   color: var(--text);
   font-weight: 500;
+}
+
+.checkers-lan-badge {
+  padding: 2px 6px;
+  border: 1px solid rgba(var(--gold-rgb), 0.2);
+  border-radius: 4px;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+}
+
+.checkers-notice {
+  margin: 0;
+  color: var(--gold);
+  font-size: calc((9px) * var(--text-scale, 1));
+  text-align: center;
 }
 
 .checkers-levels {

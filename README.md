@@ -360,6 +360,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 设置更新检查支持下载 Windows Setup 并启动安装程序；未签名安装包会先给出 SmartScreen 警告
 - 桌面 TCP 客户端也支持观战：观众独立于玩家座位，WebSocket / TCP 双通道
 - 更新下载显示实时进度；新增 Android release keystore 条件签名和 GitHub Actions 发布工作流
+- 跳棋支持局域网 1v1、重开请求和只读观战；走子、连吃和胜负状态通过快照同步
 
 ## 显示大小与长辈模式
 
@@ -432,9 +433,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.3.8-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.3.8-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.3.8-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.3.9-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.3.9-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.3.9-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 

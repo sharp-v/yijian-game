@@ -555,7 +555,7 @@ function close() {
             </label>
           </div>
         </div>
-        <label v-if="['gomoku', 'xiangqi', 'connect4', 'reversi', 'tictactoe'].includes(props.game.id)" class="spectate-toggle">
+        <label v-if="['gomoku', 'xiangqi', 'connect4', 'reversi', 'tictactoe', 'checkers'].includes(props.game.id)" class="spectate-toggle">
           <input v-model="spectateMode" type="checkbox" />
           <span>以观战身份加入（只读棋盘，不占玩家座位）</span>
         </label>
