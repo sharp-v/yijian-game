@@ -1642,15 +1642,30 @@ onBeforeUnmount(() => {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
+  .play-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    height: calc(100dvh - 20px - env(safe-area-inset-top));
+    padding-bottom: 0;
+  }
+
   .mj-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
     padding: 4px 6px;
   }
 
   .mj-table {
-    min-height: 250px;
+    flex: 1;
+    min-height: 0;
   }
 
   .hand-area {
+    flex: 0 0 auto;
     padding-bottom: 0;
   }
 

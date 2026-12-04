@@ -894,7 +894,13 @@ a {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .game-screen {
+  .app-shell.app-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .game-screen.game-screen {
     padding: 6px 10px 8px;
   }
 
@@ -903,6 +909,11 @@ a {
     align-items: center;
     gap: 8px;
     margin-bottom: 4px;
+  }
+
+  .game-screen.compact-landscape {
+    height: 100dvh;
+    overflow: hidden;
   }
 
   .game-screen.compact-landscape .heading,
@@ -938,8 +949,11 @@ a {
   }
 
   .heading p,
-  .heading-meta,
-  .game-footer {
+  .heading-meta {
+    display: none;
+  }
+
+  .game-screen.game-screen .game-footer {
     display: none;
   }
 

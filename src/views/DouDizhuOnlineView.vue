@@ -1774,15 +1774,30 @@ onBeforeUnmount(() => {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
+  .play-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    height: calc(100dvh - 20px - env(safe-area-inset-top));
+    padding-bottom: 0;
+  }
+
   .odz-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
     padding: 4px 6px;
   }
 
   .odz-table {
-    min-height: 245px;
+    flex: 1;
+    min-height: 0;
   }
 
   .hand-area {
+    flex: 0 0 auto;
     padding: 4px 2px 0;
   }
 
