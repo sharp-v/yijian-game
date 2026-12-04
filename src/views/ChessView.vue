@@ -407,6 +407,8 @@ onBeforeUnmount(() => {
 .chess-board {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
   width: min(100%, 520px);
   aspect-ratio: 1;
   overflow: hidden;
@@ -420,6 +422,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   min-width: 0;
+  min-height: 0;
   padding: 0;
   border: 0;
   cursor: pointer;

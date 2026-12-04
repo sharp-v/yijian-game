@@ -147,6 +147,36 @@ npm run serve:lan
 
 ![手机直连](docs/screenshots/mobile-p2p.png)
 
+### 手机 / 局域网访问不了
+
+`npm run dev:web` 默认只监听 `127.0.0.1`，所以手机用 `192.168.x.x:5173` 一定打不开，这不是防火墙问题。改用：
+
+```bash
+npm run dev:mobile
+```
+
+启动后终端会打印：
+
+```text
+Local:   http://localhost:5173/
+Network: http://192.168.10.9:5173/
+```
+
+手机和电脑连同一个 Wi-Fi，打开 `Network` 那一行。仍打不开时检查：
+
+1. 确认监听地址不是 `127.0.0.1`：
+   ```powershell
+   Get-NetTCPConnection -LocalPort 5173 -State Listen
+   ```
+   正常应看到 `0.0.0.0:5173` 或电脑局域网 IP。
+2. 用电脑 WLAN 的 IPv4（例如 `192.168.10.9`），不要用 Radmin VPN、Hyper-V 虚拟网卡的地址。
+3. Windows 防火墙放行 Node.js 或 5173 端口。管理员 PowerShell：
+   ```powershell
+   New-NetFirewallRule -DisplayName "Yijian Dev 5173" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 5173 -Profile Private,Public
+   ```
+4. 路由器开启 AP 隔离时，同一 Wi-Fi 设备也互相访问不了；关闭 AP 隔离。
+5. URL 用 `http://`，不要用 `https://`；端口以 Vite 实际输出为准，5173 被占用时可能是 5174。
+
 ### Capacitor 原生壳
 
 Android 工程已经生成在 `android/`，iOS 工程已经生成在 `ios/`。
