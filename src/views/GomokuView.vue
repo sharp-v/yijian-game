@@ -327,8 +327,11 @@ function pointFromEvent(event) {
   const canvas = canvasRef.value
   if (!canvas) return null
   const rect = canvas.getBoundingClientRect()
-  const x = event.clientX - rect.left
-  const y = event.clientY - rect.top
+  if (!rect.width || !rect.height) return null
+  // CSS zoom / responsive layout can scale the canvas visually.
+  // Convert visual client coordinates back to the canvas logical board coordinates.
+  const x = ((event.clientX - rect.left) / rect.width) * boardPx
+  const y = ((event.clientY - rect.top) / rect.height) * boardPx
   const col = Math.round((x - padding) / cell)
   const row = Math.round((y - padding) / cell)
   if (row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) return null
@@ -660,9 +663,12 @@ function roundedRect(ctx, x, y, width, height, radius) {
 function resize() {
   const stage = stageRef.value
   if (!stage) return
-  const rect = stage.getBoundingClientRect()
-  if (rect.width < 10) return
-  boardPx = Math.floor(Math.min(rect.width, 600))
+  // Use clientWidth (layout pixels), not getBoundingClientRect().width:
+  // under CSS zoom the latter is the visually scaled size and would make
+  // the canvas height/width disagree after max-width kicks in.
+  const width = stage.clientWidth || stage.getBoundingClientRect().width
+  if (width < 10) return
+  boardPx = Math.floor(Math.min(width, 600))
   draw()
 }
 
