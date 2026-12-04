@@ -5,6 +5,7 @@ import { useLan } from '../lib/lan'
 import { loadNickname, normalizeNickname, saveNickname } from '../lib/nickname'
 import { GAME_TIME_OPTIONS, MOVE_TIME_OPTIONS, onlineOptions, saveOnlineOptions } from '../lib/online-options'
 import { MAHJONG_VARIANTS } from '../games/mahjong'
+import { loadRecentRooms, removeRecentRoom, roomKey, saveRecentRoom } from '../lib/lan-rooms'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -43,6 +44,12 @@ const p2pAnswer = ref('')
 const p2pInput = ref('')
 const p2pAnswerInput = ref('')
 const peerCodeInput = ref('')
+const recentRooms = ref([])
+
+onMounted(() => {
+  persistNickname()
+  recentRooms.value = loadRecentRooms().filter((room) => !room.gameId || room.gameId === props.game.id)
+})
 
 const hosting = computed(() => lan.state.mode === 'host' && lan.state.status === 'hosting')
 const joined = computed(() => lan.state.mode === 'guest' && lan.state.status === 'joined')
@@ -128,7 +135,18 @@ async function joinHosting() {
     name: nickname.value,
   })
   busy.value = false
-  if (!result.ok) localError.value = result.error
+  if (!result.ok) {
+    localError.value = result.error
+    return
+  }
+  recentRooms.value = saveRecentRoom({
+    type: 'join',
+    gameId: props.game.id,
+    host: joinHost.value.trim(),
+    port: targetPort,
+    password: joinPassword.value.trim(),
+    name: result.hostName || lan.state.hostName || '局域网房间',
+  })
 }
 
 function resetP2PFields() {
@@ -162,7 +180,40 @@ async function joinPeerRoom() {
   busy.value = true
   const result = await lan.peerJoin({ code, name: nickname.value })
   busy.value = false
-  if (!result.ok) localError.value = result.error
+  if (!result.ok) {
+    localError.value = result.error
+    return
+  }
+  recentRooms.value = saveRecentRoom({
+    type: 'peer',
+    gameId: props.game.id,
+    roomId: code,
+    name: '房间码直连',
+  })
+}
+
+function recentDescription(room) {
+  if (room.type === 'peer') return `房间码 ${room.roomId}`
+  return `${room.host}:${room.port}${room.name ? ` · ${room.name}` : ''}`
+}
+
+function usingRecentRoom(room) {
+  if (room.type === 'peer') {
+    tab.value = 'p2p'
+    p2pMode.value = 'join'
+    peerCodeInput.value = room.roomId
+    joinPeerRoom()
+    return
+  }
+  tab.value = 'join'
+  joinHost.value = room.host
+  joinPort.value = String(room.port)
+  joinPassword.value = room.password || ''
+  joinHosting()
+}
+
+function forgetRecentRoom(room) {
+  recentRooms.value = removeRecentRoom(roomKey(room))
 }
 
 async function createP2PRoom() {
@@ -278,6 +329,23 @@ function close() {
         <button v-if="lan.canHost" type="button" :class="{ active: tab === 'host' }" @click="tab = 'host'; localError = ''">创建房间</button>
         <button v-if="p2pAvailable" type="button" :class="{ active: tab === 'p2p' }" @click="tab = 'p2p'; localError = ''">房间码直连</button>
         <button type="button" :class="{ active: tab === 'join' }" @click="tab = 'join'; localError = ''">加入房间</button>
+      </div>
+
+      <div
+        v-if="recentRooms.length && !hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling"
+        class="recent-rooms"
+      >
+        <div class="recent-rooms-head">
+          <strong>最近房间</strong>
+          <span>仅保存在本机</span>
+        </div>
+        <div v-for="room in recentRooms" :key="roomKey(room)" class="recent-room">
+          <button class="recent-room-main" type="button" @click="usingRecentRoom(room)">
+            <span class="recent-room-name">{{ room.name || '局域网房间' }}</span>
+            <span class="recent-room-desc">{{ recentDescription(room) }}</span>
+          </button>
+          <button class="recent-room-remove" type="button" title="从列表移除" @click="forgetRecentRoom(room)">×</button>
+        </div>
       </div>
 
       <p v-if="tab === 'p2p' && !hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling" class="lan-mobile-only">
@@ -671,6 +739,82 @@ function close() {
 .lan-submit {
   width: 100%;
   margin-top: 18px;
+}
+
+.recent-rooms {
+  margin-top: 14px;
+  padding: 9px 10px;
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
+  border-radius: 8px;
+  background: rgba(var(--gold-rgb), 0.035);
+}
+
+.recent-rooms-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--faint);
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.recent-rooms-head strong {
+  color: var(--text-soft);
+  font-weight: 500;
+}
+
+.recent-rooms-head span {
+  font-size: calc((8px) * var(--text-scale, 1));
+}
+
+.recent-room {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.recent-room-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recent-room-main:hover {
+  border-color: rgba(var(--gold-rgb), 0.3);
+}
+
+.recent-room-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc((10px) * var(--text-scale, 1));
+}
+
+.recent-room-desc {
+  flex: 0 0 auto;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+}
+
+.recent-room-remove {
+  flex: 0 0 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
 }
 
 .p2p-choice {
