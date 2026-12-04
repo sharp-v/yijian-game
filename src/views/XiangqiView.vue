@@ -20,6 +20,7 @@ import {
 import { recordPlay, recordResult } from '../lib/stats'
 import { sfx } from '../lib/audio'
 import { useLan } from '../lib/lan'
+import { opponentNameFor } from '../lib/names'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -203,7 +204,7 @@ function beginHostedGame() {
   lanActive.value = true
   lanRole.value = 'host'
   lanSide.value = RED
-  lanOpponentName.value = lan.state.peers[0]?.name || '对手'
+  lanOpponentName.value = opponentNameFor(lan.state.selfName || '房主', lan.state.peers[0]?.name || '对手', true)
   lanNotice.value = ''
   lanOpen.value = false
   match.mode = 'pvp'
@@ -215,7 +216,7 @@ function beginGuestGame(payload) {
   lanActive.value = true
   lanRole.value = 'guest'
   lanSide.value = payload.side === RED ? RED : BLACK
-  lanOpponentName.value = lan.state.hostName || lan.state.peers[0]?.name || '房主'
+  lanOpponentName.value = opponentNameFor(lan.state.selfName || '玩家', lan.state.hostName || '房主', false)
   lanNotice.value = ''
   lanOpen.value = false
   match.mode = 'pvp'

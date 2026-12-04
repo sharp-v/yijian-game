@@ -4,10 +4,18 @@ import BaseModal from './BaseModal.vue'
 import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic, sfx } from '../lib/audio'
 import { displayState, resetDisplay, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
 import { localeState, setLocale, t } from '../lib/i18n'
+import { loadNickname, saveNickname } from '../lib/nickname'
 
 const open = ref(false)
+const nicknameDraft = ref(loadNickname())
+
+function persistNickname() {
+  const saved = saveNickname(nicknameDraft.value)
+  if (saved) nicknameDraft.value = saved
+}
 
 function show() {
+  nicknameDraft.value = loadNickname()
   open.value = true
 }
 
@@ -58,6 +66,24 @@ defineExpose({ show })
           {{ t('settings.english') }}
         </button>
       </div>
+    </section>
+
+    <section class="settings-section">
+      <div class="settings-label">{{ t('settings.nickname') }}</div>
+      <div class="nickname-setting">
+        <input
+          v-model="nicknameDraft"
+          type="text"
+          maxlength="12"
+          autocomplete="off"
+          :placeholder="t('settings.nicknamePlaceholder')"
+          :aria-label="t('settings.nickname')"
+          @input="persistNickname"
+          @change="persistNickname"
+        />
+        <span>{{ t('settings.nicknameSaved') }}</span>
+      </div>
+      <small class="nickname-hint">{{ t('settings.nicknameHint') }}</small>
     </section>
 
     <section class="settings-section">
@@ -191,6 +217,44 @@ defineExpose({ show })
   font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.nickname-setting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nickname-setting input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  outline: none;
+  background: var(--field-bg);
+  color: var(--text);
+  font-size: calc((11px) * var(--text-scale, 1));
+}
+
+.nickname-setting input:focus {
+  border-color: rgba(var(--accent-rgb), 0.5);
+}
+
+.nickname-setting > span {
+  flex: 0 0 auto;
+  color: var(--jade);
+  font-size: calc((8px) * var(--text-scale, 1));
+  white-space: nowrap;
+}
+
+.nickname-hint {
+  display: block;
+  margin-top: 5px;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  line-height: 1.6;
 }
 
 .display-setting {

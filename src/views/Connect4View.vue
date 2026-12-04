@@ -19,6 +19,7 @@ import {
 } from '../games/connect4'
 import { recordPlay, recordResult } from '../lib/stats'
 import { useLan } from '../lib/lan'
+import { opponentNameFor } from '../lib/names'
 import { sfx } from '../lib/audio'
 
 const props = defineProps({
@@ -58,7 +59,9 @@ const difficultyLabel = computed(
 )
 const lanSideLabel = computed(() => (lanSide.value === CONNECT4_ONE ? '黑方' : '白方'))
 const lanOpponentName = computed(() =>
-  lanRole.value === 'host' ? lan.state.peers[0]?.name || '对手' : lan.state.hostName || '房主',
+  lanRole.value === 'host'
+    ? opponentNameFor(lan.state.selfName || '房主', lan.state.peers[0]?.name || '对手', true)
+    : opponentNameFor(lan.state.selfName || '玩家', lan.state.hostName || '房主', false),
 )
 const winCells = computed(() => {
   if (!match.winner) return new Set()

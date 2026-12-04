@@ -19,6 +19,7 @@ import {
 } from '../games/mahjong'
 import { recordPlay, recordResult } from '../lib/stats'
 import { useLan } from '../lib/lan'
+import { canonicalNames } from '../lib/names'
 import { sfx } from '../lib/audio'
 
 const props = defineProps({
@@ -204,10 +205,10 @@ function beginHostedGame() {
   if (lan.state.peers.length < 3) return
   mode.value = 'host'
   myIndex.value = 0
-  names.value = [
+  names.value = canonicalNames([
     lan.state.selfName || '房主',
     ...lan.state.peers.slice(0, 3).map((peer) => peer.name || '玩家'),
-  ]
+  ])
   peerSlots = {}
   lan.state.peers.slice(0, 3).forEach((peer, index) => {
     peerSlots[peer.peerId] = index + 1

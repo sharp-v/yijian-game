@@ -492,10 +492,12 @@ function peerHandlers(role) {
     },
     onHostOpen({ hostName }) {
       lanState.status = 'joined'
-      lanState.peers = [{ peerId: 'host', name: hostName || '房主' }]
-      notifyPeer({ type: 'joined', peerId: 'host', name: hostName || '房主' })
+      lanState.hostName = hostName || '房主'
+      lanState.peers = [{ peerId: 'host', name: lanState.hostName }]
+      notifyPeer({ type: 'joined', peerId: 'host', name: lanState.hostName })
     },
     onHostName(name) {
+      lanState.hostName = name
       const host = lanState.peers.find((peer) => peer.peerId === 'host')
       if (host) host.name = name
     },

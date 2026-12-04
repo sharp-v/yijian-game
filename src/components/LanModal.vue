@@ -1,7 +1,8 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { useLan } from '../lib/lan'
+import { loadNickname, normalizeNickname, saveNickname } from '../lib/nickname'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -16,18 +17,15 @@ function randomPassword() {
   return String(Math.floor(100000 + Math.random() * 900000))
 }
 
-const NICKNAME_KEY = 'yijian.nickname.v1'
-function readNickname() {
-  try {
-    const stored = localStorage.getItem(NICKNAME_KEY)
-    if (stored && stored.trim()) return stored.trim().slice(0, 12)
-  } catch {
-    /* noop */
-  }
-  return `玩家${Math.floor(100 + Math.random() * 900)}`
+const nickname = ref(loadNickname())
+
+function persistNickname() {
+  const saved = saveNickname(nickname.value)
+  if (saved) nickname.value = saved
 }
 
-const nickname = ref(readNickname())
+onMounted(persistNickname)
+onBeforeUnmount(persistNickname)
 const tab = ref(lan.canHost ? 'host' : (p2pAvailable.value ? 'p2p' : 'join'))
 const port = ref('8765')
 const password = ref(randomPassword())
@@ -78,17 +76,12 @@ function validatePort(value) {
 }
 
 function nicknameValid() {
-  const value = nickname.value.trim()
-  if (value.length < 2 || value.length > 12) {
+  const value = normalizeNickname(nickname.value)
+  if (!value) {
     localError.value = '昵称需要 2–12 个字符'
     return false
   }
-  nickname.value = value
-  try {
-    localStorage.setItem(NICKNAME_KEY, value)
-  } catch {
-    /* noop */
-  }
+  nickname.value = saveNickname(value)
   return true
 }
 
@@ -274,9 +267,9 @@ function close() {
       <div v-if="!hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling" class="lan-nickname">
         <label>
           <span>我的昵称</span>
-          <input v-model="nickname" type="text" maxlength="12" autocomplete="off" placeholder="2–12 个字符" @change="nicknameValid" />
+          <input v-model="nickname" type="text" maxlength="12" autocomplete="off" placeholder="2–12 个字符" @input="persistNickname" @change="nicknameValid" />
         </label>
-        <span class="lan-nickname-hint">联机时其他玩家会看到这个名字</span>
+        <span class="lan-nickname-hint">联机时其他玩家会看到这个名字，自动保存在本机</span>
       </div>
 
       <div v-if="!hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling" class="lan-tabs">
