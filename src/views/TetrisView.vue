@@ -451,7 +451,7 @@ onBeforeUnmount(() => {
   background: rgba(5, 13, 9, 0.72);
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 23px;
+  font-size: calc((23px) * var(--text-scale, 1));
   letter-spacing: 0.12em;
   backdrop-filter: blur(2px);
 }
@@ -475,25 +475,25 @@ onBeforeUnmount(() => {
 
 .tetris-stat .eyebrow {
   color: rgba(199, 224, 205, 0.38);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .tetris-stat strong {
   color: #e8e0cd;
   font-family: var(--font-mono);
-  font-size: 24px;
+  font-size: calc((24px) * var(--text-scale, 1));
   font-weight: 400;
   line-height: 1.1;
 }
 
 .tetris-stat em {
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   font-style: normal;
 }
 
 .tetris-stat.small strong {
-  font-size: 18px;
+  font-size: calc((18px) * var(--text-scale, 1));
 }
 
 .tetris-mini-row {
@@ -523,7 +523,7 @@ onBeforeUnmount(() => {
   padding: 5px 7px;
   color: rgba(199, 224, 205, 0.35);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   text-align: right;
 }
 
@@ -540,7 +540,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 5px 12px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .tetris-key-hints span {
@@ -560,7 +560,7 @@ kbd {
   background: rgba(8, 20, 14, 0.32);
   color: rgba(222, 239, 225, 0.6);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .tetris-touch {
@@ -575,19 +575,19 @@ kbd {
   border-radius: 6px;
   background: rgba(8, 20, 14, 0.35);
   color: var(--text-soft);
-  font-size: 13px;
+  font-size: calc((13px) * var(--text-scale, 1));
   cursor: pointer;
 }
 
 .tetris-touch .wide {
   min-width: 54px;
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .tip-card p {
   margin-bottom: 9px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 

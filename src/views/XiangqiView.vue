@@ -767,7 +767,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
 }
 
 .turn-info strong {
@@ -797,7 +797,7 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   background: rgba(211, 92, 78, 0.1);
   color: #e58f83;
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
   animation: check-pulse 1.3s ease-in-out infinite;
 }
@@ -851,7 +851,7 @@ onBeforeUnmount(() => {
   gap: 12px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.04em;
 }
 
@@ -867,7 +867,7 @@ onBeforeUnmount(() => {
   border-radius: 3px;
   color: var(--jade);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -882,7 +882,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .lan-inline-row span:first-child {
@@ -908,7 +908,7 @@ onBeforeUnmount(() => {
 .lan-inline-note {
   margin-top: 6px;
   color: #bda978;
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   line-height: 1.6;
 }
 
@@ -1004,7 +1004,7 @@ onBeforeUnmount(() => {
   transform: translate(-50%, -50%);
   border-radius: 50%;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: calc((22px) * var(--text-scale, 1));
   line-height: 1;
   cursor: default;
   transition:
@@ -1019,7 +1019,7 @@ onBeforeUnmount(() => {
 }
 
 .xq-piece span {
-  font-size: clamp(15px, 4.9cqw, 28px);
+  font-size: calc((clamp(15px, 4.9cqw, 28px)) * var(--text-scale, 1));
   font-weight: 600;
   pointer-events: none;
 }
@@ -1084,7 +1084,7 @@ onBeforeUnmount(() => {
   max-width: 560px;
   margin: 13px auto 0;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.04em;
 }
 
@@ -1105,7 +1105,7 @@ onBeforeUnmount(() => {
   border-radius: 5px;
   background: transparent;
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -1129,7 +1129,7 @@ onBeforeUnmount(() => {
   display: block;
   margin-bottom: 7px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
 }
 
@@ -1179,7 +1179,7 @@ onBeforeUnmount(() => {
 .capture-label {
   flex: 0 0 auto;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .capture-pieces {
@@ -1191,7 +1191,7 @@ onBeforeUnmount(() => {
 
 .capture-pieces em {
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -1203,7 +1203,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: rgba(231, 214, 178, 0.14);
   font-family: var(--font-display);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -1257,7 +1257,7 @@ onBeforeUnmount(() => {
   padding: 5px 0;
   border-bottom: 1px dashed rgba(var(--line-rgb), 0.05);
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .move-list li:last-child {
@@ -1268,7 +1268,7 @@ onBeforeUnmount(() => {
   width: 18px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .side-line {
@@ -1294,7 +1294,7 @@ onBeforeUnmount(() => {
 .move-list strong {
   margin-left: auto;
   color: #a8896c;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   font-weight: 400;
   white-space: nowrap;
 }
@@ -1316,7 +1316,7 @@ onBeforeUnmount(() => {
   }
 
   .xq-piece {
-    font-size: 16px;
+    font-size: calc((16px) * var(--text-scale, 1));
   }
 }
 </style>

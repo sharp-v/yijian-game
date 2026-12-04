@@ -472,7 +472,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   color: var(--text-soft);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
 }
 
 .rv-turn strong {
@@ -500,13 +500,13 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   color: var(--jade);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .rv-score {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .thinking {
@@ -628,12 +628,12 @@ onBeforeUnmount(() => {
 
 .lan-notice {
   color: var(--jade);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .pass-notice {
   color: #d9bd84;
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .rv-modes {
@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
   border-radius: 5px;
   background: transparent;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   cursor: pointer;
 }
 
@@ -667,7 +667,7 @@ onBeforeUnmount(() => {
 .tip-card p {
   margin-bottom: 8px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 

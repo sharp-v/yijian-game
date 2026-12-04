@@ -152,7 +152,7 @@ function activate() {
   left: 17px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
 }
 
@@ -164,7 +164,7 @@ function activate() {
   border: 1px solid var(--line);
   border-radius: 4px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
 }
 
@@ -177,7 +177,7 @@ function activate() {
   border-radius: 4px;
   color: var(--jade);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -186,7 +186,7 @@ function activate() {
   bottom: 12px;
   left: 17px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.06em;
 }
 
@@ -202,7 +202,7 @@ function activate() {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   color: var(--accent);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.06em;
   opacity: 0;
   transform: translateX(5px);
@@ -236,7 +236,7 @@ function activate() {
 .card-en {
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.16em;
   opacity: 0.7;
 }
@@ -244,7 +244,7 @@ function activate() {
 .card-heading h3 {
   margin-top: 1px;
   color: var(--text);
-  font-size: 21px;
+  font-size: calc((21px) * var(--text-scale, 1));
   font-weight: 500;
   letter-spacing: 0.08em;
 }
@@ -265,7 +265,7 @@ function activate() {
   margin-top: 5px;
   overflow: hidden;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   line-height: 1.65;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -291,7 +291,7 @@ function activate() {
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.035);
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   font-style: normal;
   letter-spacing: 0.03em;
   white-space: nowrap;
@@ -301,7 +301,7 @@ function activate() {
   flex: 0 0 auto;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 @supports not (color: color-mix(in srgb, red, blue)) {

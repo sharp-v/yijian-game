@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   background: transparent;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   cursor: pointer;
 }
 
@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
 .chess-status strong {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: calc((22px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
@@ -381,7 +381,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   white-space: nowrap;
 }
 
@@ -483,7 +483,7 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", serif;
-  font-size: clamp(23px, 4vw, 43px);
+  font-size: calc((clamp(23px, 4vw, 43px)) * var(--text-scale, 1));
   line-height: 1;
   user-select: none;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
@@ -504,7 +504,7 @@ onBeforeUnmount(() => {
   z-index: 2;
   color: color-mix(in srgb, var(--text) 48%, transparent);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   pointer-events: none;
 }
 
@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
   gap: 11px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .chess-legend span {
@@ -573,7 +573,7 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .chess-history li:first-child {
@@ -583,7 +583,7 @@ onBeforeUnmount(() => {
 .history-piece {
   color: var(--gold);
   font-family: "Segoe UI Symbol", serif;
-  font-size: 15px;
+  font-size: calc((15px) * var(--text-scale, 1));
 }
 
 .history-move {
@@ -602,7 +602,7 @@ onBeforeUnmount(() => {
   }
 
   .chess-status strong {
-    font-size: 18px;
+    font-size: calc((18px) * var(--text-scale, 1));
   }
 
   .chess-board {
@@ -610,11 +610,11 @@ onBeforeUnmount(() => {
   }
 
   .chess-piece {
-    font-size: clamp(21px, 8vw, 38px);
+    font-size: calc((clamp(21px, 8vw, 38px)) * var(--text-scale, 1));
   }
 
   .chess-coord {
-    font-size: 6px;
+    font-size: calc((6px) * var(--text-scale, 1));
   }
 }
 </style>

@@ -251,14 +251,14 @@ onMounted(() => {
 .peg-status strong {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 21px;
+  font-size: calc((21px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .peg-moves {
   color: var(--gold);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
 }
 
 .peg-board {
@@ -346,7 +346,7 @@ onMounted(() => {
   gap: 12px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .peg-legend span {
@@ -390,7 +390,7 @@ onMounted(() => {
   }
 
   .peg-status strong {
-    font-size: 18px;
+    font-size: calc((18px) * var(--text-scale, 1));
   }
 }
 </style>

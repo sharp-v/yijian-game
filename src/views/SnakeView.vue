@@ -429,7 +429,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
 }
 
 .turn-info strong {
@@ -440,7 +440,7 @@ onBeforeUnmount(() => {
 .speed {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .board-meta {
@@ -448,7 +448,7 @@ onBeforeUnmount(() => {
   gap: 12px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .board-meta span + span::before {
@@ -492,18 +492,18 @@ onBeforeUnmount(() => {
 
 .snake-overlay .eyebrow {
   color: #8fd694;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .snake-overlay h3 {
-  font-size: 27px;
+  font-size: calc((27px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .snake-overlay p {
   margin-bottom: 6px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.8;
 }
 
@@ -526,18 +526,18 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   color: #8fd694;
   font-family: var(--font-mono);
-  font-size: 20px;
+  font-size: calc((20px) * var(--text-scale, 1));
 }
 
 .pause-overlay strong {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: calc((22px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .pause-overlay > span:last-child {
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .snake-controls {
@@ -565,7 +565,7 @@ onBeforeUnmount(() => {
   background: rgba(255, 255, 255, 0.025);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.15s;
 }
@@ -590,7 +590,7 @@ onBeforeUnmount(() => {
   grid-column: 2;
   grid-row: 2;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .dpad-btn.right {
@@ -609,7 +609,7 @@ onBeforeUnmount(() => {
   align-items: flex-end;
   gap: 6px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 kbd {
@@ -624,13 +624,13 @@ kbd {
   background: rgba(255, 255, 255, 0.03);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .tip {
   margin-bottom: 10px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.75;
 }
 

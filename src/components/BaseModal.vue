@@ -27,7 +27,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport to="#app">
     <Transition name="modal" appear>
       <div class="modal-mask" @click.self="emit('close')">
         <div class="modal-card" role="dialog" aria-modal="true" :aria-label="title">

@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
   gap: 7px;
   color: var(--jade);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
 }
 
@@ -375,7 +375,7 @@ onBeforeUnmount(() => {
 .bs-status strong {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: calc((20px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
@@ -384,7 +384,7 @@ onBeforeUnmount(() => {
   gap: 14px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   white-space: nowrap;
 }
 
@@ -424,20 +424,20 @@ onBeforeUnmount(() => {
 .bs-board-kicker {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   letter-spacing: 0.12em;
 }
 
 .bs-board-head strong {
   color: var(--text-soft);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .bs-board-count {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .bs-grid {
@@ -517,7 +517,7 @@ onBeforeUnmount(() => {
 .hit-mark {
   color: #e29b90;
   font-family: var(--font-mono);
-  font-size: clamp(11px, 1.4vw, 18px);
+  font-size: calc((clamp(11px, 1.4vw, 18px)) * var(--text-scale, 1));
   font-weight: 600;
   line-height: 1;
 }
@@ -547,7 +547,7 @@ onBeforeUnmount(() => {
   gap: 10px 16px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .bs-legend span {
@@ -583,7 +583,7 @@ onBeforeUnmount(() => {
   padding: 7px 0;
   border-top: 1px solid var(--line);
   color: var(--text-soft);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .bs-ship-row:first-of-type {
@@ -611,7 +611,7 @@ onBeforeUnmount(() => {
 .bs-ship-row em {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -633,11 +633,11 @@ onBeforeUnmount(() => {
   }
 
   .bs-board-head strong {
-    font-size: 11px;
+    font-size: calc((11px) * var(--text-scale, 1));
   }
 
   .bs-board-count {
-    font-size: 7px;
+    font-size: calc((7px) * var(--text-scale, 1));
   }
 
   .bs-grid {
@@ -654,7 +654,7 @@ onBeforeUnmount(() => {
   }
 
   .bs-status strong {
-    font-size: 17px;
+    font-size: calc((17px) * var(--text-scale, 1));
   }
 
   .bs-turn {

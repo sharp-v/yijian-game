@@ -198,14 +198,14 @@ onBeforeUnmount(stopTimer)
 .lo-status strong {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 21px;
+  font-size: calc((21px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .lo-clock {
   color: var(--gold);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc((13px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -280,7 +280,7 @@ onBeforeUnmount(stopTimer)
 
 .lo-hint {
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   text-align: center;
 }
 
@@ -301,7 +301,7 @@ onBeforeUnmount(stopTimer)
   }
 
   .lo-status strong {
-    font-size: 18px;
+    font-size: calc((18px) * var(--text-scale, 1));
   }
 }
 </style>

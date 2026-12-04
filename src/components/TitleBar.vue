@@ -182,7 +182,7 @@ button {
   background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.03));
   color: var(--jade-bright);
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: calc((15px) * var(--text-scale, 1));
   line-height: 1;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
@@ -202,13 +202,13 @@ button {
 
 .wordmark-cn {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: calc((14px) * var(--text-scale, 1));
   letter-spacing: 0.18em;
   color: var(--text);
 }
 
 .wordmark-en {
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.16em;
   color: var(--faint);
 }
@@ -218,7 +218,7 @@ button {
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -231,7 +231,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.14em;
   color: var(--faint);
 }
@@ -248,7 +248,7 @@ button {
   padding: 3px 7px;
   border: 1px solid rgba(var(--line-rgb), 0.08);
   border-radius: 4px;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .tb-button {
@@ -326,11 +326,11 @@ button {
   .seal {
     width: 30px;
     height: 30px;
-    font-size: 12px;
+    font-size: calc((12px) * var(--text-scale, 1));
   }
 
   .wordmark-cn {
-    font-size: 13px;
+    font-size: calc((13px) * var(--text-scale, 1));
   }
 
   .titlebar-right {

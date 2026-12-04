@@ -281,7 +281,7 @@ onBeforeUnmount(() => {
     linear-gradient(155deg, #274438, #162b21);
   color: #e8e0cd;
   font-family: var(--font-display);
-  font-size: clamp(22px, 4vw, 34px);
+  font-size: calc((clamp(22px, 4vw, 34px)) * var(--text-scale, 1));
   cursor: pointer;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
   transition: 0.18s;
@@ -330,12 +330,12 @@ onBeforeUnmount(() => {
 
 .fifteen-pause .eyebrow {
   color: #b6a4e0;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .fifteen-pause strong {
   font-family: var(--font-display);
-  font-size: 25px;
+  font-size: calc((25px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
@@ -350,7 +350,7 @@ onBeforeUnmount(() => {
 .progress-label {
   flex: 0 0 auto;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .progress-track {
@@ -372,13 +372,13 @@ onBeforeUnmount(() => {
 .progress-note {
   flex: 0 0 auto;
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .tip-card p {
   margin-bottom: 9px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 

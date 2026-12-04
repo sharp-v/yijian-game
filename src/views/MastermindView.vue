@@ -282,7 +282,7 @@ onMounted(() => {
 .mm-status strong {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: calc((22px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
@@ -320,7 +320,7 @@ onMounted(() => {
 .mm-row-no {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .mm-guess {
@@ -343,7 +343,7 @@ onMounted(() => {
   background: rgba(var(--line-rgb), 0.035);
   color: var(--faint);
   font-family: var(--font-display);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   transition: background 0.16s, border-color 0.16s;
 }
 
@@ -369,7 +369,7 @@ onMounted(() => {
 .mm-peg.big-peg {
   width: 38px;
   height: 38px;
-  font-size: 13px;
+  font-size: calc((13px) * var(--text-scale, 1));
 }
 
 .mm-feedback {
@@ -414,7 +414,7 @@ onMounted(() => {
   margin-bottom: 10px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .mm-current-pegs {
@@ -440,7 +440,7 @@ onMounted(() => {
   border-radius: 6px;
   background: rgba(var(--line-rgb), 0.025);
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 }
@@ -476,7 +476,7 @@ onMounted(() => {
   gap: 7px;
   margin-bottom: 12px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .mm-legend span {
@@ -493,7 +493,7 @@ onMounted(() => {
   }
 
   .mm-status strong {
-    font-size: 19px;
+    font-size: calc((19px) * var(--text-scale, 1));
   }
 
   .mm-row {
@@ -505,7 +505,7 @@ onMounted(() => {
   .mm-peg {
     width: 24px;
     height: 24px;
-    font-size: 9px;
+    font-size: calc((9px) * var(--text-scale, 1));
   }
 
   .mm-peg.big-peg {
@@ -529,7 +529,7 @@ onMounted(() => {
 
   .mm-color {
     padding: 6px 2px;
-    font-size: 8px;
+    font-size: calc((8px) * var(--text-scale, 1));
   }
 
   .mm-controls {

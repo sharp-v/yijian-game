@@ -300,14 +300,14 @@ onBeforeUnmount(() => {
 
 .mstat span {
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
 }
 
 .mstat strong {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: calc((18px) * var(--text-scale, 1));
   font-weight: 400;
   line-height: 1.3;
 }
@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   background: transparent;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   color: rgba(201, 188, 231, 0.7);
   font-family: var(--font-display);
-  font-size: clamp(17px, 3.3vw, 27px);
+  font-size: calc((clamp(17px, 3.3vw, 27px)) * var(--text-scale, 1));
 }
 
 .memory-front {
@@ -431,7 +431,7 @@ onBeforeUnmount(() => {
 .memory-front strong {
   color: #5c4c35;
   font-family: var(--font-display);
-  font-size: clamp(28px, 5.4vw, 48px);
+  font-size: calc((clamp(28px, 5.4vw, 48px)) * var(--text-scale, 1));
   font-weight: 500;
   line-height: 1;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
@@ -443,7 +443,7 @@ onBeforeUnmount(() => {
   left: 9%;
   color: rgba(103, 79, 46, 0.35);
   font-family: var(--font-display);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .front-line {
@@ -482,7 +482,7 @@ onBeforeUnmount(() => {
   max-width: 620px;
   margin: 14px auto 0;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .primary-soft {
@@ -506,7 +506,7 @@ onBeforeUnmount(() => {
 .tip {
   margin-bottom: 10px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.75;
 }
 

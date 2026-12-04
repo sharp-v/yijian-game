@@ -146,14 +146,14 @@ const label = computed(() => {
 
 .corner strong {
   font-family: "Georgia", var(--font-sans);
-  font-size: calc(var(--card-w) * 0.27);
+  font-size: calc((calc(var(--card-w) * 0.27)) * var(--text-scale, 1));
   font-weight: 600;
   letter-spacing: -0.03em;
 }
 
 .corner em {
   margin-top: calc(var(--card-w) * 0.015);
-  font-size: calc(var(--card-w) * 0.22);
+  font-size: calc((calc(var(--card-w) * 0.22)) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -170,7 +170,7 @@ const label = computed(() => {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -47%);
-  font-size: calc(var(--card-w) * 0.46);
+  font-size: calc((calc(var(--card-w) * 0.46)) * var(--text-scale, 1));
   opacity: 0.92;
 }
 
@@ -183,7 +183,7 @@ const label = computed(() => {
   align-items: center;
   transform: translate(-50%, -50%);
   font-family: var(--font-display);
-  font-size: calc(var(--card-w) * 0.27);
+  font-size: calc((calc(var(--card-w) * 0.27)) * var(--text-scale, 1));
   line-height: 1.12;
   letter-spacing: 0.05em;
 }
@@ -236,7 +236,7 @@ const label = computed(() => {
   border-radius: 50%;
   color: rgba(var(--gold-rgb), 0.75);
   font-family: var(--font-display);
-  font-size: calc(var(--card-w) * 0.22);
+  font-size: calc((calc(var(--card-w) * 0.22)) * var(--text-scale, 1));
   line-height: 1;
 }
 </style>

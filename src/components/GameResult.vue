@@ -25,7 +25,7 @@ const seal = computed(() => {
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport to="#app">
     <Transition name="result" appear>
       <div v-if="show" class="result-mask">
         <div class="result-card" :class="`tone-${tone}`" role="dialog" aria-modal="true" :aria-label="title">
@@ -105,7 +105,7 @@ const seal = computed(() => {
   background: rgba(var(--accent-rgb), 0.08);
   color: var(--jade);
   font-family: var(--font-display);
-  font-size: 31px;
+  font-size: calc((31px) * var(--text-scale, 1));
   line-height: 1;
   box-shadow: inset 0 0 24px rgba(var(--accent-rgb), 0.08), 0 0 40px rgba(var(--accent-rgb), 0.08);
 }
@@ -127,7 +127,7 @@ const seal = computed(() => {
   position: relative;
   z-index: 1;
   justify-content: center;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .result-card .eyebrow::after {
@@ -142,7 +142,7 @@ const seal = computed(() => {
   position: relative;
   z-index: 1;
   margin: 9px 0 6px;
-  font-size: 30px;
+  font-size: calc((30px) * var(--text-scale, 1));
   font-weight: 500;
   letter-spacing: 0.06em;
 }
@@ -151,7 +151,7 @@ const seal = computed(() => {
   position: relative;
   z-index: 1;
   color: var(--muted);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 
@@ -170,13 +170,13 @@ const seal = computed(() => {
   justify-content: space-between;
   padding: 7px 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
 }
 
 .result-line strong {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   font-weight: 500;
 }
 

@@ -370,14 +370,14 @@ onBeforeUnmount(() => {
 
 .sudoku-head .eyebrow {
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .sudoku-head h3 {
   margin-top: 3px;
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 24px;
+  font-size: calc((24px) * var(--text-scale, 1));
   font-weight: 400;
 }
 
@@ -385,7 +385,7 @@ onBeforeUnmount(() => {
   width: 150px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   text-align: right;
 }
 
@@ -432,7 +432,7 @@ onBeforeUnmount(() => {
   background: #12271e;
   color: #b8d6c2;
   font-family: var(--font-display);
-  font-size: clamp(15px, 2.4vw, 24px);
+  font-size: calc((clamp(15px, 2.4vw, 24px)) * var(--text-scale, 1));
   cursor: pointer;
   transition: background 0.12s;
 }
@@ -496,14 +496,14 @@ onBeforeUnmount(() => {
   background: rgba(8, 20, 14, 0.25);
   color: var(--text-soft);
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: calc((16px) * var(--text-scale, 1));
   cursor: pointer;
 }
 
 .sudoku-num em {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -520,7 +520,7 @@ onBeforeUnmount(() => {
 .sudoku-num.hint,
 .sudoku-num.check {
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .sudoku-num.hint {
@@ -543,12 +543,12 @@ onBeforeUnmount(() => {
 
 .sudoku-pause .eyebrow {
   color: #8fb8d8;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .sudoku-pause strong {
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: calc((26px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
@@ -564,7 +564,7 @@ onBeforeUnmount(() => {
   border-radius: 5px;
   background: transparent;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   cursor: pointer;
 }
 
@@ -577,7 +577,7 @@ onBeforeUnmount(() => {
 .tip-card p {
   margin-bottom: 8px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 
@@ -604,7 +604,7 @@ onBeforeUnmount(() => {
   }
 
   .sudoku-head h3 {
-    font-size: 19px;
+    font-size: calc((19px) * var(--text-scale, 1));
   }
 
   .sudoku-progress {

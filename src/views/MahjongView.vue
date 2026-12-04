@@ -1051,7 +1051,7 @@ onBeforeUnmount(() => {
   background: linear-gradient(145deg, #34584a, #1a3327);
   color: #d5eadc;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: calc((14px) * var(--text-scale, 1));
 }
 
 .seat-avatar.p1 { background: linear-gradient(145deg, #4a5140, #252c21); }
@@ -1066,14 +1066,14 @@ onBeforeUnmount(() => {
 
 .seat-name {
   color: #dceade;
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   white-space: nowrap;
 }
 
 .seat-count {
   color: rgba(195, 220, 200, 0.48);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .meld-row {
@@ -1096,7 +1096,7 @@ onBeforeUnmount(() => {
 .meld-label {
   color: rgba(205, 227, 209, 0.48);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
 }
 
 .mj-center {
@@ -1121,19 +1121,19 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(7, 20, 13, 0.55);
   color: rgba(226, 211, 174, 0.7);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .wall-badge strong {
   color: #e6d2a5;
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: calc((15px) * var(--text-scale, 1));
   font-weight: 400;
 }
 
 .turn-line {
   color: rgba(196, 220, 201, 0.42);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .last-discard {
@@ -1145,7 +1145,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(7, 20, 13, 0.45);
   color: rgba(226, 239, 229, 0.42);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .mj-river {
@@ -1178,7 +1178,7 @@ onBeforeUnmount(() => {
   width: 34px;
   overflow: hidden;
   color: rgba(205, 227, 209, 0.36);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1196,11 +1196,11 @@ onBeforeUnmount(() => {
 }
 
 .river-tiles :deep(.mj-tile .mj-rank) {
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .river-tiles :deep(.mj-tile .mj-suit) {
-  font-size: 6px;
+  font-size: calc((6px) * var(--text-scale, 1));
 }
 
 .river-tiles :deep(.mj-tile.last-river) {
@@ -1219,7 +1219,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(7, 20, 13, 0.82);
   color: #e1cfaa;
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   white-space: nowrap;
   backdrop-filter: blur(8px);
 }
@@ -1235,12 +1235,12 @@ onBeforeUnmount(() => {
 .meld-title {
   margin-right: 2px;
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .meld-empty {
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .hand-area {
@@ -1260,19 +1260,19 @@ onBeforeUnmount(() => {
   align-items: baseline;
   gap: 5px;
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .hand-title strong {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: calc((18px) * var(--text-scale, 1));
   font-weight: 400;
 }
 
 .selected-status {
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .hand-cards {
@@ -1312,7 +1312,7 @@ onBeforeUnmount(() => {
 .action-prompt {
   margin-right: auto;
   color: rgba(217, 235, 219, 0.58);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .action-prompt.muted {
@@ -1356,7 +1356,7 @@ onBeforeUnmount(() => {
   padding: 5px 6px;
   border-radius: 5px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .turn-row.current {
@@ -1368,7 +1368,7 @@ onBeforeUnmount(() => {
   margin-left: auto;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -1387,7 +1387,7 @@ onBeforeUnmount(() => {
 .tip-card p {
   margin-bottom: 8px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 

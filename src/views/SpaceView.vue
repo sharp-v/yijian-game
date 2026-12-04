@@ -484,19 +484,19 @@ onBeforeUnmount(() => {
 
 .space-overlay .eyebrow {
   color: #8fb8d8;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .space-overlay strong {
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: calc((28px) * var(--text-scale, 1));
   font-weight: 500;
   letter-spacing: 0.05em;
 }
 
 .space-overlay p {
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .space-foot {
@@ -512,7 +512,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 5px 12px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .space-hints span {
@@ -532,7 +532,7 @@ kbd {
   background: rgba(8, 20, 14, 0.32);
   color: rgba(222, 239, 225, 0.6);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .space-lives {
@@ -544,7 +544,7 @@ kbd {
 .space-lives em {
   margin-left: 4px;
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -559,7 +559,7 @@ kbd {
 .tip-card p {
   margin-bottom: 9px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 

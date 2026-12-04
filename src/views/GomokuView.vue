@@ -826,7 +826,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
 }
 
 .turn-info strong {
@@ -890,7 +890,7 @@ onBeforeUnmount(() => {
   gap: 12px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.06em;
 }
 
@@ -906,7 +906,7 @@ onBeforeUnmount(() => {
   border-radius: 3px;
   color: var(--jade);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -921,7 +921,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .lan-inline-row span:first-child {
@@ -947,7 +947,7 @@ onBeforeUnmount(() => {
 .lan-inline-note {
   margin-top: 6px;
   color: #bda978;
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   line-height: 1.6;
 }
 
@@ -978,7 +978,7 @@ onBeforeUnmount(() => {
   margin: 13px auto 0;
   padding: 0 2px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.05em;
 }
 
@@ -1013,7 +1013,7 @@ onBeforeUnmount(() => {
   border-radius: 5px;
   background: transparent;
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -1037,7 +1037,7 @@ onBeforeUnmount(() => {
   display: block;
   margin-bottom: 7px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
 }
 
@@ -1109,7 +1109,7 @@ onBeforeUnmount(() => {
   padding: 5px 0;
   border-bottom: 1px dashed rgba(var(--line-rgb), 0.05);
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .move-list li:last-child {
@@ -1120,7 +1120,7 @@ onBeforeUnmount(() => {
   width: 18px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .move-stone {
@@ -1142,7 +1142,7 @@ onBeforeUnmount(() => {
   margin-left: auto;
   color: var(--text-soft);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   font-weight: 400;
 }
 

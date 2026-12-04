@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   color: var(--text-soft);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
 }
 
 .ttt-badge {
@@ -436,7 +436,7 @@ onBeforeUnmount(() => {
   height: 22px;
   border-radius: 5px;
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: calc((13px) * var(--text-scale, 1));
 }
 
 .ttt-badge.x {
@@ -455,13 +455,13 @@ onBeforeUnmount(() => {
   border-radius: 4px;
   color: var(--jade);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .ttt-meta {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .ttt-stage {
@@ -496,7 +496,7 @@ onBeforeUnmount(() => {
   background: #1d3d2d;
   color: #dceade;
   font-family: var(--font-display);
-  font-size: clamp(30px, 4vw, 45px);
+  font-size: calc((clamp(30px, 4vw, 45px)) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.15s;
 }
@@ -533,7 +533,7 @@ onBeforeUnmount(() => {
 
 .lan-notice {
   color: var(--jade);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .ttt-modes {
@@ -549,7 +549,7 @@ onBeforeUnmount(() => {
   border-radius: 5px;
   background: transparent;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   cursor: pointer;
 }
 
@@ -588,7 +588,7 @@ onBeforeUnmount(() => {
 .tip-card p {
   margin-bottom: 9px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 

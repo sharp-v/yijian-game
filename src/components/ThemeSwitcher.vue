@@ -69,7 +69,7 @@ function choose(id) {
 .theme-intro {
   margin-bottom: 16px;
   color: var(--text-soft);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   line-height: 1.8;
 }
 
@@ -189,21 +189,21 @@ function choose(id) {
 .theme-name strong {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: calc((17px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .theme-name em {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   font-style: normal;
   letter-spacing: 0.06em;
 }
 
 .theme-desc {
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   line-height: 1.5;
 }
 
@@ -215,7 +215,7 @@ function choose(id) {
   border-radius: 999px;
   background: var(--jade);
   color: var(--bg);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   font-weight: 600;
 }
 
@@ -228,13 +228,13 @@ function choose(id) {
   border: 1px solid var(--line);
   border-radius: 7px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   line-height: 1.6;
 }
 
 .theme-note-mark {
   color: var(--gold);
-  font-size: 13px;
+  font-size: calc((13px) * var(--text-scale, 1));
   line-height: 1.2;
 }
 
@@ -250,11 +250,11 @@ function choose(id) {
   }
 
   .theme-name strong {
-    font-size: 15px;
+    font-size: calc((15px) * var(--text-scale, 1));
   }
 
   .theme-desc {
-    font-size: 8px;
+    font-size: calc((8px) * var(--text-scale, 1));
   }
 
   .theme-actions .btn {

@@ -276,14 +276,14 @@ onBeforeUnmount(() => {
 
 .score-box span {
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
 }
 
 .score-box strong {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: calc((19px) * var(--text-scale, 1));
   font-weight: 400;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
   border-radius: inherit;
   color: #302718;
   font-family: "Georgia", var(--font-sans);
-  font-size: clamp(22px, 4.5vw, 40px);
+  font-size: calc((clamp(22px, 4.5vw, 40px)) * var(--text-scale, 1));
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -388,7 +388,7 @@ onBeforeUnmount(() => {
 .tile-128 {
   background: linear-gradient(145deg, #dcc27c, #c3a256);
   color: #35260d;
-  font-size: clamp(19px, 3.8vw, 33px);
+  font-size: calc((clamp(19px, 3.8vw, 33px)) * var(--text-scale, 1));
   box-shadow:
     0 0 22px rgba(var(--gold-rgb), 0.16),
     0 4px 10px rgba(0, 0, 0, 0.24),
@@ -398,7 +398,7 @@ onBeforeUnmount(() => {
 .tile-256 {
   background: linear-gradient(145deg, #d8b76c, #b99343);
   color: #2c210d;
-  font-size: clamp(19px, 3.8vw, 33px);
+  font-size: calc((clamp(19px, 3.8vw, 33px)) * var(--text-scale, 1));
   box-shadow:
     0 0 26px rgba(var(--gold-rgb), 0.2),
     0 4px 10px rgba(0, 0, 0, 0.24),
@@ -408,7 +408,7 @@ onBeforeUnmount(() => {
 .tile-512 {
   background: linear-gradient(145deg, #d4ac55, #ae832f);
   color: #251b08;
-  font-size: clamp(18px, 3.5vw, 31px);
+  font-size: calc((clamp(18px, 3.5vw, 31px)) * var(--text-scale, 1));
   box-shadow:
     0 0 30px rgba(var(--gold-rgb), 0.24),
     0 4px 10px rgba(0, 0, 0, 0.24),
@@ -418,7 +418,7 @@ onBeforeUnmount(() => {
 .tile-1024 {
   background: linear-gradient(145deg, #d6b15e, #a77b24);
   color: #fff7e4;
-  font-size: clamp(16px, 3.1vw, 27px);
+  font-size: calc((clamp(16px, 3.1vw, 27px)) * var(--text-scale, 1));
   box-shadow:
     0 0 34px rgba(230, 191, 108, 0.3),
     0 4px 11px rgba(0, 0, 0, 0.26),
@@ -428,7 +428,7 @@ onBeforeUnmount(() => {
 .tile-super {
   background: linear-gradient(145deg, #9fe3bf, #51b88c);
   color: #08251a;
-  font-size: clamp(15px, 2.8vw, 25px);
+  font-size: calc((clamp(15px, 2.8vw, 25px)) * var(--text-scale, 1));
   box-shadow:
     0 0 40px rgba(var(--accent-rgb), 0.36),
     0 4px 12px rgba(0, 0, 0, 0.25),
@@ -443,7 +443,7 @@ onBeforeUnmount(() => {
   max-width: 560px;
   margin: 13px auto 0;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 kbd {
@@ -458,7 +458,7 @@ kbd {
   background: rgba(255, 255, 255, 0.03);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .primary-soft {
@@ -481,7 +481,7 @@ kbd {
 .tip {
   margin-bottom: 10px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.75;
 }
 
@@ -496,7 +496,7 @@ kbd {
   }
 
   .score-box strong {
-    font-size: 16px;
+    font-size: calc((16px) * var(--text-scale, 1));
   }
 
   .board-actions .btn {

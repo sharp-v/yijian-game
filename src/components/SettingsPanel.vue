@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic, sfx } from '../lib/audio'
+import { displayState, resetDisplay, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
 import { localeState, setLocale, t } from '../lib/i18n'
 
 const open = ref(false)
@@ -19,6 +20,27 @@ function chooseLocale(locale) {
   sfx('click')
 }
 
+function chooseUiScale(value) {
+  setUiScale(value)
+  sfx('tick')
+}
+
+function chooseTextScale(value) {
+  setTextScale(value)
+  sfx('tick')
+}
+
+function restoreDisplay() {
+  resetDisplay()
+  sfx('click')
+}
+
+function enableElderMode() {
+  setUiScale(125)
+  setTextScale(130)
+  sfx('tick')
+}
+
 defineExpose({ show })
 </script>
 
@@ -34,6 +56,59 @@ defineExpose({ show })
         </button>
         <button type="button" :class="{ active: localeState.locale === 'en' }" @click="chooseLocale('en')">
           {{ t('settings.english') }}
+        </button>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <div class="settings-label">{{ t('settings.display') }}</div>
+
+      <div class="display-setting">
+        <div class="display-heading">
+          <span>{{ t('settings.uiScale') }}</span>
+          <em>{{ displayState.uiScale }}%</em>
+        </div>
+        <div class="scale-options" role="group" :aria-label="t('settings.uiScale')">
+          <button
+            v-for="option in UI_SCALES"
+            :key="option"
+            type="button"
+            :class="{ active: displayState.uiScale === option }"
+            :aria-pressed="displayState.uiScale === option"
+            @click="chooseUiScale(option)"
+          >
+            {{ option }}%
+          </button>
+        </div>
+        <small>{{ t('settings.uiHint') }}</small>
+      </div>
+
+      <div class="display-setting">
+        <div class="display-heading">
+          <span>{{ t('settings.textScale') }}</span>
+          <em>{{ displayState.textScale }}%</em>
+        </div>
+        <div class="scale-options" role="group" :aria-label="t('settings.textScale')">
+          <button
+            v-for="option in TEXT_SCALES"
+            :key="option"
+            type="button"
+            :class="{ active: displayState.textScale === option }"
+            :aria-pressed="displayState.textScale === option"
+            @click="chooseTextScale(option)"
+          >
+            {{ option }}%
+          </button>
+        </div>
+        <small>{{ t('settings.textHint') }}</small>
+      </div>
+
+      <div class="display-actions">
+        <button class="display-elder" type="button" @click="enableElderMode">
+          {{ t('settings.elderMode') }}
+        </button>
+        <button class="display-reset" type="button" @click="restoreDisplay">
+          {{ t('settings.resetDisplay') }}
         </button>
       </div>
     </section>
@@ -99,7 +174,7 @@ defineExpose({ show })
 .settings-intro {
   margin-bottom: 16px;
   color: var(--text-soft);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   line-height: 1.8;
 }
 
@@ -113,9 +188,100 @@ defineExpose({ show })
   margin-bottom: 9px;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.display-setting {
+  margin-top: 11px;
+}
+
+.display-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: var(--text-soft);
+  font-size: calc((11px) * var(--text-scale, 1));
+}
+
+.display-heading em {
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: calc((9px) * var(--text-scale, 1));
+  font-style: normal;
+}
+
+.scale-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.scale-options button {
+  height: 32px;
+  min-width: 0;
+  padding: 0 2px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--button-bg);
+  color: var(--faint);
+  font-size: calc((9px) * var(--text-scale, 1));
+  cursor: pointer;
+  transition: 0.18s;
+}
+
+.scale-options button:hover {
+  border-color: var(--line-strong);
+  color: var(--text-soft);
+}
+
+.scale-options button.active {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--jade);
+}
+
+.display-setting small {
+  display: block;
+  margin-top: 5px;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  line-height: 1.6;
+}
+
+.display-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.display-elder,
+.display-reset {
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: calc((9px) * var(--text-scale, 1));
+  cursor: pointer;
+}
+
+.display-elder {
+  border-style: solid;
+  border-color: rgba(var(--gold-rgb), 0.35);
+  color: var(--gold);
+}
+
+.display-elder:hover,
+.display-reset:hover {
+  color: var(--text-soft);
+  border-color: var(--line-strong);
 }
 
 .lang-switch {
@@ -134,7 +300,7 @@ defineExpose({ show })
   border-radius: 5px;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -150,7 +316,7 @@ defineExpose({ show })
   justify-content: space-between;
   gap: 12px;
   color: var(--text-soft);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
 }
 
 .music-row {
@@ -205,13 +371,13 @@ defineExpose({ show })
   justify-content: space-between;
   gap: 10px;
   color: var(--text-soft);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
 }
 
 .volume-label em {
   color: var(--gold);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -224,7 +390,7 @@ input[type='range'] {
 
 .volume-row small {
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .settings-actions {

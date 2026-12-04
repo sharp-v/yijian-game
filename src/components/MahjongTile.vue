@@ -131,14 +131,14 @@ const aria = computed(() => (props.tile ? tileLabel(props.tile) : '牌背'))
 .mj-rank {
   top: 17%;
   color: #233b2d;
-  font-size: calc(var(--tile-w) * 0.44);
+  font-size: calc((calc(var(--tile-w) * 0.44)) * var(--text-scale, 1));
   font-weight: 600;
 }
 
 .mj-suit {
   bottom: 15%;
   color: #466052;
-  font-size: calc(var(--tile-w) * 0.3);
+  font-size: calc((calc(var(--tile-w) * 0.3)) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -158,7 +158,7 @@ const aria = computed(() => (props.tile ? tileLabel(props.tile) : '牌背'))
   width: 100%;
   height: 100%;
   font-family: var(--font-display);
-  font-size: calc(var(--tile-w) * 0.5);
+  font-size: calc((calc(var(--tile-w) * 0.5)) * var(--text-scale, 1));
   font-weight: 600;
 }
 
@@ -192,6 +192,6 @@ const aria = computed(() => (props.tile ? tileLabel(props.tile) : '牌背'))
   transform: translate(-50%, -50%);
   color: rgba(222, 197, 146, 0.5);
   font-family: var(--font-display);
-  font-size: calc(var(--tile-w) * 0.42);
+  font-size: calc((calc(var(--tile-w) * 0.42)) * var(--text-scale, 1));
 }
 </style>

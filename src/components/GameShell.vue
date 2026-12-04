@@ -87,7 +87,7 @@ const rulesOpen = ref(false)
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.02);
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -119,20 +119,20 @@ const rulesOpen = ref(false)
 
 .cat {
   color: var(--accent, var(--jade));
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   letter-spacing: 0.16em;
 }
 
 .en {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
 }
 
 .heading h1 {
   color: var(--text);
-  font-size: 34px;
+  font-size: calc((34px) * var(--text-scale, 1));
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: 0.05em;
@@ -142,7 +142,7 @@ const rulesOpen = ref(false)
 .heading p {
   overflow: hidden;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   letter-spacing: 0.04em;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -177,7 +177,7 @@ const rulesOpen = ref(false)
   max-width: 1240px;
   margin: 18px auto 0;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -218,12 +218,14 @@ const rulesOpen = ref(false)
   }
 
   .heading h1 {
-    font-size: 28px;
+    font-size: calc((28px) * var(--text-scale, 1));
   }
 
   .toolbar {
     grid-column: 1 / -1;
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    row-gap: 6px;
   }
 }
 
@@ -237,7 +239,7 @@ const rulesOpen = ref(false)
   }
 
   .heading h1 {
-    font-size: 24px;
+    font-size: calc((24px) * var(--text-scale, 1));
   }
 
   .game-footer {

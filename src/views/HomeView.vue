@@ -210,7 +210,7 @@ function randomGame() {
 
 .masthead-copy h1 {
   color: var(--text);
-  font-size: clamp(34px, 4vw, 48px);
+  font-size: calc((clamp(34px, 4vw, 48px)) * var(--text-scale, 1));
   font-weight: 500;
   line-height: 1.18;
   letter-spacing: 0.04em;
@@ -225,7 +225,7 @@ function randomGame() {
   max-width: 490px;
   margin-top: 12px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   line-height: 1.9;
   letter-spacing: 0.03em;
 }
@@ -260,7 +260,7 @@ function randomGame() {
   display: block;
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: calc((22px) * var(--text-scale, 1));
   font-weight: 400;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
@@ -268,7 +268,7 @@ function randomGame() {
 
 .qs span {
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.14em;
 }
 
@@ -282,7 +282,7 @@ function randomGame() {
   border-radius: 8px;
   background: rgba(var(--accent-rgb), 0.055);
   color: var(--jade-bright);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   letter-spacing: 0.06em;
   cursor: pointer;
   transition: 0.2s;
@@ -345,7 +345,7 @@ function randomGame() {
   gap: 8px;
   margin-bottom: 15px;
   color: var(--gold);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.2em;
 }
 
@@ -359,7 +359,7 @@ function randomGame() {
 
 .hero-text h2 {
   color: #f1ead9;
-  font-size: clamp(31px, 3.5vw, 44px);
+  font-size: calc((clamp(31px, 3.5vw, 44px)) * var(--text-scale, 1));
   font-weight: 500;
   line-height: 1.25;
   letter-spacing: 0.05em;
@@ -373,7 +373,7 @@ function randomGame() {
   max-width: 420px;
   margin-top: 13px;
   color: #9a9c8c;
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   line-height: 1.85;
 }
 
@@ -407,7 +407,7 @@ function randomGame() {
   margin-top: 23px;
   color: #6f7567;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.13em;
 }
 
@@ -485,7 +485,7 @@ function randomGame() {
   transform: translate(-50%, -50%) rotate(0deg);
   color: rgba(222, 190, 126, 0.38);
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   letter-spacing: 0.28em;
   white-space: nowrap;
 }
@@ -521,7 +521,7 @@ function randomGame() {
   transform: translate(-50%, -50%);
   border-radius: 50%;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: calc((18px) * var(--text-scale, 1));
   line-height: 1;
   box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
 }
@@ -541,7 +541,7 @@ function randomGame() {
 .xp.small {
   width: 31px;
   height: 31px;
-  font-size: 14px;
+  font-size: calc((14px) * var(--text-scale, 1));
   opacity: 0.9;
 }
 
@@ -556,7 +556,7 @@ function randomGame() {
   border-radius: 6px;
   background: rgba(13, 20, 16, 0.82);
   color: #c8b88f;
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(8px);
@@ -643,19 +643,19 @@ function randomGame() {
 
 .library-title .eyebrow {
   align-self: center;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .library-title h2 {
   color: var(--text);
-  font-size: 27px;
+  font-size: calc((27px) * var(--text-scale, 1));
   font-weight: 500;
   letter-spacing: 0.09em;
 }
 
 .library-count {
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -679,7 +679,7 @@ function randomGame() {
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   letter-spacing: 0.06em;
   cursor: pointer;
   transition: 0.2s;
@@ -697,7 +697,7 @@ function randomGame() {
 .filter span {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .filter.active span {
@@ -742,26 +742,26 @@ function randomGame() {
   border-radius: 50%;
   color: rgba(var(--accent-rgb), 0.5);
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: calc((19px) * var(--text-scale, 1));
   font-weight: 300;
 }
 
 .coming-inner .eyebrow {
   color: rgba(var(--accent-rgb), 0.4);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .coming-inner h3 {
   margin-top: 7px;
   color: rgba(233, 240, 233, 0.45);
-  font-size: 20px;
+  font-size: calc((20px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .coming-inner p {
   margin-top: 7px;
   color: rgba(138, 153, 143, 0.45);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.8;
 }
 
@@ -769,7 +769,7 @@ function randomGame() {
   margin-top: 22px;
   color: rgba(98, 113, 104, 0.5);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.1em;
 }
 
@@ -816,14 +816,14 @@ function randomGame() {
   gap: 20px;
   padding: 17px 2px 0;
   color: #526157;
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
 .footer-brand {
   color: #6e7e73;
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   letter-spacing: 0.15em;
 }
 
@@ -831,14 +831,14 @@ function randomGame() {
   margin-left: 6px;
   color: #47554c;
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   font-style: normal;
   letter-spacing: 0.12em;
 }
 
 .footer-build {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   letter-spacing: 0.16em;
   color: #3f4c44;
 }
@@ -922,7 +922,7 @@ function randomGame() {
   }
 
   .masthead-copy h1 {
-    font-size: 34px;
+    font-size: calc((34px) * var(--text-scale, 1));
   }
 
   .masthead-side {

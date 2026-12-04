@@ -732,7 +732,7 @@ onBeforeUnmount(() => {
 
 .zone-label {
   color: rgba(205, 229, 209, 0.42);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.16em;
 }
 
@@ -757,7 +757,7 @@ onBeforeUnmount(() => {
   background: rgba(9, 20, 14, 0.34);
   color: #ddc38d;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.04em;
 }
 
@@ -767,7 +767,7 @@ onBeforeUnmount(() => {
 }
 
 .pot-badge strong {
-  font-size: 13px;
+  font-size: calc((13px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
@@ -821,7 +821,7 @@ onBeforeUnmount(() => {
     linear-gradient(145deg, #34584a, #1a3327);
   color: #d5eadc;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: calc((19px) * var(--text-scale, 1));
   box-shadow: 0 5px 13px rgba(0, 0, 0, 0.26);
 }
 
@@ -857,7 +857,7 @@ onBeforeUnmount(() => {
   background: linear-gradient(145deg, #ebd096, #b9955a);
   color: #261b08;
   font-family: var(--font-sans);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   font-style: normal;
   font-weight: 600;
 }
@@ -871,7 +871,7 @@ onBeforeUnmount(() => {
 .seat-name {
   overflow: hidden;
   color: #dceade;
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -882,7 +882,7 @@ onBeforeUnmount(() => {
   border-radius: 3px;
   background: rgba(var(--gold-rgb), 0.13);
   color: #d9c28e;
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
   font-style: normal;
   letter-spacing: 0.06em;
   vertical-align: 1px;
@@ -891,7 +891,7 @@ onBeforeUnmount(() => {
 .seat-count {
   color: rgba(195, 220, 200, 0.48);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.05em;
 }
 
@@ -905,7 +905,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(7, 18, 12, 0.72);
   color: #bcd5c2;
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   white-space: nowrap;
   backdrop-filter: blur(6px);
 }
@@ -922,7 +922,7 @@ onBeforeUnmount(() => {
   border-radius: 3px;
   background: rgba(var(--gold-rgb), 0.12);
   color: #cfb982;
-  font-size: 7px;
+  font-size: calc((7px) * var(--text-scale, 1));
 }
 
 .seat-right .bid-tag {
@@ -957,20 +957,20 @@ onBeforeUnmount(() => {
 
 .bidding-panel .eyebrow {
   color: #d9bd84;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .bidding-panel h3 {
   margin-top: 7px;
   color: #f0ead9;
-  font-size: 23px;
+  font-size: calc((23px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .bidding-panel p {
   margin-top: 4px;
   color: rgba(196, 220, 201, 0.55);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .bid-actions {
@@ -987,7 +987,7 @@ onBeforeUnmount(() => {
   border-radius: 7px;
   background: rgba(var(--gold-rgb), 0.1);
   color: #ecd6a7;
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -1020,7 +1020,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin-top: 14px;
   color: rgba(196, 220, 201, 0.5);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .thinking {
@@ -1065,7 +1065,7 @@ onBeforeUnmount(() => {
 
 .play-caption {
   color: rgba(217, 235, 219, 0.55);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   letter-spacing: 0.04em;
 }
 
@@ -1093,21 +1093,21 @@ onBeforeUnmount(() => {
 .new-trick {
   color: rgba(217, 235, 219, 0.42);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.2em;
 }
 
 .new-trick-name {
   color: #e6efe5;
   font-family: var(--font-display);
-  font-size: 25px;
+  font-size: calc((25px) * var(--text-scale, 1));
   font-weight: 500;
   letter-spacing: 0.06em;
 }
 
 .new-trick-hint {
   color: rgba(217, 235, 219, 0.3);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .table-thinking {
@@ -1116,7 +1116,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   margin-top: 2px;
   color: rgba(188, 216, 196, 0.5);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .you-strip {
@@ -1148,7 +1148,7 @@ onBeforeUnmount(() => {
   background: radial-gradient(circle at 33% 26%, rgba(255, 255, 255, 0.16), transparent 45%), #1d4131;
   color: #bde7cd;
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: calc((13px) * var(--text-scale, 1));
 }
 
 .you-info {
@@ -1159,12 +1159,12 @@ onBeforeUnmount(() => {
 
 .you-info span {
   color: #dceadd;
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .you-info em {
   color: rgba(196, 220, 201, 0.42);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   font-style: normal;
   letter-spacing: 0.04em;
 }
@@ -1180,7 +1180,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(7, 20, 13, 0.82);
   color: #e1cfaa;
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   letter-spacing: 0.04em;
   white-space: nowrap;
   backdrop-filter: blur(8px);
@@ -1215,25 +1215,25 @@ onBeforeUnmount(() => {
   align-items: baseline;
   gap: 6px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .hand-title .eyebrow {
   margin-right: 4px;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .hand-title strong {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 19px;
+  font-size: calc((19px) * var(--text-scale, 1));
   font-weight: 400;
 }
 
 .selected-status {
   overflow: hidden;
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1315,7 +1315,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(8, 32, 24, 0.16);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .role-line {
@@ -1329,7 +1329,7 @@ onBeforeUnmount(() => {
 .role-chip {
   padding: 3px 8px;
   border-radius: 4px;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.05em;
 }
 
@@ -1367,7 +1367,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 5px 0;
   border-bottom: 1px dashed rgba(var(--line-rgb), 0.05);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .ddz-history li:last-child {
@@ -1387,7 +1387,7 @@ onBeforeUnmount(() => {
 .history-combo {
   flex: 0 0 auto;
   color: var(--text-soft);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .history-pass {
@@ -1399,7 +1399,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1407,7 +1407,7 @@ onBeforeUnmount(() => {
 .tip-card p {
   margin-bottom: 9px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 
@@ -1474,20 +1474,20 @@ onBeforeUnmount(() => {
   .seat-avatar {
     width: 38px;
     height: 38px;
-    font-size: 15px;
+    font-size: calc((15px) * var(--text-scale, 1));
   }
 
   .seat-name {
-    font-size: 9px;
+    font-size: calc((9px) * var(--text-scale, 1));
   }
 
   .seat-count {
-    font-size: 7px;
+    font-size: calc((7px) * var(--text-scale, 1));
   }
 
   .seat-bubble {
     top: 45px;
-    font-size: 8px;
+    font-size: calc((8px) * var(--text-scale, 1));
   }
 
   .table-center {
@@ -1500,7 +1500,7 @@ onBeforeUnmount(() => {
   }
 
   .bidding-panel h3 {
-    font-size: 18px;
+    font-size: calc((18px) * var(--text-scale, 1));
   }
 
   .bid-actions {
@@ -1511,7 +1511,7 @@ onBeforeUnmount(() => {
   .bid-score {
     height: 30px;
     padding: 0 8px;
-    font-size: 9px;
+    font-size: calc((9px) * var(--text-scale, 1));
   }
 
   .table-top {
@@ -1521,7 +1521,7 @@ onBeforeUnmount(() => {
   .pot-badge {
     margin-top: 13px;
     padding: 0 7px;
-    font-size: 8px;
+    font-size: calc((8px) * var(--text-scale, 1));
   }
 
   .you-strip {
@@ -1533,7 +1533,7 @@ onBeforeUnmount(() => {
   .you-avatar {
     width: 27px;
     height: 27px;
-    font-size: 11px;
+    font-size: calc((11px) * var(--text-scale, 1));
   }
 
   .hand-area {
@@ -1545,7 +1545,7 @@ onBeforeUnmount(() => {
   }
 
   .selected-status {
-    font-size: 9px;
+    font-size: calc((9px) * var(--text-scale, 1));
   }
 
   .hand-cards {

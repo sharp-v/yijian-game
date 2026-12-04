@@ -421,14 +421,14 @@ onBeforeUnmount(() => {
 
 .hud-cell span {
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.06em;
 }
 
 .hud-cell strong {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: calc((16px) * var(--text-scale, 1));
   font-weight: 400;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(143, 184, 216, 0.22);
   border-radius: 9px;
   background: rgba(143, 184, 216, 0.06);
-  font-size: 17px;
+  font-size: calc((17px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -470,7 +470,7 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -560,17 +560,17 @@ onBeforeUnmount(() => {
 
 .flag-mark {
   color: #dfa092;
-  font-size: clamp(11px, 2.2vw, 17px);
+  font-size: calc((clamp(11px, 2.2vw, 17px)) * var(--text-scale, 1));
   line-height: 1;
 }
 
 .mine-mark {
   color: #e2a091;
-  font-size: clamp(12px, 2.4vw, 19px);
+  font-size: calc((clamp(12px, 2.4vw, 19px)) * var(--text-scale, 1));
 }
 
 .number {
-  font-size: clamp(11px, 2.1vw, 17px);
+  font-size: calc((clamp(11px, 2.1vw, 17px)) * var(--text-scale, 1));
   font-weight: 600;
   line-height: 1;
 }
@@ -610,7 +610,7 @@ onBeforeUnmount(() => {
 .wrong-mark {
   position: absolute;
   color: #e58c78;
-  font-size: clamp(15px, 2.8vw, 23px);
+  font-size: calc((clamp(15px, 2.8vw, 23px)) * var(--text-scale, 1));
   font-weight: 300;
 }
 
@@ -622,7 +622,7 @@ onBeforeUnmount(() => {
   max-width: 620px;
   margin: 13px auto 0;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .ms-levels {
@@ -642,21 +642,21 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
 
 .ms-levels button strong {
   color: var(--text-soft);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .ms-levels button span {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .ms-levels button:hover {
@@ -693,7 +693,7 @@ onBeforeUnmount(() => {
 .tip {
   margin-bottom: 10px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.75;
 }
 
@@ -713,7 +713,7 @@ onBeforeUnmount(() => {
   }
 
   .hud-cell strong {
-    font-size: 14px;
+    font-size: calc((14px) * var(--text-scale, 1));
   }
 
   .hud-cell.right {

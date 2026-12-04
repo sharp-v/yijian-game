@@ -519,7 +519,7 @@ function close() {
   border-radius: 5px;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -532,7 +532,7 @@ function close() {
 .lan-desc {
   margin-bottom: 16px;
   color: var(--text-soft);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   line-height: 1.8;
 }
 
@@ -551,7 +551,7 @@ function close() {
 
 .lan-form label > span {
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -565,7 +565,7 @@ function close() {
   background: var(--field-bg);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   letter-spacing: 0.04em;
   transition: border-color 0.2s, background 0.2s;
 }
@@ -598,7 +598,7 @@ function close() {
   border-radius: 7px;
   background: transparent;
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   cursor: pointer;
   transition: 0.2s;
 }
@@ -617,7 +617,7 @@ function close() {
 .lan-security {
   margin-top: 12px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 
@@ -655,18 +655,18 @@ function close() {
 
 .p2p-choice-icon {
   color: var(--jade);
-  font-size: 20px;
+  font-size: calc((20px) * var(--text-scale, 1));
   line-height: 1;
 }
 
 .p2p-choice-btn strong {
-  font-size: 12px;
+  font-size: calc((12px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .p2p-choice-btn em {
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -680,7 +680,7 @@ function close() {
   background: var(--field-bg);
   color: var(--text-soft);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.55;
   resize: vertical;
 }
@@ -721,14 +721,14 @@ function close() {
 
 .lan-room-head strong {
   color: var(--text);
-  font-size: 13px;
+  font-size: calc((13px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .lan-room-head span:not(.status-dot) {
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.06em;
 }
 
@@ -740,7 +740,7 @@ function close() {
   display: block;
   margin-bottom: 7px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.08em;
 }
 
@@ -767,7 +767,7 @@ function close() {
 
 .lan-address-icon {
   color: var(--jade);
-  font-size: 14px;
+  font-size: calc((14px) * var(--text-scale, 1));
 }
 
 .lan-address-main {
@@ -779,19 +779,19 @@ function close() {
 
 .lan-address-main strong {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   font-weight: 400;
 }
 
 .lan-address-main em {
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   font-style: normal;
 }
 
 .lan-copy {
   color: var(--jade);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .lan-credential {
@@ -804,7 +804,7 @@ function close() {
   border-radius: 7px;
   background: rgba(var(--gold-rgb), 0.035);
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .lan-credential strong {
@@ -823,7 +823,7 @@ function close() {
   border-radius: 6px;
   background: rgba(var(--accent-rgb), 0.04);
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .lan-mobile-hint strong {
@@ -838,7 +838,7 @@ function close() {
   border-radius: 6px;
   background: rgba(var(--accent-rgb), 0.05);
   color: var(--muted);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
   line-height: 1.6;
 }
 
@@ -851,7 +851,7 @@ function close() {
   align-items: center;
   gap: 7px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .waiting-line.ready {
@@ -866,7 +866,7 @@ function close() {
 .lan-waiting.guest p {
   margin-top: 7px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .lan-actions {
@@ -887,7 +887,7 @@ function close() {
   border-radius: 6px;
   background: rgba(211, 92, 78, 0.07);
   color: #e29b90;
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.6;
 }
 
@@ -908,26 +908,26 @@ function close() {
   border: 1px solid rgba(var(--gold-rgb), 0.22);
   border-radius: 50%;
   color: var(--gold);
-  font-size: 20px;
+  font-size: calc((20px) * var(--text-scale, 1));
 }
 
 .lan-unavailable h4 {
   color: var(--text);
-  font-size: 18px;
+  font-size: calc((18px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .lan-unavailable p {
   margin: 6px 0 16px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
   line-height: 1.8;
 }
 
 .lan-unavailable code {
   color: var(--jade);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 @media (max-width: 520px) {
@@ -956,7 +956,7 @@ function close() {
   }
 
   .p2p-code {
-    font-size: 16px;
+    font-size: calc((16px) * var(--text-scale, 1));
   }
 }
 .lan-nickname {
@@ -975,7 +975,7 @@ function close() {
 
 .lan-nickname label > span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   white-space: nowrap;
 }
 
@@ -989,7 +989,7 @@ function close() {
   outline: none;
   background: var(--field-bg);
   color: var(--text);
-  font-size: 11px;
+  font-size: calc((11px) * var(--text-scale, 1));
 }
 
 .lan-nickname input:focus {
@@ -1000,7 +1000,7 @@ function close() {
   display: block;
   margin-top: 5px;
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .peer-code-input {
@@ -1014,7 +1014,7 @@ function close() {
   background: var(--field-bg);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 24px;
+  font-size: calc((24px) * var(--text-scale, 1));
   font-weight: 600;
   letter-spacing: 0.24em;
   text-align: center;
@@ -1028,7 +1028,7 @@ function close() {
 
 .peer-code-input::placeholder {
   color: var(--faint);
-  font-size: 13px;
+  font-size: calc((13px) * var(--text-scale, 1));
   font-weight: 400;
   letter-spacing: 0.08em;
 }
@@ -1041,7 +1041,7 @@ function close() {
   background: var(--field-bg);
   color: var(--gold);
   font-family: var(--font-mono);
-  font-size: clamp(27px, 8vw, 38px);
+  font-size: calc((clamp(27px, 8vw, 38px)) * var(--text-scale, 1));
   font-weight: 600;
   letter-spacing: 0.22em;
   text-align: center;

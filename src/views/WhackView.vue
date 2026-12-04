@@ -294,7 +294,7 @@ onBeforeUnmount(() => {
 .whack-head .eyebrow {
   margin-right: 2px;
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .whack-clock strong,
@@ -302,14 +302,14 @@ onBeforeUnmount(() => {
 .whack-combo strong {
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 24px;
+  font-size: calc((24px) * var(--text-scale, 1));
   font-weight: 400;
 }
 
 .whack-clock span,
 .whack-score em {
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
   font-style: normal;
 }
 
@@ -426,18 +426,18 @@ onBeforeUnmount(() => {
 
 .whack-overlay .eyebrow {
   color: #e2b96f;
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .whack-overlay strong {
   font-family: var(--font-display);
-  font-size: 28px;
+  font-size: calc((28px) * var(--text-scale, 1));
   font-weight: 500;
 }
 
 .whack-overlay p {
   color: var(--muted);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
 }
 
 .whack-overlay .btn {
@@ -457,18 +457,18 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 5px 12px;
   color: var(--faint);
-  font-size: 9px;
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .whack-misses {
   color: var(--faint);
-  font-size: 8px;
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .tip-card p {
   margin-bottom: 9px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: calc((10px) * var(--text-scale, 1));
   line-height: 1.7;
 }
 
@@ -490,7 +490,7 @@ onBeforeUnmount(() => {
   }
 
   .whack-head strong {
-    font-size: 19px;
+    font-size: calc((19px) * var(--text-scale, 1));
   }
 
   .whack-foot {
