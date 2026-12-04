@@ -141,7 +141,7 @@ const mobileApi = !api && hasWebSocket
       async host() {
         return { ok: false, error: '手机端请由电脑创建房间，手机加入即可' }
       },
-      join({ host, port, password, name = '手机玩家', timeout = 10000 } = {}) {
+      join({ host, port, password, name = '玩家', timeout = 10000 } = {}) {
         return new Promise((resolve) => {
           const targetHost = String(host || '').trim().replace(/^wss?:\/\//, '').replace(/\/.*$/, '')
           const targetPort = Number(port)
@@ -277,7 +277,7 @@ function p2pPeerId() {
   return `p2p-${p2pPeerSeq}`
 }
 
-function closeP2P(reason = '手机直连已断开') {
+function closeP2P(reason = '房间码直连已断开') {
   const sessions = new Set()
   for (const session of p2pSessions.values()) sessions.add(session)
   if (p2pGuestSession) sessions.add(p2pGuestSession)
@@ -301,8 +301,8 @@ function p2pHandlers(role, peerId, name) {
         notifyPeer({ type: 'joined', peerId, name })
       } else {
         lanState.status = 'joined'
-        lanState.peers = [{ peerId: 'host', name: '手机房主' }]
-        notifyPeer({ type: 'joined', peerId: 'host', name: '手机房主' })
+        lanState.peers = [{ peerId: 'host', name: '房主' }]
+        notifyPeer({ type: 'joined', peerId: 'host', name: '房主' })
       }
     },
     onMessage({ event, payload }) {
@@ -329,7 +329,7 @@ function p2pHandlers(role, peerId, name) {
         p2pGuestSession = null
         if (p2pRole === 'guest' && lanState.transport === 'p2p') {
           p2pRole = null
-          handleEvent({ type: 'closed', reason: '手机直连已断开' })
+          handleEvent({ type: 'closed', reason: '房间码直连已断开' })
         }
       }
     },
@@ -340,7 +340,7 @@ function p2pHandlers(role, peerId, name) {
 }
 
 async function createP2PHost(options = {}) {
-  if (!p2pSupported) return { ok: false, error: '当前浏览器不支持手机直连' }
+  if (!p2pSupported) return { ok: false, error: '当前设备不支持房间码直连' }
   closePeer()
   closeP2P()
   resetState()
@@ -348,7 +348,7 @@ async function createP2PHost(options = {}) {
   const maxPeers = Math.max(1, Math.min(3, Number(options.maxPeers) || 1))
   const roomId = p2pRoomId()
   const peerId = p2pPeerId()
-  const name = `手机玩家 ${p2pPeerSeq}`
+  const name = `玩家 ${p2pPeerSeq}`
   const session = new P2PSession('host', p2pHandlers('host', peerId, name), roomId)
   p2pRole = 'host'
   p2pSessions.set(peerId, session)
@@ -368,14 +368,14 @@ async function createP2PHost(options = {}) {
     p2pInviteSession = null
     p2pInvitePeerId = null
     p2pRole = null
-    lanState.error = error?.message || '创建手机房间失败'
+    lanState.error = error?.message || '创建直连房间失败'
     return { ok: false, error: lanState.error }
   }
 }
 
 async function inviteNextP2P() {
   if (p2pRole !== 'host' || lanState.transport !== 'p2p') {
-    return { ok: false, error: '当前没有手机房主房间' }
+    return { ok: false, error: '当前没有房主房间' }
   }
   if (lanState.peers.length >= lanState.maxPeers) {
     return { ok: false, error: '玩家已经到齐' }
@@ -385,7 +385,7 @@ async function inviteNextP2P() {
   }
   lanState.error = ''
   const peerId = p2pPeerId()
-  const name = `手机玩家 ${p2pPeerSeq}`
+  const name = `玩家 ${p2pPeerSeq}`
   const session = new P2PSession('host', p2pHandlers('host', peerId, name), lanState.roomId)
   p2pSessions.set(peerId, session)
   p2pInviteSession = session
@@ -404,7 +404,7 @@ async function inviteNextP2P() {
 }
 
 async function acceptP2POffer(offerCode) {
-  if (!p2pSupported) return { ok: false, error: '当前浏览器不支持手机直连' }
+  if (!p2pSupported) return { ok: false, error: '当前设备不支持房间码直连' }
   closePeer()
   closeP2P()
   resetState()
@@ -444,17 +444,17 @@ async function completeP2PAnswer(answerCode) {
     }
     return { ok: true }
   } catch (error) {
-    lanState.error = error?.message || '手机直连失败'
+    lanState.error = error?.message || '房间码直连失败'
     return { ok: false, error: lanState.error }
   }
 }
 
 function sendP2P(event, payload, peerId = null) {
   if (p2pRole === 'guest') {
-    if (!p2pGuestSession) return Promise.resolve({ ok: false, error: '手机直连未就绪' })
+    if (!p2pGuestSession) return Promise.resolve({ ok: false, error: '房间码直连未就绪' })
     return Promise.resolve(p2pGuestSession.send(event, payload))
   }
-  if (p2pRole !== 'host') return Promise.resolve({ ok: false, error: '手机直连未就绪' })
+  if (p2pRole !== 'host') return Promise.resolve({ ok: false, error: '房间码直连未就绪' })
   if (peerId) {
     const session = p2pSessions.get(peerId)
     if (!session) return Promise.resolve({ ok: false, error: '该玩家已断开' })
@@ -470,7 +470,7 @@ function sendP2P(event, payload, peerId = null) {
   return Promise.resolve(ok ? { ok: true } : { ok: false, error: '部分玩家发送失败' })
 }
 
-function closePeer(reason = '手机直连已断开') {
+function closePeer(reason = '房间码直连已断开') {
   if (!peerRoom) return
   const room = peerRoom
   peerRoom = null
@@ -525,7 +525,7 @@ function peerHandlers(role) {
 }
 
 async function createPeerHost(options = {}) {
-  if (!p2pSupported) return { ok: false, error: '当前浏览器不支持手机直连' }
+  if (!p2pSupported) return { ok: false, error: '当前设备不支持房间码直连' }
   closePeer()
   closeP2P()
   resetState()
@@ -550,13 +550,13 @@ async function createPeerHost(options = {}) {
     lanState.transport = null
     room.close('创建房间失败')
     peerRoom = null
-    lanState.error = error?.message || '创建手机房间失败'
+    lanState.error = error?.message || '创建直连房间失败'
     return { ok: false, error: lanState.error }
   }
 }
 
 async function joinPeerRoom({ code, name = '玩家' } = {}) {
-  if (!p2pSupported) return { ok: false, error: '当前浏览器不支持手机直连' }
+  if (!p2pSupported) return { ok: false, error: '当前设备不支持房间码直连' }
   const roomCode = String(code || '').trim().toUpperCase()
   if (!/^[A-Z2-9]{4,8}$/.test(roomCode)) return { ok: false, error: '请输入 4–8 位房间码' }
   closePeer()
@@ -586,13 +586,13 @@ async function joinPeerRoom({ code, name = '玩家' } = {}) {
     lanState.transport = null
     room.close('加入房间失败')
     peerRoom = null
-    lanState.error = error?.message || '加入手机房间失败'
+    lanState.error = error?.message || '加入直连房间失败'
     return { ok: false, error: lanState.error }
   }
 }
 
 function sendPeer(event, payload, peerId = null) {
-  if (!peerRoom) return Promise.resolve({ ok: false, error: '手机直连未就绪' })
+  if (!peerRoom) return Promise.resolve({ ok: false, error: '房间码直连未就绪' })
   return Promise.resolve(peerRoom.send(event, payload, peerId))
 }
 
@@ -601,7 +601,7 @@ export function useLan() {
 
   async function host(options) {
     bind()
-    if (!api) return { ok: false, error: '手机端请使用手机直连，或加入电脑房间' }
+    if (!api) return { ok: false, error: '当前网页端请使用房间码直连，或加入电脑房间' }
     closePeer()
     closeP2P()
     lanState.error = ''

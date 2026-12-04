@@ -6,7 +6,7 @@ const STORAGE_KEY = 'yijian.locale.v1'
 const messages = {
   zh: {
     'nav.hall': '大厅',
-    'nav.local': '本地 / 局域网',
+    'nav.local': '本地 / 联机',
     'nav.theme': '界面风格',
     'nav.settings': '设置',
     'nav.soundOn': '关闭音效',
@@ -57,7 +57,7 @@ const messages = {
     'card.unfavorite': '取消收藏{name}',
     'shell.back': '大厅',
     'shell.rules': '规则',
-    'shell.local': '本机 / 局域网 · 无需互联网',
+    'shell.local': '本机 / 局域网 / 房间码',
     'shell.saved': '对局数据自动保存在本地',
     'shell.rulesTitle': '{name} · 规则',
     'shell.rulesTip': '提示：随时可以点击顶部「规则」再次查看，对局不会中断。',
@@ -106,7 +106,7 @@ const messages = {
   },
   en: {
     'nav.hall': 'Hall',
-    'nav.local': 'Local / LAN',
+    'nav.local': 'Local / Online',
     'nav.theme': 'Appearance',
     'nav.settings': 'Settings',
     'nav.soundOn': 'Mute sound',
@@ -157,7 +157,7 @@ const messages = {
     'card.unfavorite': 'Remove {name} from favorites',
     'shell.back': 'Hall',
     'shell.rules': 'Rules',
-    'shell.local': 'Local / LAN · offline',
+    'shell.local': 'Local / LAN / room code',
     'shell.saved': 'Game data is saved on this device',
     'shell.rulesTitle': '{name} · Rules',
     'shell.rulesTip': 'Tip: open Rules from the top bar at any time. Your game will not be interrupted.',

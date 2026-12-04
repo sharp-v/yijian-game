@@ -74,7 +74,7 @@ function friendlyPeerError(error) {
     return '配对服务器连接失败，请检查网络后重试'
   }
   if (type === 'browser-incompatible') return '当前浏览器不支持 WebRTC 联机'
-  return error?.message || '手机直连失败'
+  return error?.message || '房间码直连失败'
 }
 
 export class PeerRoom {
@@ -138,7 +138,7 @@ export class PeerRoom {
       if (this.closed) return
       connection.send({ type: 'hello', name: this.name, role: this.role })
       if (this.role === 'host') {
-        this.handlers.onPeerOpen?.({ peerId, name: '手机玩家' })
+        this.handlers.onPeerOpen?.({ peerId, name: '玩家' })
       } else {
         this.hostConnection = connection
         this.handlers.onHostOpen?.({ hostName: '房主' })
@@ -147,7 +147,7 @@ export class PeerRoom {
     connection.on('data', (data) => {
       if (!data || typeof data !== 'object') return
       if (data.type === 'hello') {
-        const remoteName = String(data.name || '').trim().slice(0, 20) || (this.role === 'host' ? '手机玩家' : '房主')
+        const remoteName = String(data.name || '').trim().slice(0, 20) || (this.role === 'host' ? '玩家' : '房主')
         if (this.role === 'host') {
           this.handlers.onPeerName?.({ peerId, name: remoteName })
         } else {
@@ -169,7 +169,7 @@ export class PeerRoom {
       this.handlers.onPeerClose?.(peerId)
     })
     connection.on('error', () => {
-      this.handlers.onError?.('手机直连发生错误')
+      this.handlers.onError?.('房间码直连发生错误')
     })
     if (isHostConnection) this.hostConnection = connection
   }
@@ -177,7 +177,7 @@ export class PeerRoom {
   send(event, payload, peerId = null) {
     const encoded = { type: 'game', event, payload }
     if (this.role === 'guest') {
-      if (!this.hostConnection?.open) return { ok: false, error: '手机直连尚未就绪' }
+      if (!this.hostConnection?.open) return { ok: false, error: '房间码直连尚未就绪' }
       this.hostConnection.send(encoded)
       return { ok: true }
     }
@@ -196,7 +196,7 @@ export class PeerRoom {
     return ok ? { ok: true } : { ok: false, error: '还没有玩家连接' }
   }
 
-  close(reason = '手机直连已断开') {
+  close(reason = '房间码直连已断开') {
     if (this.closed) return
     this.closed = true
     for (const connection of this.connections.values()) {

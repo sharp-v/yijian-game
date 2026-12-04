@@ -13,7 +13,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'start'])
 const lan = useLan()
-const p2pAvailable = computed(() => lan.canP2P && !lan.canHost)
+const p2pAvailable = computed(() => lan.canP2P)
 
 function randomPassword() {
   return String(Math.floor(100000 + Math.random() * 900000))
@@ -276,12 +276,12 @@ function close() {
 
       <div v-if="!hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling" class="lan-tabs">
         <button v-if="lan.canHost" type="button" :class="{ active: tab === 'host' }" @click="tab = 'host'; localError = ''">创建房间</button>
-        <button v-if="p2pAvailable" type="button" :class="{ active: tab === 'p2p' }" @click="tab = 'p2p'; localError = ''">手机直连</button>
+        <button v-if="p2pAvailable" type="button" :class="{ active: tab === 'p2p' }" @click="tab = 'p2p'; localError = ''">房间码直连</button>
         <button type="button" :class="{ active: tab === 'join' }" @click="tab = 'join'; localError = ''">加入房间</button>
       </div>
 
-      <p v-if="!lan.canHost && !hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling" class="lan-mobile-only">
-        {{ tab === 'p2p' ? '2–4 台手机打开同一款游戏。房主创建房间码，其他人输入房间码即可加入，不需要电脑。' : '手机 / 平板端也可以加入电脑创建的房间；电脑版负责创建房间和校验对局。' }}
+      <p v-if="tab === 'p2p' && !hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling" class="lan-mobile-only">
+        电脑和手机都可以创建 6 位房间码，其他设备输入同一个房间码即可加入；不需要电脑当服务器，配对阶段需要联网。
       </p>
 
       <template v-if="tab === 'p2p' && p2pAvailable && !peerHosting && !peerGuestSignaling && !joined">
@@ -289,12 +289,12 @@ function close() {
           <div class="p2p-choice">
             <button class="p2p-choice-btn" type="button" @click="createPeerRoom">
               <span class="p2p-choice-icon">◌</span>
-              <strong>创建手机房间</strong>
+              <strong>创建直连房间</strong>
               <em>生成 6 位房间码</em>
             </button>
             <button class="p2p-choice-btn" type="button" @click="p2pMode = 'join'; localError = ''">
               <span class="p2p-choice-icon">⌁</span>
-              <strong>加入手机房间</strong>
+              <strong>加入直连房间</strong>
               <em>输入房主的房间码</em>
             </button>
           </div>
@@ -356,8 +356,8 @@ function close() {
         <div class="lan-room-head">
           <span class="status-dot" :class="{ thinking: !peerAllReady }"></span>
           <div>
-            <strong>{{ peerAllReady ? '手机直连已连接' : '手机房间已创建' }}</strong>
-            <span>房间码 {{ lan.state.roomId }} · 手机直连</span>
+            <strong>{{ peerAllReady ? '房间码直连已连接' : '直连房间已创建' }}</strong>
+            <span>房间码 {{ lan.state.roomId }} · 点对点直连</span>
           </div>
         </div>
 
@@ -542,7 +542,7 @@ function close() {
 
       <p v-if="errorText" class="lan-error">{{ errorText }}</p>
       <p v-if="!hosting && !joined" class="lan-security">
-        {{ tab === 'p2p' ? '两台手机都需要联网完成配对；棋局数据点对点传输，房间码只发给一起对局的人。' : '仅在同一局域网内使用；请勿把口令发给不可信的人。' }}
+        {{ tab === 'p2p' ? '电脑和手机都需要联网完成配对；棋局数据点对点传输，房间码只发给一起对局的人。' : '仅在同一局域网内使用；请勿把口令发给不可信的人。' }}
       </p>
     </template>
   </BaseModal>
