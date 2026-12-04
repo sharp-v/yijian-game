@@ -30,6 +30,7 @@ const views = {
   mastermind: defineAsyncComponent(() => import('./views/MastermindView.vue')),
   pegsolitaire: defineAsyncComponent(() => import('./views/PegSolitaireView.vue')),
   chess: defineAsyncComponent(() => import('./views/ChessView.vue')),
+  checkers: defineAsyncComponent(() => import('./views/CheckersView.vue')),
 }
 
 function idFromHash() {

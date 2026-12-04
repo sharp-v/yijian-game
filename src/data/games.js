@@ -421,6 +421,25 @@ export const games = [
       '人机模式三档 AI；双人模式在同一设备轮流走棋。',
     ],
   },
+  {
+    id: 'checkers',
+    name: '跳棋',
+    en: 'CHECKERS',
+    category: '棋类',
+    accent: '#d98b72',
+    accentSoft: 'rgba(217, 139, 114, 0.16)',
+    tagline: '斜线跳跃，吃子升王',
+    description: '8×8 英式跳棋。斜线走子、强制吃子、连续跳吃和升王，内置三档 AI。',
+    tags: ['人机对战', '强制吃子', '升王'],
+    players: '1 人',
+    duration: '5–20 分钟',
+    rules: [
+      '红棋向上、黑棋向下，棋子只能沿斜线走一格。',
+      '相邻斜线有对方棋子且越过后的落点为空时，必须跳吃；可以连续跳。',
+      '棋子到达对方底线升为王，王可以前后左右斜线移动和吃子。',
+      '对方棋子被吃光或没有任何合法走法即获胜。',
+    ],
+  },
 ]
 
 export const gameMap = Object.fromEntries(games.map((game) => [game.id, game]))
