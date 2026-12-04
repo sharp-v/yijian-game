@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
+import LandscapeGate from '../components/LandscapeGate.vue'
 import PlayingCard from '../components/PlayingCard.vue'
 import DouDizhuOnlineView from './DouDizhuOnlineView.vue'
 import {
@@ -663,6 +664,7 @@ onBeforeUnmount(() => {
       @home="$emit('back')"
     />
   </GameShell>
+  <LandscapeGate game-name="斗地主" />
 </template>
 
 <style scoped>

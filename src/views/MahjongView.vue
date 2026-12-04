@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
 import LanModal from '../components/LanModal.vue'
+import LandscapeGate from '../components/LandscapeGate.vue'
 import MahjongTile from '../components/MahjongTile.vue'
 import {
   MAHJONG_VARIANTS,
@@ -1004,6 +1005,7 @@ onBeforeUnmount(() => {
       @home="$emit('back')"
     />
   </GameShell>
+  <LandscapeGate game-name="麻将" />
 </template>
 
 <style scoped>

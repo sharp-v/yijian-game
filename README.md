@@ -305,6 +305,16 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 
 ![麻将联机玩法配置](docs/screenshots/mahjong-variants.png)
 
+## 斗地主 / 麻将移动端横屏
+
+手机进入斗地主或麻将时默认尝试横屏：
+
+- **Capacitor 原生 App**：通过 `@capacitor/screen-orientation` 自动锁定横屏，离开游戏后恢复
+- **手机浏览器**：自动尝试全屏 + 横屏锁定；浏览器不允许自动全屏时，显示「横屏全屏」按钮，点一下即可
+- 如果设备或浏览器不支持方向锁定，会提示手动旋转手机
+- 仍可点「继续竖屏」保持竖屏游玩
+- 其他游戏不受影响
+
 ## 显示大小与长辈模式
 
 标题栏设置里新增「显示」：
@@ -450,6 +460,7 @@ game-hall/
 │  │  ├─ names.js           # 同名玩家区分标记
 │  │  ├─ online-options.js  # 步时 / 局时 / 悔棋配置
 │  │  ├─ online-clock.js    # 联机倒计时与超时
+│  │  ├─ landscape.js       # 斗地主 / 麻将移动端横屏
 │  │  ├─ audio.js           # Web Audio 音效、背景音乐与音量
 │  │  └─ stats.js           # 本地统计
 │  ├─ views/                # 游戏视图（含三人斗地主 / 四人麻将联机牌桌）
