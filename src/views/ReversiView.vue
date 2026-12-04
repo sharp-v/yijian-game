@@ -60,11 +60,14 @@ const difficultyLabel = computed(
 )
 const lanSideLabel = computed(() => (lanSide.value === REVERSI_BLACK ? '黑方' : '白方'))
 const currentName = computed(() => (match.turn === REVERSI_BLACK ? '黑方' : '白方'))
+const lanOpponentName = computed(() =>
+  lanRole.value === 'host' ? lan.state.peers[0]?.name || '对手' : lan.state.hostName || '房主',
+)
 const statusText = computed(() => {
   if (match.winner) return `${playerLabel(match.winner)}获胜`
   if (match.draw) return '双方无子可下 · 和棋'
   if (match.thinking) return 'AI 正在算棋'
-  if (lanActive.value) return match.turn === lanSide.value ? '轮到你落子' : '等待对手落子'
+  if (lanActive.value) return match.turn === lanSide.value ? '轮到你落子' : `等待${lanOpponentName.value}落子`
   if (mode.value === 'ai') return match.turn === REVERSI_BLACK ? '轮到你落子' : 'AI 回合'
   return `${currentName.value}落子`
 })

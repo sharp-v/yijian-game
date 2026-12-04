@@ -57,6 +57,9 @@ const difficultyLabel = computed(
   () => CONNECT4_LEVELS.find((item) => item.id === difficulty.value)?.label ?? '进阶',
 )
 const lanSideLabel = computed(() => (lanSide.value === CONNECT4_ONE ? '黑方' : '白方'))
+const lanOpponentName = computed(() =>
+  lanRole.value === 'host' ? lan.state.peers[0]?.name || '对手' : lan.state.hostName || '房主',
+)
 const winCells = computed(() => {
   if (!match.winner) return new Set()
   return new Set(match.winner.line.map(({ row, col }) => `${row}-${col}`))
@@ -67,7 +70,7 @@ const statusText = computed(() => {
   if (match.draw) return '棋盘已满 · 和棋'
   if (match.thinking) return 'AI 正在算棋'
   if (lanActive.value) {
-    return match.turn === lanSide.value ? '轮到你落子' : `等待${lanRole.value === 'host' ? '挑战者' : '房主'}落子`
+    return match.turn === lanSide.value ? '轮到你落子' : `等待${lanOpponentName.value}落子`
   }
   if (mode.value === 'ai') return match.turn === CONNECT4_ONE ? '轮到你落子' : 'AI 回合'
   return match.turn === CONNECT4_ONE ? '黑方落子' : '白方落子'

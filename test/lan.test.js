@@ -37,15 +37,17 @@ test('LAN service authenticates and relays messages both ways', async () => {
   host.on('event', (event) => hostEvents.push(event))
   guest.on('event', (event) => guestEvents.push(event))
 
-  const hosted = await host.host({ port: 0, password: 'yijian-lan', maxPeers: 1 })
+  const hosted = await host.host({ port: 0, password: 'yijian-lan', maxPeers: 1, name: 'Alice' })
   assert.equal(hosted.ok, true)
   assert.ok(hosted.port > 0)
   assert.match(hosted.roomId, /^[A-Z2-9]{6}$/)
 
-  const joined = await guest.join({ host: '127.0.0.1', port: hosted.port, password: 'yijian-lan' })
+  const joined = await guest.join({ host: '127.0.0.1', port: hosted.port, password: 'yijian-lan', name: 'Bob' })
   assert.equal(joined.ok, true)
   assert.equal(joined.roomId, hosted.roomId)
-  await waitFor(() => hostEvents.find((event) => event.type === 'peer-joined'), 4000, 'peer joined')
+  assert.equal(joined.hostName, 'Alice')
+  const joinedEvent = await waitFor(() => hostEvents.find((event) => event.type === 'peer-joined'), 4000, 'peer joined')
+  assert.equal(joinedEvent.name, 'Bob')
 
   host.send('hello', { value: 1 })
   const incoming = await waitFor(
@@ -147,6 +149,7 @@ test('mobile WebSocket guest can join a PC room and exchange messages', async ()
 
   assert.equal(challenge.room, hosted.roomId)
   assert.equal(welcome.room, hosted.roomId)
+  assert.equal(welcome.name, '房主')
   const joined = await waitFor(() => hostEvents.find((event) => event.type === 'peer-joined'))
   assert.equal(joined.name, '手机玩家')
 

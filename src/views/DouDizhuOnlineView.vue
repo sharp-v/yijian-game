@@ -261,7 +261,10 @@ function beginHostedGame() {
   active.value = true
   myIndex.value = 0
   mySlot.value = 0
-  names.value = ['房主', '玩家一', '玩家二']
+  names.value = [
+    lan.state.selfName || '房主',
+    ...lan.state.peers.slice(0, 2).map((peer) => peer.name || '玩家'),
+  ]
   peerSlots = {}
   roomBroken.value = false
   lan.state.peers.slice(0, 2).forEach((peer, index) => {

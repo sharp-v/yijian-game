@@ -113,6 +113,7 @@ class LanService extends EventEmitter {
     this.pending = new Set()
     this.maxPeers = 1
     this.peerId = null
+    this.hostName = '房主'
     this.peerSequence = 0
     this.intentionalClose = false
     this.guestConnected = false
@@ -156,6 +157,7 @@ class LanService extends EventEmitter {
     this.salt = crypto.randomBytes(16).toString('hex')
     this.expectedProof = proofFor(password, this.roomId, this.salt)
     this.maxPeers = Math.max(1, Math.min(7, Number(maxPeers) || 1))
+    this.hostName = typeof name === 'string' && name.trim() ? name.trim().slice(0, 20) : '房主'
     this.peerId = 'host'
     this.intentionalClose = false
 
@@ -288,7 +290,7 @@ class LanService extends EventEmitter {
           this.roomId = message.room
           this.peerId = message.peerId
           this.guestConnected = true
-          finish({ ok: true, roomId: this.roomId, peerId: this.peerId })
+          finish({ ok: true, roomId: this.roomId, peerId: this.peerId, hostName: message.name || '房主' })
           this.emitEvent({ type: 'connected', roomId: this.roomId, peerId: this.peerId })
           return
         }
@@ -380,7 +382,7 @@ class LanService extends EventEmitter {
         pending.peerId = peerId
         pending.name = typeof message.name === 'string' ? message.name.slice(0, 24) : fallbackName
         this.peers.set(peerId, pending)
-        writeFrame(socket, { t: 'welcome', v: PROTOCOL_VERSION, peerId, room: this.roomId })
+        writeFrame(socket, { t: 'welcome', v: PROTOCOL_VERSION, peerId, room: this.roomId, name: this.hostName })
         this.emitEvent({ type: 'peer-joined', peerId, name: pending.name })
         return
       }
@@ -459,7 +461,7 @@ class LanService extends EventEmitter {
         pending.peerId = peerId
         pending.name = typeof message.name === 'string' ? message.name.slice(0, 24) : fallbackName
         this.wsPeers.set(peerId, pending)
-        writeWs(socket, { t: 'welcome', v: PROTOCOL_VERSION, peerId, room: this.roomId })
+        writeWs(socket, { t: 'welcome', v: PROTOCOL_VERSION, peerId, room: this.roomId, name: this.hostName })
         this.emitEvent({ type: 'peer-joined', peerId, name: pending.name })
         return
       }

@@ -178,7 +178,7 @@ function beginGuestGame(payload) {
   lanActive.value = true
   lanRole.value = 'guest'
   lanSide.value = payload.side === BLACK ? BLACK : WHITE
-  lanOpponentName.value = '房主'
+  lanOpponentName.value = lan.state.hostName || lan.state.peers[0]?.name || '房主'
   lanNotice.value = ''
   lanOpen.value = false
   match.mode = 'pvp'

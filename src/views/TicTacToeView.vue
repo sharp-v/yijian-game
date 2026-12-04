@@ -55,11 +55,14 @@ const difficultyLabel = computed(
   () => TIC_LEVELS.find((item) => item.id === difficulty.value)?.label ?? '进阶',
 )
 const lanSideLabel = computed(() => (lanSide.value === TIC_X ? 'X' : 'O'))
+const lanOpponentName = computed(() =>
+  lanRole.value === 'host' ? lan.state.peers[0]?.name || '对手' : lan.state.hostName || '房主',
+)
 const statusText = computed(() => {
   if (match.winner) return `${playerLabel(match.winner.player)} 获胜`
   if (match.draw) return '棋盘已满 · 平局'
   if (match.thinking) return 'AI 正在算棋'
-  if (lanActive.value) return match.turn === lanSide.value ? '轮到你落子' : '等待对手落子'
+  if (lanActive.value) return match.turn === lanSide.value ? '轮到你落子' : `等待${lanOpponentName.value}落子`
   if (mode.value === 'ai') return match.turn === TIC_X ? '轮到你落子' : 'AI 回合'
   return `${playerLabel(match.turn)} 落子`
 })

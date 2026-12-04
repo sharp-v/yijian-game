@@ -16,6 +16,18 @@ function randomPassword() {
   return String(Math.floor(100000 + Math.random() * 900000))
 }
 
+const NICKNAME_KEY = 'yijian.nickname.v1'
+function readNickname() {
+  try {
+    const stored = localStorage.getItem(NICKNAME_KEY)
+    if (stored && stored.trim()) return stored.trim().slice(0, 12)
+  } catch {
+    /* noop */
+  }
+  return `玩家${Math.floor(100 + Math.random() * 900)}`
+}
+
+const nickname = ref(readNickname())
 const tab = ref(lan.canHost ? 'host' : (p2pAvailable.value ? 'p2p' : 'join'))
 const port = ref('8765')
 const password = ref(randomPassword())
@@ -30,6 +42,7 @@ const p2pOffer = ref('')
 const p2pAnswer = ref('')
 const p2pInput = ref('')
 const p2pAnswerInput = ref('')
+const peerCodeInput = ref('')
 
 const hosting = computed(() => lan.state.mode === 'host' && lan.state.status === 'hosting')
 const joined = computed(() => lan.state.mode === 'guest' && lan.state.status === 'joined')
@@ -38,6 +51,11 @@ const p2pAllReady = computed(() => p2pHosting.value && lan.state.peers.length >=
 const p2pGuestSignaling = computed(
   () => lan.state.transport === 'p2p' && lan.state.mode === 'guest' && lan.state.status === 'signaling',
 )
+const peerHosting = computed(() => lan.state.transport === 'peer' && lan.state.mode === 'host')
+const peerGuestSignaling = computed(
+  () => lan.state.transport === 'peer' && lan.state.mode === 'guest' && lan.state.status === 'signaling',
+)
+const peerAllReady = computed(() => peerHosting.value && lan.state.peers.length >= props.maxPeers)
 const peerReady = computed(() => lan.state.peers.length >= props.maxPeers)
 const errorText = computed(() => localError.value || lan.state.error)
 const hostAddress = computed(() => {
@@ -59,8 +77,24 @@ function validatePort(value) {
   return parsed
 }
 
+function nicknameValid() {
+  const value = nickname.value.trim()
+  if (value.length < 2 || value.length > 12) {
+    localError.value = '昵称需要 2–12 个字符'
+    return false
+  }
+  nickname.value = value
+  try {
+    localStorage.setItem(NICKNAME_KEY, value)
+  } catch {
+    /* noop */
+  }
+  return true
+}
+
 async function startHosting() {
   localError.value = ''
+  if (!nicknameValid()) return
   const targetPort = validatePort(port.value)
   if (targetPort === null) return
   if (password.value.trim().length < 4) {
@@ -72,7 +106,7 @@ async function startHosting() {
     port: targetPort,
     password: password.value.trim(),
     maxPeers: props.maxPeers,
-    name: '房主',
+    name: nickname.value,
   })
   busy.value = false
   if (!result.ok) localError.value = result.error
@@ -80,6 +114,7 @@ async function startHosting() {
 
 async function joinHosting() {
   localError.value = ''
+  if (!nicknameValid()) return
   const targetPort = validatePort(joinPort.value)
   if (targetPort === null) return
   if (!joinHost.value.trim()) {
@@ -95,7 +130,7 @@ async function joinHosting() {
     host: joinHost.value.trim(),
     port: targetPort,
     password: joinPassword.value.trim(),
-    name: '挑战者',
+    name: nickname.value,
   })
   busy.value = false
   if (!result.ok) localError.value = result.error
@@ -107,6 +142,32 @@ function resetP2PFields() {
   p2pAnswer.value = ''
   p2pInput.value = ''
   p2pAnswerInput.value = ''
+  peerCodeInput.value = ''
+}
+
+async function createPeerRoom() {
+  localError.value = ''
+  if (!nicknameValid()) return
+  p2pMode.value = 'host'
+  busy.value = true
+  const result = await lan.peerHost({ maxPeers: props.maxPeers, name: nickname.value })
+  busy.value = false
+  if (!result.ok) localError.value = result.error
+}
+
+async function joinPeerRoom() {
+  localError.value = ''
+  if (!nicknameValid()) return
+  const code = peerCodeInput.value.trim().toUpperCase()
+  if (!/^[A-Z2-9]{4,8}$/.test(code)) {
+    localError.value = '请输入 4–8 位房间码'
+    return
+  }
+  p2pMode.value = 'join'
+  busy.value = true
+  const result = await lan.peerJoin({ code, name: nickname.value })
+  busy.value = false
+  if (!result.ok) localError.value = result.error
 }
 
 async function createP2PRoom() {
@@ -210,83 +271,84 @@ function close() {
     </div>
 
     <template v-else>
-      <div v-if="!hosting && !joined && !p2pHosting && !p2pGuestSignaling" class="lan-tabs">
+      <div v-if="!hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling" class="lan-nickname">
+        <label>
+          <span>我的昵称</span>
+          <input v-model="nickname" type="text" maxlength="12" autocomplete="off" placeholder="2–12 个字符" @change="nicknameValid" />
+        </label>
+        <span class="lan-nickname-hint">联机时其他玩家会看到这个名字</span>
+      </div>
+
+      <div v-if="!hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling" class="lan-tabs">
         <button v-if="lan.canHost" type="button" :class="{ active: tab === 'host' }" @click="tab = 'host'; localError = ''">创建房间</button>
         <button v-if="p2pAvailable" type="button" :class="{ active: tab === 'p2p' }" @click="tab = 'p2p'; localError = ''">手机直连</button>
         <button type="button" :class="{ active: tab === 'join' }" @click="tab = 'join'; localError = ''">加入房间</button>
       </div>
 
-      <p v-if="!lan.canHost && !hosting && !joined && !p2pHosting && !p2pGuestSignaling" class="lan-mobile-only">
-        {{ tab === 'p2p' ? '2–4 台手机打开同一款游戏，一台创建配对码，其余手机依次加入，不需要电脑。' : '手机 / 平板端也可以加入电脑创建的房间；电脑版负责创建房间和校验对局。' }}
+      <p v-if="!lan.canHost && !hosting && !joined && !p2pHosting && !p2pGuestSignaling && !peerHosting && !peerGuestSignaling" class="lan-mobile-only">
+        {{ tab === 'p2p' ? '2–4 台手机打开同一款游戏。房主创建房间码，其他人输入房间码即可加入，不需要电脑。' : '手机 / 平板端也可以加入电脑创建的房间；电脑版负责创建房间和校验对局。' }}
       </p>
 
-      <template v-if="tab === 'p2p' && p2pAvailable && !p2pHosting && !p2pGuestSignaling && !joined">
+      <template v-if="tab === 'p2p' && p2pAvailable && !peerHosting && !peerGuestSignaling && !joined">
         <template v-if="!p2pMode">
           <div class="p2p-choice">
-            <button class="p2p-choice-btn" type="button" @click="createP2PRoom">
+            <button class="p2p-choice-btn" type="button" @click="createPeerRoom">
               <span class="p2p-choice-icon">◌</span>
               <strong>创建手机房间</strong>
-              <em>生成第一段配对码</em>
+              <em>生成 6 位房间码</em>
             </button>
             <button class="p2p-choice-btn" type="button" @click="p2pMode = 'join'; localError = ''">
               <span class="p2p-choice-icon">⌁</span>
               <strong>加入手机房间</strong>
-              <em>粘贴对方的配对码</em>
+              <em>输入房主的房间码</em>
             </button>
           </div>
         </template>
         <template v-else-if="p2pMode === 'join'">
-            <p class="lan-desc">粘贴房主发来的配对码，生成应答码后发回给对方，等待房主完成连接。</p>
-          <textarea v-model="p2pInput" class="p2p-code" rows="4" placeholder="粘贴配对码（YJ1: 开头）"></textarea>
-          <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="acceptP2PRoom">
-            {{ busy ? '正在生成应答…' : '生成应答码' }}
+          <p class="lan-desc">输入房主屏幕上的房间码，点击加入。不需要复制长配对码。</p>
+          <input
+            v-model="peerCodeInput"
+            class="peer-code-input"
+            type="text"
+            maxlength="8"
+            autocomplete="off"
+            autocapitalize="characters"
+            placeholder="例如 7K2M9Q"
+            @input="peerCodeInput = peerCodeInput.toUpperCase().replace(/[^A-Z2-9]/g, '')"
+            @keyup.enter="joinPeerRoom"
+          />
+          <button class="btn btn-primary lan-submit" type="button" :disabled="busy || !peerCodeInput.trim()" @click="joinPeerRoom">
+            {{ busy ? '正在加入…' : '加入房间' }}
           </button>
           <button class="btn lan-submit" type="button" @click="p2pMode = null; localError = ''">返回</button>
         </template>
         <template v-else>
-          <p class="lan-desc">正在准备配对码，请保持两台手机在同一 Wi-Fi。</p>
-          <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="createP2PRoom">
-            {{ busy ? '正在生成…' : '重新生成配对码' }}
+          <p class="lan-desc">正在向配对服务器申请房间码，请保持网络连接。</p>
+          <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="createPeerRoom">
+            {{ busy ? '正在创建…' : '重新创建房间' }}
           </button>
           <button class="btn lan-submit" type="button" @click="p2pMode = null; localError = ''">返回</button>
         </template>
       </template>
 
-      <template v-else-if="p2pHosting">
+      <template v-else-if="peerHosting">
         <div class="lan-room-head">
-          <span class="status-dot" :class="{ thinking: !p2pAllReady }"></span>
+          <span class="status-dot" :class="{ thinking: !peerAllReady }"></span>
           <div>
-            <strong>{{ p2pAllReady ? '手机直连已连接' : '手机房间已创建' }}</strong>
-            <span>房间号 {{ lan.state.roomId }} · 手机直连</span>
+            <strong>{{ peerAllReady ? '手机直连已连接' : '手机房间已创建' }}</strong>
+            <span>房间码 {{ lan.state.roomId }} · 手机直连</span>
           </div>
         </div>
 
-        <template v-if="!p2pAllReady">
-          <template v-if="p2pOffer">
-            <p class="lan-desc">
-              已连接 {{ lan.state.peers.length }}/{{ props.maxPeers }} 位玩家。把下面的配对码发给下一位玩家，对方生成应答码后粘贴到下面。
-            </p>
-            <span class="lan-section-label">第 {{ lan.state.peers.length + 1 }} 位玩家配对码</span>
-            <textarea class="p2p-code" readonly :value="p2pOffer" rows="5"></textarea>
-            <button class="mini-action p2p-copy" type="button" @click="copyText(p2pOffer)">
-              {{ copied === p2pOffer ? '已复制' : '复制配对码' }}
-            </button>
-
-            <span class="lan-section-label p2p-answer-label">对方返回的应答码</span>
-            <textarea v-model="p2pAnswerInput" class="p2p-code" rows="4" placeholder="粘贴应答码（YJ1: 开头）"></textarea>
-            <button class="btn btn-primary lan-submit" type="button" :disabled="busy || !p2pAnswerInput.trim()" @click="finishP2P">
-              {{ busy ? '正在连接…' : '完成连接' }}
-            </button>
-            <p class="lan-note">配对码包含本次连接的临时信息，只发给正在对局的手机。</p>
-          </template>
-          <template v-else>
-            <div class="lan-waiting">
-              <span class="waiting-line ready"><i class="status-dot"></i>{{ lan.state.peers.length }}/{{ props.maxPeers }} 位玩家已连接</span>
-            </div>
-            <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="inviteNextPlayer">
-              {{ busy ? '正在生成…' : '邀请下一位玩家' }}
-            </button>
-          </template>
+        <template v-if="!peerAllReady">
+          <p class="lan-desc">把这个 6 位房间码告诉其他玩家，他们输入后即可加入。</p>
+          <div class="peer-code-display">{{ lan.state.roomId }}</div>
+          <button class="mini-action p2p-copy" type="button" @click="copyText(lan.state.roomId)">
+            {{ copied === lan.state.roomId ? '已复制' : '复制房间码' }}
+          </button>
+          <div class="lan-waiting">
+            <span class="waiting-line ready"><i class="status-dot"></i>{{ lan.state.peers.length }}/{{ props.maxPeers }} 位玩家已连接</span>
+          </div>
           <div class="lan-actions">
             <button class="btn" type="button" @click="leaveRoom">关闭房间</button>
           </div>
@@ -303,19 +365,15 @@ function close() {
         </template>
       </template>
 
-      <template v-else-if="p2pGuestSignaling">
+      <template v-else-if="peerGuestSignaling">
         <div class="lan-room-head">
           <span class="status-dot thinking"></span>
           <div>
-            <strong>应答码已生成</strong>
-            <span>房间号 {{ lan.state.roomId }} · 手机直连</span>
+            <strong>正在加入房间</strong>
+            <span>房间码 {{ lan.state.roomId }}</span>
           </div>
         </div>
-        <p class="lan-desc">把下面的应答码发回给房主，等房主点击「完成连接」。</p>
-        <textarea class="p2p-code" readonly :value="p2pAnswer" rows="5"></textarea>
-        <button class="mini-action p2p-copy" type="button" @click="copyText(p2pAnswer)">
-          {{ copied === p2pAnswer ? '已复制' : '复制应答码' }}
-        </button>
+        <p class="lan-desc">正在和房主建立点对点连接…</p>
         <div class="lan-actions">
           <button class="btn" type="button" @click="leaveRoom">取消</button>
         </div>
@@ -437,7 +495,7 @@ function close() {
 
       <p v-if="errorText" class="lan-error">{{ errorText }}</p>
       <p v-if="!hosting && !joined" class="lan-security">
-        {{ tab === 'p2p' ? '两台手机需要连接同一个 Wi-Fi；配对码只发给一起对局的人。' : '仅在同一局域网内使用；请勿把口令发给不可信的人。' }}
+        {{ tab === 'p2p' ? '两台手机都需要联网完成配对；棋局数据点对点传输，房间码只发给一起对局的人。' : '仅在同一局域网内使用；请勿把口令发给不可信的人。' }}
       </p>
     </template>
   </BaseModal>
@@ -900,5 +958,92 @@ function close() {
   .p2p-code {
     font-size: 16px;
   }
+}
+.lan-nickname {
+  margin-bottom: 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(var(--accent-rgb), 0.025);
+}
+
+.lan-nickname label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lan-nickname label > span {
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.lan-nickname input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  outline: none;
+  background: var(--field-bg);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.lan-nickname input:focus {
+  border-color: rgba(var(--accent-rgb), 0.5);
+}
+
+.lan-nickname-hint {
+  display: block;
+  margin-top: 5px;
+  color: var(--faint);
+  font-size: 8px;
+}
+
+.peer-code-input {
+  width: 100%;
+  height: 54px;
+  margin-bottom: 10px;
+  padding: 0 12px;
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 8px;
+  outline: none;
+  background: var(--field-bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.peer-code-input:focus {
+  border-color: var(--jade);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
+}
+
+.peer-code-input::placeholder {
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.peer-code-display {
+  margin: 4px 0 9px;
+  padding: 14px 10px;
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  border-radius: 9px;
+  background: var(--field-bg);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: clamp(27px, 8vw, 38px);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-align: center;
 }
 </style>
