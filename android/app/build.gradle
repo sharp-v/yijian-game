@@ -1,5 +1,7 @@
 apply plugin: 'com.android.application'
 
+def debugKeystorePath = System.getenv("YIJIAN_DEBUG_KEYSTORE")
+
 android {
     namespace "com.yijian.gamehall"
     compileSdk rootProject.ext.compileSdkVersion
@@ -16,7 +18,20 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (debugKeystorePath) {
+            debugLocal {
+                storeFile file(debugKeystorePath)
+                storePassword "android"
+                keyAlias "androiddebugkey"
+                keyPassword "android"
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (debugKeystorePath) signingConfig signingConfigs.debugLocal
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
