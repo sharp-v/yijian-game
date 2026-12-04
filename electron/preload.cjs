@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('yijian', {
   toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),
   close: () => ipcRenderer.send('window:close'),
   isMaximized: () => ipcRenderer.invoke('window:is-maximized'),
+  appVersion: () => ipcRenderer.invoke('app:version'),
+  checkUpdate: () => ipcRenderer.invoke('app:check-update'),
   onMaximized: (callback) => {
     const listener = (_event, value) => callback(value)
     ipcRenderer.on('window:maximized', listener)

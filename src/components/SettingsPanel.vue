@@ -1,13 +1,42 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic, sfx } from '../lib/audio'
 import { displayState, resetDisplay, setAllowZoom, setAutoFullscreen, setGamepad, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
 import { localeState, setLocale, t } from '../lib/i18n'
 import { loadNickname, saveNickname } from '../lib/nickname'
+import { APP_VERSION, currentAppVersion, checkAppUpdate } from '../lib/app-update'
 
 const open = ref(false)
 const nicknameDraft = ref(loadNickname())
+const version = ref(APP_VERSION)
+const checkingUpdate = ref(false)
+const updateState = ref({ kind: 'idle', message: '', url: '' })
+
+onMounted(async () => {
+  version.value = await currentAppVersion()
+})
+
+async function checkUpdate() {
+  if (checkingUpdate.value) return
+  checkingUpdate.value = true
+  updateState.value = { kind: 'checking', message: t('settings.checking'), url: '' }
+  const result = await checkAppUpdate({ current: version.value })
+  checkingUpdate.value = false
+  if (!result.ok) {
+    updateState.value = { kind: 'error', message: result.error, url: '' }
+    return
+  }
+  if (result.hasUpdate) {
+    updateState.value = {
+      kind: 'update',
+      message: `${t('settings.newVersion')} ${result.latest}`,
+      url: result.url,
+    }
+  } else {
+    updateState.value = { kind: 'latest', message: t('settings.latest'), url: result.url }
+  }
+}
 
 function persistNickname() {
   const saved = saveNickname(nicknameDraft.value)
@@ -231,6 +260,23 @@ defineExpose({ show })
         />
         <small>{{ t('settings.musicHint') }}</small>
       </label>
+    </section>
+
+    <section class="settings-section update-section">
+      <div class="settings-label">{{ t('settings.about') }}</div>
+      <div class="update-row">
+        <span>{{ t('settings.currentVersion') }} <em>v{{ version }}</em></span>
+        <button class="btn btn-sm" type="button" :disabled="checkingUpdate" @click="checkUpdate">
+          {{ checkingUpdate ? t('settings.checking') : t('settings.checkUpdate') }}
+        </button>
+      </div>
+      <p v-if="updateState.kind !== 'idle'" class="update-message" :class="updateState.kind">
+        {{ updateState.message }}
+        <a v-if="updateState.url && updateState.kind === 'update'" :href="updateState.url" target="_blank" rel="noreferrer">
+          {{ t('settings.download') }}
+        </a>
+      </p>
+      <p class="update-note">{{ t('settings.updateNote') }}</p>
     </section>
 
     <div class="settings-actions">
@@ -521,6 +567,49 @@ input[type='range'] {
 .volume-row small {
   color: var(--faint);
   font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.update-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text-soft);
+  font-size: calc((10px) * var(--text-scale, 1));
+}
+
+.update-row em {
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-style: normal;
+}
+
+.update-message {
+  margin-top: 7px;
+  color: var(--text-soft);
+  font-size: calc((9px) * var(--text-scale, 1));
+  line-height: 1.6;
+}
+
+.update-message a {
+  margin-left: 5px;
+  color: var(--gold);
+  text-decoration: underline;
+}
+
+.update-message.error {
+  color: #e29a8e;
+}
+
+.update-message.update {
+  color: var(--gold);
+}
+
+.update-note {
+  margin-top: 5px;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  line-height: 1.6;
 }
 
 .settings-actions {

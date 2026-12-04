@@ -349,6 +349,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 新增全局手柄支持：方向键/左摇杆映射方向，A 确认，B 取消；设置里可关闭
 - 局域网支持自动发现房间：同一局域网内扫描房主房间，回填 IP 和端口后输口令加入
 - 纸牌、麻将和棋子增加入场动画；跳棋支持方向键 + 回车操作；尊重系统减少动态效果设置
+- 设置新增「关于与更新」：显示版本、检查 GitHub 最新 Release，并提供下载页入口
 
 ## 显示大小与长辈模式
 
@@ -421,11 +422,28 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.2.7-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.2.7-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.2.7-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.2.8-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.2.8-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.2.8-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
+
+### 代码签名
+
+当前仓库不包含证书，默认构建产物未签名。拿到 Windows 代码签名证书后，可以用 electron-builder 的环境变量签名：
+
+```powershell
+$env:CSC_LINK = "C:\path\to\certificate.pfx"
+$env:CSC_KEY_PASSWORD = "..."
+npm run build
+npx electron-builder --win nsis
+```
+
+Android 正式签名需要在 `android/app/build.gradle` 配置 release keystore，并执行 `assembleRelease`；不要使用仓库里的 debug keystore 发布。
+
+### 更新检查
+
+设置里的「检查更新」会读取 GitHub 最新 Release 并比较版本，发现新版本时给出下载页链接。当前不自动下载或替换安装包，避免未签名更新破坏安装。
 
 ## 测试
 
@@ -433,7 +451,7 @@ Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；�
 npm test
 ```
 
-目前包含 **101 个规则 / 网络测试**：
+目前包含 **103 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。

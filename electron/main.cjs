@@ -97,6 +97,34 @@ ipcMain.handle('window:toggle-maximize', () => {
 })
 ipcMain.on('window:close', () => mainWindow?.close())
 ipcMain.handle('window:is-maximized', () => mainWindow?.isMaximized() ?? false)
+ipcMain.handle('app:version', () => app.getVersion())
+ipcMain.handle('app:check-update', async (event) => {
+  if (!fromAppWindow(event)) return { ok: false, error: '无效的调用来源' }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 8000)
+  try {
+    const response = await fetch('https://api.github.com/repos/sharp-v/yijian-game/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Yijian-Game-Hall' },
+      signal: controller.signal,
+    })
+    if (!response.ok) return { ok: false, error: `更新服务返回 ${response.status}` }
+    const release = await response.json()
+    return {
+      ok: true,
+      latest: String(release.tag_name || '').replace(/^v/i, ''),
+      name: release.name || release.tag_name || '',
+      url: release.html_url || 'https://github.com/sharp-v/yijian-game/releases',
+      notes: String(release.body || '').slice(0, 1200),
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error?.name === 'AbortError' ? '检查更新超时' : '暂时无法连接更新服务',
+    }
+  } finally {
+    clearTimeout(timer)
+  }
+})
 
 ipcMain.handle('lan:host', (event, options) => {
   if (!fromAppWindow(event)) return { ok: false, error: '无效的调用来源' }
