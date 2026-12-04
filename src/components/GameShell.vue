@@ -97,9 +97,9 @@ const rulesOpen = ref(false)
 }
 
 .back-link:hover {
-  border-color: rgba(127, 214, 173, 0.28);
+  border-color: rgba(var(--accent-rgb), 0.28);
   color: var(--text);
-  background: rgba(127, 214, 173, 0.05);
+  background: rgba(var(--accent-rgb), 0.05);
 }
 
 .heading {
@@ -175,7 +175,7 @@ const rulesOpen = ref(false)
   justify-content: space-between;
   max-width: 1240px;
   margin: 18px auto 0;
-  color: #53635a;
+  color: var(--faint);
   font-size: 9px;
   letter-spacing: 0.08em;
 }
@@ -190,7 +190,7 @@ const rulesOpen = ref(false)
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #4f7c64;
+  background: var(--jade-deep);
 }
 
 @media (max-width: 900px) {

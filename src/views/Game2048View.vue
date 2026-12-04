@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
     linear-gradient(145deg, rgba(255, 255, 255, 0.035), transparent 45%),
     #18231c;
   box-shadow:
-    inset 0 0 0 1px rgba(227, 240, 228, 0.07),
+    inset 0 0 0 1px rgba(var(--line-rgb), 0.07),
     0 24px 60px rgba(0, 0, 0, 0.32);
   touch-action: none;
   user-select: none;
@@ -390,7 +390,7 @@ onBeforeUnmount(() => {
   color: #35260d;
   font-size: clamp(19px, 3.8vw, 33px);
   box-shadow:
-    0 0 22px rgba(217, 185, 121, 0.16),
+    0 0 22px rgba(var(--gold-rgb), 0.16),
     0 4px 10px rgba(0, 0, 0, 0.24),
     inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
   color: #2c210d;
   font-size: clamp(19px, 3.8vw, 33px);
   box-shadow:
-    0 0 26px rgba(217, 185, 121, 0.2),
+    0 0 26px rgba(var(--gold-rgb), 0.2),
     0 4px 10px rgba(0, 0, 0, 0.24),
     inset 0 0 0 1px rgba(255, 255, 255, 0.42);
 }
@@ -410,7 +410,7 @@ onBeforeUnmount(() => {
   color: #251b08;
   font-size: clamp(18px, 3.5vw, 31px);
   box-shadow:
-    0 0 30px rgba(217, 185, 121, 0.24),
+    0 0 30px rgba(var(--gold-rgb), 0.24),
     0 4px 10px rgba(0, 0, 0, 0.24),
     inset 0 0 0 1px rgba(255, 255, 255, 0.42);
 }
@@ -430,7 +430,7 @@ onBeforeUnmount(() => {
   color: #08251a;
   font-size: clamp(15px, 2.8vw, 25px);
   box-shadow:
-    0 0 40px rgba(127, 214, 173, 0.36),
+    0 0 40px rgba(var(--accent-rgb), 0.36),
     0 4px 12px rgba(0, 0, 0, 0.25),
     inset 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
@@ -453,7 +453,7 @@ kbd {
   height: 17px;
   margin-right: 2px;
   padding: 0 3px;
-  border: 1px solid rgba(227, 240, 228, 0.12);
+  border: 1px solid rgba(var(--line-rgb), 0.12);
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.03);
   color: var(--muted);

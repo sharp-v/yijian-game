@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
 }
 
 .ttt-badge.x {
-  background: rgba(127, 214, 173, 0.12);
+  background: rgba(var(--accent-rgb), 0.12);
   color: #9fe0bc;
 }
 
@@ -448,7 +448,7 @@ onBeforeUnmount(() => {
 
 .lan-badge {
   padding: 2px 6px;
-  border: 1px solid rgba(127, 214, 173, 0.24);
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
   border-radius: 4px;
   color: var(--jade);
   font-family: var(--font-mono);
@@ -468,7 +468,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--line);
   border-radius: 18px;
   background:
-    radial-gradient(360px 280px at 50% 0%, rgba(127, 214, 173, 0.13), transparent 70%),
+    radial-gradient(360px 280px at 50% 0%, rgba(var(--accent-rgb), 0.13), transparent 70%),
     linear-gradient(155deg, #172a24, #0c1812);
   box-shadow: var(--shadow-lg);
 }
@@ -508,7 +508,7 @@ onBeforeUnmount(() => {
 
 .ttt-cell.x {
   color: #9fe0bc;
-  text-shadow: 0 0 18px rgba(127, 214, 173, 0.35);
+  text-shadow: 0 0 18px rgba(var(--accent-rgb), 0.35);
 }
 
 .ttt-cell.o {
@@ -551,8 +551,8 @@ onBeforeUnmount(() => {
 }
 
 .ttt-modes button.active {
-  border-color: rgba(127, 214, 173, 0.3);
-  background: rgba(127, 214, 173, 0.08);
+  border-color: rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.08);
   color: var(--jade);
 }
 

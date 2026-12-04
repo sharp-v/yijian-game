@@ -394,14 +394,14 @@ onBeforeUnmount(() => {
   margin-top: 5px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(226, 240, 228, 0.08);
+  background: rgba(var(--line-rgb), 0.08);
 }
 
 .progress-track i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #8fb8d8, #7fd6ad);
+  background: linear-gradient(90deg, #8fb8d8, var(--jade));
   transition: width 0.2s;
 }
 
@@ -464,8 +464,8 @@ onBeforeUnmount(() => {
 }
 
 .sudoku-cell.selected {
-  background: rgba(127, 214, 173, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(127, 214, 173, 0.5);
+  background: rgba(var(--accent-rgb), 0.16);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.5);
 }
 
 .sudoku-cell.conflict {
@@ -508,8 +508,8 @@ onBeforeUnmount(() => {
 }
 
 .sudoku-num:hover {
-  border-color: rgba(127, 214, 173, 0.28);
-  background: rgba(127, 214, 173, 0.06);
+  border-color: rgba(var(--accent-rgb), 0.28);
+  background: rgba(var(--accent-rgb), 0.06);
 }
 
 .sudoku-num.done {

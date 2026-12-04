@@ -274,7 +274,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  border: 1px solid rgba(226, 240, 228, 0.12);
+  border: 1px solid rgba(var(--line-rgb), 0.12);
   border-radius: 9px;
   background:
     radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.06), transparent 48%),
@@ -292,12 +292,12 @@ onBeforeUnmount(() => {
 }
 
 .fifteen-tile:not(.blank):not(:disabled):hover {
-  border-color: rgba(127, 214, 173, 0.35);
+  border-color: rgba(var(--accent-rgb), 0.35);
   transform: translateY(-2px);
 }
 
 .fifteen-tile.movable {
-  border-color: rgba(127, 214, 173, 0.22);
+  border-color: rgba(var(--accent-rgb), 0.22);
   background:
     radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.08), transparent 48%),
     linear-gradient(155deg, #2d5140, #193127);
@@ -358,14 +358,14 @@ onBeforeUnmount(() => {
   height: 3px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(226, 240, 228, 0.08);
+  background: rgba(var(--line-rgb), 0.08);
 }
 
 .progress-track i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #7fd6ad, #b8d68f);
+  background: linear-gradient(90deg, var(--jade), #b8d68f);
   transition: width 0.25s;
 }
 

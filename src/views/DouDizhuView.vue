@@ -611,7 +611,7 @@ onBeforeUnmount(() => {
   position: relative;
   min-height: 430px;
   overflow: hidden;
-  border: 1px solid rgba(226, 240, 228, 0.11);
+  border: 1px solid rgba(var(--line-rgb), 0.11);
   border-radius: 18px;
   background:
     radial-gradient(500px 300px at 50% 35%, rgba(64, 141, 105, 0.32), transparent 70%),
@@ -695,7 +695,7 @@ onBeforeUnmount(() => {
   height: 28px;
   margin-top: 16px;
   padding: 0 10px;
-  border: 1px solid rgba(217, 185, 121, 0.28);
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
   border-radius: 999px;
   background: rgba(9, 20, 14, 0.34);
   color: #ddc38d;
@@ -745,7 +745,7 @@ onBeforeUnmount(() => {
 }
 
 .seat.active {
-  border-color: rgba(127, 214, 173, 0.3);
+  border-color: rgba(var(--accent-rgb), 0.3);
   background: rgba(9, 29, 19, 0.56);
   box-shadow: 0 0 26px rgba(82, 189, 142, 0.09);
 }
@@ -783,8 +783,8 @@ onBeforeUnmount(() => {
 }
 
 .seat-avatar.landlord {
-  border-color: rgba(217, 185, 121, 0.52);
-  box-shadow: 0 0 0 2px rgba(217, 185, 121, 0.13), 0 5px 13px rgba(0, 0, 0, 0.26);
+  border-color: rgba(var(--gold-rgb), 0.52);
+  box-shadow: 0 0 0 2px rgba(var(--gold-rgb), 0.13), 0 5px 13px rgba(0, 0, 0, 0.26);
 }
 
 .crown {
@@ -823,7 +823,7 @@ onBeforeUnmount(() => {
   margin-left: 3px;
   padding: 1px 4px;
   border-radius: 3px;
-  background: rgba(217, 185, 121, 0.13);
+  background: rgba(var(--gold-rgb), 0.13);
   color: #d9c28e;
   font-size: 7px;
   font-style: normal;
@@ -863,7 +863,7 @@ onBeforeUnmount(() => {
   bottom: -7px;
   padding: 1px 5px;
   border-radius: 3px;
-  background: rgba(217, 185, 121, 0.12);
+  background: rgba(var(--gold-rgb), 0.12);
   color: #cfb982;
   font-size: 7px;
 }
@@ -926,9 +926,9 @@ onBeforeUnmount(() => {
 .bid-score {
   height: 34px;
   padding: 0 14px;
-  border: 1px solid rgba(217, 185, 121, 0.42);
+  border: 1px solid rgba(var(--gold-rgb), 0.42);
   border-radius: 7px;
-  background: rgba(217, 185, 121, 0.1);
+  background: rgba(var(--gold-rgb), 0.1);
   color: #ecd6a7;
   font-size: 10px;
   cursor: pointer;
@@ -940,15 +940,15 @@ onBeforeUnmount(() => {
 }
 
 .bid-pass {
-  border-color: rgba(227, 240, 228, 0.17);
+  border-color: rgba(var(--line-rgb), 0.17);
   background: rgba(7, 20, 13, 0.12);
   color: rgba(226, 239, 229, 0.7);
 }
 
 .bid-pass:hover,
 .bid-score:hover:not(:disabled) {
-  border-color: rgba(217, 185, 121, 0.72);
-  background: rgba(217, 185, 121, 0.2);
+  border-color: rgba(var(--gold-rgb), 0.72);
+  background: rgba(var(--gold-rgb), 0.2);
   color: #fff1d2;
 }
 
@@ -1077,7 +1077,7 @@ onBeforeUnmount(() => {
 }
 
 .you-strip.active {
-  border-color: rgba(127, 214, 173, 0.26);
+  border-color: rgba(var(--accent-rgb), 0.26);
   background: rgba(8, 27, 17, 0.54);
 }
 
@@ -1086,7 +1086,7 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 33px;
   height: 33px;
-  border: 1px solid rgba(127, 214, 173, 0.3);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
   border-radius: 50%;
   background: radial-gradient(circle at 33% 26%, rgba(255, 255, 255, 0.16), transparent 45%), #1d4131;
   color: #bde7cd;
@@ -1119,7 +1119,7 @@ onBeforeUnmount(() => {
   z-index: 10;
   transform: translateX(-50%);
   padding: 7px 14px;
-  border: 1px solid rgba(217, 185, 121, 0.25);
+  border: 1px solid rgba(var(--gold-rgb), 0.25);
   border-radius: 999px;
   background: rgba(7, 20, 13, 0.82);
   color: #e1cfaa;
@@ -1242,7 +1242,7 @@ onBeforeUnmount(() => {
 
 .pass-btn {
   min-width: 78px;
-  border-color: rgba(227, 240, 228, 0.15);
+  border-color: rgba(var(--line-rgb), 0.15);
 }
 
 .play-btn {
@@ -1266,7 +1266,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   margin-top: 11px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(227, 240, 228, 0.07);
+  border-top: 1px dashed rgba(var(--line-rgb), 0.07);
 }
 
 .role-chip {
@@ -1277,14 +1277,14 @@ onBeforeUnmount(() => {
 }
 
 .role-chip.landlord {
-  border: 1px solid rgba(217, 185, 121, 0.2);
-  background: rgba(217, 185, 121, 0.07);
+  border: 1px solid rgba(var(--gold-rgb), 0.2);
+  background: rgba(var(--gold-rgb), 0.07);
   color: #cfb982;
 }
 
 .role-chip.farmer {
-  border: 1px solid rgba(127, 214, 173, 0.17);
-  background: rgba(127, 214, 173, 0.05);
+  border: 1px solid rgba(var(--accent-rgb), 0.17);
+  background: rgba(var(--accent-rgb), 0.05);
   color: #9bc9ae;
 }
 
@@ -1309,7 +1309,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   padding: 5px 0;
-  border-bottom: 1px dashed rgba(227, 240, 228, 0.05);
+  border-bottom: 1px dashed rgba(var(--line-rgb), 0.05);
   font-size: 9px;
 }
 
@@ -1515,8 +1515,8 @@ onBeforeUnmount(() => {
     justify-content: center;
     gap: 16px;
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-    border-top: 1px solid rgba(227, 240, 228, 0.1);
-    background: rgba(8, 14, 11, 0.94);
+    border-top: 1px solid rgba(var(--line-rgb), 0.1);
+    background: var(--dock-bg);
     backdrop-filter: blur(16px);
   }
 

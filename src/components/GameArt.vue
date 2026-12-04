@@ -7,7 +7,7 @@ defineProps({
 <template>
   <svg class="art-svg" viewBox="0 0 280 150" fill="none" aria-hidden="true">
     <template v-if="id === 'gomoku'">
-      <circle cx="162" cy="75" r="60" fill="#7fd6ad" opacity="0.05" />
+      <circle cx="162" cy="75" r="60" fill="var(--jade)" opacity="0.05" />
       <rect x="61" y="9" width="158" height="132" rx="11" fill="#d8b87d" opacity="0.07" stroke="#d8b87d" stroke-opacity="0.22" />
       <g stroke="#d8b87d" stroke-opacity="0.22" stroke-width="0.8">
         <path d="M73 22h134M73 40h134M73 58h134M73 76h134M73 94h134M73 112h134M73 130h134" />
@@ -23,22 +23,22 @@ defineProps({
         <circle cx="183" cy="94" r="9.5" fill="#0c1210" stroke="#4b5a50" stroke-width="1" />
       </g>
       <circle cx="183" cy="94" r="2" fill="#e58c78" />
-      <path d="M117 58 183 94" stroke="#7fd6ad" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="3 5" />
-      <circle cx="238" cy="30" r="3" fill="#7fd6ad" opacity="0.55" />
+      <path d="M117 58 183 94" stroke="var(--jade)" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="3 5" />
+      <circle cx="238" cy="30" r="3" fill="var(--jade)" opacity="0.55" />
       <circle cx="46" cy="118" r="2" fill="#d8b87d" opacity="0.5" />
     </template>
 
     <template v-else-if="id === 'xiangqi'">
       <circle cx="150" cy="75" r="64" fill="#e2b96f" opacity="0.055" />
-      <rect x="58" y="8" width="164" height="134" rx="10" fill="#d9b979" opacity="0.055" stroke="#d9b979" stroke-opacity="0.24" />
-      <g stroke="#d9b979" stroke-opacity="0.25" stroke-width="0.8">
+      <rect x="58" y="8" width="164" height="134" rx="10" fill="var(--gold)" opacity="0.055" stroke="var(--gold)" stroke-opacity="0.24" />
+      <g stroke="var(--gold)" stroke-opacity="0.25" stroke-width="0.8">
         <path d="M72 20h136M72 33h136M72 46h136M72 59h136M72 85h136M72 98h136M72 111h136M72 124h136" />
         <path d="M72 20v104M89 20v104M106 20v104M123 20v104M140 20v39M140 85v39M157 20v104M174 20v104M191 20v104M208 20v104" />
         <path d="m123 46 34 26M157 46l-34 26M123 85l34 26M157 85l-34 26" opacity="0.7" />
       </g>
       <text x="140" y="78" fill="#c3a872" opacity="0.62" font-size="7" text-anchor="middle" font-family="serif" letter-spacing="2">楚 河 汉 界</text>
       <g>
-        <circle cx="157" cy="46" r="14" fill="#16120c" stroke="#d9b979" stroke-width="1.4" />
+        <circle cx="157" cy="46" r="14" fill="#16120c" stroke="var(--gold)" stroke-width="1.4" />
         <text x="157" y="51" fill="#e2c583" font-size="13" text-anchor="middle" font-family="serif">将</text>
         <circle cx="106" cy="111" r="14" fill="#e8ddc5" stroke="#a8463d" stroke-width="1.4" />
         <text x="106" y="116" fill="#a8463d" font-size="13" text-anchor="middle" font-family="serif">帅</text>
@@ -254,7 +254,7 @@ defineProps({
       </g>
       <g transform="translate(145 112)">
         <path d="M0-22 12 10 0 3-12 10Z" fill="#d8ead9" />
-        <path d="M-12 10 0 3 12 10 0 16Z" fill="#7fd6ad" opacity="0.8" />
+        <path d="M-12 10 0 3 12 10 0 16Z" fill="var(--jade)" opacity="0.8" />
         <path d="M-2 15h4v8h-4z" fill="#e58c78" opacity="0.8" />
       </g>
       <g fill="#e2b96f">

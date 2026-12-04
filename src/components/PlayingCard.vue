@@ -119,7 +119,7 @@ const label = computed(() => {
   transform: translateY(-18px);
   box-shadow:
     0 12px 22px rgba(0, 0, 0, 0.34),
-    0 0 0 2px rgba(127, 214, 173, 0.85);
+    0 0 0 2px rgba(var(--accent-rgb), 0.85);
 }
 
 .playing-card.selected:hover {
@@ -213,15 +213,15 @@ const label = computed(() => {
   overflow: hidden;
   border-radius: calc(var(--card-w) * 0.055);
   background:
-    repeating-linear-gradient(45deg, rgba(217, 185, 121, 0.08) 0 2px, transparent 2px 7px),
-    repeating-linear-gradient(-45deg, rgba(217, 185, 121, 0.06) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(45deg, rgba(var(--gold-rgb), 0.08) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(var(--gold-rgb), 0.06) 0 2px, transparent 2px 7px),
     linear-gradient(145deg, #2c4639, #1b2d24);
 }
 
 .back-frame {
   position: absolute;
   inset: calc(var(--card-w) * 0.07);
-  border: 1px solid rgba(217, 185, 121, 0.28);
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
   border-radius: calc(var(--card-w) * 0.035);
 }
 
@@ -232,9 +232,9 @@ const label = computed(() => {
   place-items: center;
   width: calc(var(--card-w) * 0.42);
   height: calc(var(--card-w) * 0.42);
-  border: 1px solid rgba(217, 185, 121, 0.32);
+  border: 1px solid rgba(var(--gold-rgb), 0.32);
   border-radius: 50%;
-  color: rgba(217, 185, 121, 0.75);
+  color: rgba(var(--gold-rgb), 0.75);
   font-family: var(--font-display);
   font-size: calc(var(--card-w) * 0.22);
   line-height: 1;

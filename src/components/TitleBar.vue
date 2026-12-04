@@ -1,6 +1,8 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { audio, toggleAudio } from '../lib/audio'
+import { openThemePicker } from '../lib/theme'
+import ThemeSwitcher from './ThemeSwitcher.vue'
 
 defineProps({
   game: { type: Object, default: null },
@@ -58,6 +60,21 @@ function onDoubleClick(event) {
     <div class="titlebar-right">
       <span class="offline-pill"><i></i>本地 / 局域网</span>
       <button
+        class="tb-button theme-button"
+        type="button"
+        title="界面风格"
+        aria-label="切换界面风格"
+        @click="openThemePicker"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3.2a8.8 8.8 0 1 0 0 17.6h1.2a1.9 1.9 0 0 0 1.2-3.4 1.9 1.9 0 0 1 1.2-3.4h1.9A3.3 3.3 0 0 0 20.8 11 8.2 8.2 0 0 0 12 3.2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" />
+          <circle cx="7.7" cy="11.2" r="1.05" fill="currentColor" />
+          <circle cx="9.8" cy="7.7" r="1.05" fill="currentColor" />
+          <circle cx="14" cy="7.2" r="1.05" fill="currentColor" />
+          <circle cx="17" cy="10.2" r="1.05" fill="currentColor" />
+        </svg>
+      </button>
+      <button
         class="tb-button sound-button"
         type="button"
         :title="audio.enabled ? '关闭音效' : '开启音效'"
@@ -96,6 +113,7 @@ function onDoubleClick(event) {
       <span v-else class="preview-pill">WEB PREVIEW</span>
     </div>
   </header>
+  <ThemeSwitcher />
 </template>
 
 <style scoped>
@@ -108,8 +126,8 @@ function onDoubleClick(event) {
   justify-content: space-between;
   height: 46px;
   padding: 0 10px 0 18px;
-  background: rgba(9, 14, 12, 0.82);
-  border-bottom: 1px solid rgba(231, 240, 231, 0.07);
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid rgba(var(--line-rgb), 0.1);
   backdrop-filter: blur(18px);
   user-select: none;
 }
@@ -143,10 +161,10 @@ button {
   width: 25px;
   height: 25px;
   padding: 0;
-  border: 1px solid rgba(127, 214, 173, 0.45);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
   border-radius: 7px;
-  background: linear-gradient(145deg, rgba(127, 214, 173, 0.18), rgba(127, 214, 173, 0.03));
-  color: #a8ecc9;
+  background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.03));
+  color: var(--jade-bright);
   font-family: var(--font-display);
   font-size: 15px;
   line-height: 1;
@@ -155,8 +173,8 @@ button {
 }
 
 .seal:hover {
-  border-color: rgba(127, 214, 173, 0.8);
-  background: rgba(127, 214, 173, 0.15);
+  border-color: rgba(var(--accent-rgb), 0.8);
+  background: rgba(var(--accent-rgb), 0.15);
 }
 
 .wordmark {
@@ -170,26 +188,26 @@ button {
   font-family: var(--font-display);
   font-size: 14px;
   letter-spacing: 0.18em;
-  color: #e6efe6;
+  color: var(--text);
 }
 
 .wordmark-en {
   font-size: 8px;
   letter-spacing: 0.16em;
-  color: #66756c;
+  color: var(--faint);
 }
 
 .crumb {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #9eaca2;
+  color: var(--muted);
   font-size: 11px;
   letter-spacing: 0.08em;
 }
 
 .crumb-sep {
-  color: #435149;
+  color: var(--faint);
 }
 
 .offline-pill,
@@ -199,7 +217,7 @@ button {
   gap: 6px;
   font-size: 9px;
   letter-spacing: 0.14em;
-  color: #77877c;
+  color: var(--faint);
 }
 
 .offline-pill i {
@@ -212,7 +230,7 @@ button {
 
 .preview-pill {
   padding: 3px 7px;
-  border: 1px solid rgba(231, 240, 231, 0.08);
+  border: 1px solid rgba(var(--line-rgb), 0.08);
   border-radius: 4px;
   font-size: 8px;
 }
@@ -226,14 +244,14 @@ button {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #89988e;
+  color: var(--muted);
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
 
 .tb-button:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #d9e6dc;
+  background: rgba(var(--line-rgb), 0.06);
+  color: var(--text);
 }
 
 .tb-button svg {
@@ -255,7 +273,7 @@ button {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #89988e;
+  color: var(--muted);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
@@ -267,7 +285,7 @@ button {
 
 .win-btn:hover {
   background: rgba(255, 255, 255, 0.07);
-  color: #e4ece5;
+  color: var(--text);
 }
 
 .close-btn:hover {

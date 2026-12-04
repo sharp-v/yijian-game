@@ -619,7 +619,7 @@ kbd {
   height: 17px;
   margin-right: 2px;
   padding: 0 3px;
-  border: 1px solid rgba(227, 240, 228, 0.12);
+  border: 1px solid rgba(var(--line-rgb), 0.12);
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.03);
   color: var(--muted);

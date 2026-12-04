@@ -457,9 +457,9 @@ onBeforeUnmount(() => {
 }
 
 .memory-card.matched .memory-front {
-  border-color: rgba(127, 214, 173, 0.5);
+  border-color: rgba(var(--accent-rgb), 0.5);
   box-shadow:
-    0 0 22px rgba(127, 214, 173, 0.18),
+    0 0 22px rgba(var(--accent-rgb), 0.18),
     0 8px 18px rgba(0, 0, 0, 0.3),
     inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }

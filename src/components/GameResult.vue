@@ -58,7 +58,7 @@ const seal = computed(() => {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(4, 8, 6, 0.68);
+  background: var(--modal-mask);
   backdrop-filter: blur(10px);
 }
 
@@ -67,10 +67,10 @@ const seal = computed(() => {
   width: min(400px, 100%);
   overflow: hidden;
   padding: 34px 34px 28px;
-  border: 1px solid rgba(227, 240, 228, 0.14);
+  border: 1px solid rgba(var(--line-rgb), 0.14);
   border-radius: 24px;
   background:
-    radial-gradient(340px 220px at 50% 0%, rgba(127, 214, 173, 0.13), transparent 72%),
+    radial-gradient(340px 220px at 50% 0%, rgba(var(--accent-rgb), 0.13), transparent 72%),
     linear-gradient(170deg, #15231c, #0c1511);
   box-shadow: 0 50px 120px rgba(0, 0, 0, 0.65);
   text-align: center;
@@ -84,7 +84,7 @@ const seal = computed(() => {
 
 .tone-draw {
   background:
-    radial-gradient(340px 220px at 50% 0%, rgba(217, 185, 121, 0.1), transparent 72%),
+    radial-gradient(340px 220px at 50% 0%, rgba(var(--gold-rgb), 0.1), transparent 72%),
     linear-gradient(170deg, #1d1b14, #12110d);
 }
 
@@ -96,14 +96,14 @@ const seal = computed(() => {
   width: 62px;
   height: 62px;
   margin: 0 auto 16px;
-  border: 1px solid rgba(127, 214, 173, 0.45);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
   border-radius: 18px;
-  background: rgba(127, 214, 173, 0.08);
+  background: rgba(var(--accent-rgb), 0.08);
   color: var(--jade);
   font-family: var(--font-display);
   font-size: 31px;
   line-height: 1;
-  box-shadow: inset 0 0 24px rgba(127, 214, 173, 0.08), 0 0 40px rgba(127, 214, 173, 0.08);
+  box-shadow: inset 0 0 24px rgba(var(--accent-rgb), 0.08), 0 0 40px rgba(var(--accent-rgb), 0.08);
 }
 
 .tone-loss .result-seal {
@@ -114,8 +114,8 @@ const seal = computed(() => {
 }
 
 .tone-draw .result-seal {
-  border-color: rgba(217, 185, 121, 0.4);
-  background: rgba(217, 185, 121, 0.07);
+  border-color: rgba(var(--gold-rgb), 0.4);
+  background: rgba(var(--gold-rgb), 0.07);
   color: var(--gold);
 }
 
@@ -156,8 +156,8 @@ const seal = computed(() => {
   z-index: 1;
   margin: 20px 0 22px;
   padding: 6px 16px;
-  border-top: 1px dashed rgba(227, 240, 228, 0.09);
-  border-bottom: 1px dashed rgba(227, 240, 228, 0.09);
+  border-top: 1px dashed rgba(var(--line-rgb), 0.09);
+  border-bottom: 1px dashed rgba(var(--line-rgb), 0.09);
 }
 
 .result-line {
@@ -196,7 +196,7 @@ const seal = computed(() => {
   height: 260px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, rgba(127, 214, 173, 0.07) 0deg 3deg, transparent 3deg 18deg);
+  background: repeating-conic-gradient(from 0deg, rgba(var(--accent-rgb), 0.07) 0deg 3deg, transparent 3deg 18deg);
   mask-image: radial-gradient(circle, #000, transparent 68%);
   animation: rotate-rays 40s linear infinite;
 }

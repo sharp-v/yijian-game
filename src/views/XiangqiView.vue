@@ -863,7 +863,7 @@ onBeforeUnmount(() => {
 
 .lan-badge {
   padding: 1px 5px;
-  border: 1px solid rgba(127, 214, 173, 0.3);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
   border-radius: 3px;
   color: var(--jade);
   font-family: var(--font-mono);
@@ -874,7 +874,7 @@ onBeforeUnmount(() => {
 .lan-inline {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(227, 240, 228, 0.07);
+  border-top: 1px dashed rgba(var(--line-rgb), 0.07);
 }
 
 .lan-inline-row {
@@ -902,7 +902,7 @@ onBeforeUnmount(() => {
   height: 4px;
   border-radius: 50%;
   background: var(--jade);
-  box-shadow: 0 0 6px rgba(127, 214, 173, 0.7);
+  box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.7);
 }
 
 .lan-inline-note {
@@ -1046,7 +1046,7 @@ onBeforeUnmount(() => {
     0 7px 16px rgba(54, 34, 12, 0.4),
     inset 0 0 0 2px rgba(255, 249, 231, 0.6),
     inset 0 0 0 4px rgba(120, 82, 35, 0.16),
-    0 0 0 2px rgba(127, 214, 173, 0.55);
+    0 0 0 2px rgba(var(--accent-rgb), 0.55);
 }
 
 .xq-piece.selected {
@@ -1054,8 +1054,8 @@ onBeforeUnmount(() => {
   z-index: 5;
   box-shadow:
     0 9px 20px rgba(54, 34, 12, 0.4),
-    0 0 0 3px rgba(127, 214, 173, 0.85),
-    0 0 22px rgba(127, 214, 173, 0.35);
+    0 0 0 3px rgba(var(--accent-rgb), 0.85),
+    0 0 22px rgba(var(--accent-rgb), 0.35);
 }
 
 .xq-piece.in-check {
@@ -1117,7 +1117,7 @@ onBeforeUnmount(() => {
 
 .mode-switch button.active,
 .level-row button.active {
-  background: rgba(217, 185, 121, 0.12);
+  background: rgba(var(--gold-rgb), 0.12);
   color: var(--gold);
 }
 
@@ -1146,7 +1146,7 @@ onBeforeUnmount(() => {
 .players {
   margin-top: 13px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(227, 240, 228, 0.07);
+  border-top: 1px dashed rgba(var(--line-rgb), 0.07);
 }
 
 .players .player-chip {
@@ -1165,7 +1165,7 @@ onBeforeUnmount(() => {
 .capture-block {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px dashed rgba(227, 240, 228, 0.07);
+  border-top: 1px dashed rgba(var(--line-rgb), 0.07);
 }
 
 .capture-line {
@@ -1229,13 +1229,13 @@ onBeforeUnmount(() => {
 }
 
 .primary-soft {
-  border-color: rgba(217, 185, 121, 0.28);
-  background: rgba(217, 185, 121, 0.06);
+  border-color: rgba(var(--gold-rgb), 0.28);
+  background: rgba(var(--gold-rgb), 0.06);
   color: var(--gold);
 }
 
 .primary-soft:hover {
-  background: rgba(217, 185, 121, 0.12);
+  background: rgba(var(--gold-rgb), 0.12);
 }
 
 .history-card {
@@ -1255,7 +1255,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 7px;
   padding: 5px 0;
-  border-bottom: 1px dashed rgba(227, 240, 228, 0.05);
+  border-bottom: 1px dashed rgba(var(--line-rgb), 0.05);
   color: var(--muted);
   font-size: 10px;
 }

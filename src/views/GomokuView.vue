@@ -902,7 +902,7 @@ onBeforeUnmount(() => {
 
 .lan-badge {
   padding: 1px 5px;
-  border: 1px solid rgba(127, 214, 173, 0.3);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
   border-radius: 3px;
   color: var(--jade);
   font-family: var(--font-mono);
@@ -913,7 +913,7 @@ onBeforeUnmount(() => {
 .lan-inline {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(227, 240, 228, 0.07);
+  border-top: 1px dashed rgba(var(--line-rgb), 0.07);
 }
 
 .lan-inline-row {
@@ -941,7 +941,7 @@ onBeforeUnmount(() => {
   height: 4px;
   border-radius: 50%;
   background: var(--jade);
-  box-shadow: 0 0 6px rgba(127, 214, 173, 0.7);
+  box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.7);
 }
 
 .lan-inline-note {
@@ -1025,7 +1025,7 @@ onBeforeUnmount(() => {
 
 .mode-switch button.active,
 .level-row button.active {
-  background: rgba(127, 214, 173, 0.12);
+  background: rgba(var(--accent-rgb), 0.12);
   color: var(--jade);
 }
 
@@ -1054,7 +1054,7 @@ onBeforeUnmount(() => {
 .players {
   margin-top: 13px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(227, 240, 228, 0.07);
+  border-top: 1px dashed rgba(var(--line-rgb), 0.07);
 }
 
 .players .player-chip {
@@ -1080,13 +1080,13 @@ onBeforeUnmount(() => {
 }
 
 .primary-soft {
-  border-color: rgba(127, 214, 173, 0.3);
-  background: rgba(127, 214, 173, 0.07);
+  border-color: rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.07);
   color: var(--jade);
 }
 
 .primary-soft:hover {
-  background: rgba(127, 214, 173, 0.13);
+  background: rgba(var(--accent-rgb), 0.13);
   color: #c5f5dd;
 }
 
@@ -1107,7 +1107,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 5px 0;
-  border-bottom: 1px dashed rgba(227, 240, 228, 0.05);
+  border-bottom: 1px dashed rgba(var(--line-rgb), 0.05);
   color: var(--muted);
   font-size: 10px;
 }

@@ -270,10 +270,10 @@ function randomGame() {
   gap: 8px;
   height: 38px;
   padding: 0 15px;
-  border: 1px solid rgba(127, 214, 173, 0.28);
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
   border-radius: 8px;
-  background: rgba(127, 214, 173, 0.055);
-  color: #a9dec3;
+  background: rgba(var(--accent-rgb), 0.055);
+  color: var(--jade-bright);
   font-size: 11px;
   letter-spacing: 0.06em;
   cursor: pointer;
@@ -286,9 +286,9 @@ function randomGame() {
 }
 
 .random-btn:hover {
-  border-color: rgba(127, 214, 173, 0.55);
-  background: rgba(127, 214, 173, 0.11);
-  color: #d3f5e2;
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: rgba(var(--accent-rgb), 0.11);
+  color: var(--jade);
 }
 
 .hero {
@@ -299,10 +299,7 @@ function randomGame() {
   overflow: hidden;
   border: 1px solid rgba(226, 185, 111, 0.17);
   border-radius: 26px;
-  background:
-    radial-gradient(700px 420px at 78% 20%, rgba(184, 144, 78, 0.16), transparent 62%),
-    radial-gradient(600px 400px at 10% 100%, rgba(46, 119, 86, 0.16), transparent 65%),
-    linear-gradient(120deg, #131e18, #101913 55%, #151a12);
+  background: var(--hero-bg);
   cursor: pointer;
   isolation: isolate;
   transition: border-color 0.35s, box-shadow 0.35s;
@@ -314,8 +311,8 @@ function randomGame() {
   inset: 0;
   z-index: -1;
   background-image:
-    linear-gradient(rgba(217, 185, 121, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(217, 185, 121, 0.045) 1px, transparent 1px);
+    linear-gradient(rgba(var(--gold-rgb), 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--gold-rgb), 0.045) 1px, transparent 1px);
   background-size: 56px 56px;
   mask-image: linear-gradient(90deg, #000, transparent 75%);
 }
@@ -349,7 +346,7 @@ function randomGame() {
   height: 5px;
   border-radius: 50%;
   background: var(--gold);
-  box-shadow: 0 0 8px rgba(217, 185, 121, 0.8);
+  box-shadow: 0 0 8px rgba(var(--gold-rgb), 0.8);
 }
 
 .hero-text h2 {
@@ -424,7 +421,7 @@ function randomGame() {
   width: 240px;
   height: 240px;
   border-radius: 50%;
-  background: rgba(217, 185, 121, 0.14);
+  background: rgba(var(--gold-rgb), 0.14);
   filter: blur(70px);
 }
 
@@ -449,7 +446,7 @@ function randomGame() {
   border: 1px solid rgba(228, 194, 129, 0.32);
   border-radius: 13px;
   background:
-    radial-gradient(240px 180px at 40% 20%, rgba(217, 185, 121, 0.12), transparent 70%),
+    radial-gradient(240px 180px at 40% 20%, rgba(var(--gold-rgb), 0.12), transparent 70%),
     linear-gradient(145deg, #223026, #16221b 48%, #1e2a20);
   box-shadow:
     inset 0 0 50px rgba(0, 0, 0, 0.28),
@@ -685,7 +682,7 @@ function randomGame() {
 }
 
 .filter.active {
-  background: rgba(127, 214, 173, 0.12);
+  background: rgba(var(--accent-rgb), 0.12);
   color: var(--jade);
 }
 
@@ -696,7 +693,7 @@ function randomGame() {
 }
 
 .filter.active span {
-  color: rgba(127, 214, 173, 0.55);
+  color: rgba(var(--accent-rgb), 0.55);
 }
 
 .card-grid {
@@ -709,10 +706,10 @@ function randomGame() {
   position: relative;
   min-height: 330px;
   overflow: hidden;
-  border: 1px dashed rgba(227, 240, 228, 0.12);
+  border: 1px dashed rgba(var(--line-rgb), 0.12);
   border-radius: 18px;
   background:
-    radial-gradient(220px 180px at 80% 90%, rgba(127, 214, 173, 0.04), transparent 70%),
+    radial-gradient(220px 180px at 80% 90%, rgba(var(--accent-rgb), 0.04), transparent 70%),
     rgba(255, 255, 255, 0.012);
 }
 
@@ -733,16 +730,16 @@ function randomGame() {
   width: 38px;
   height: 38px;
   margin-bottom: 22px;
-  border: 1px solid rgba(127, 214, 173, 0.15);
+  border: 1px solid rgba(var(--accent-rgb), 0.15);
   border-radius: 50%;
-  color: rgba(127, 214, 173, 0.5);
+  color: rgba(var(--accent-rgb), 0.5);
   font-family: var(--font-mono);
   font-size: 19px;
   font-weight: 300;
 }
 
 .coming-inner .eyebrow {
-  color: rgba(127, 214, 173, 0.4);
+  color: rgba(var(--accent-rgb), 0.4);
   font-size: 8px;
 }
 
@@ -772,7 +769,7 @@ function randomGame() {
   position: absolute;
   right: -16px;
   bottom: -24px;
-  color: rgba(227, 240, 228, 0.023);
+  color: rgba(var(--line-rgb), 0.023);
   font-family: var(--font-display);
   font-size: 84px;
   letter-spacing: 0.08em;
@@ -801,7 +798,7 @@ function randomGame() {
 
 .footer-line {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(227, 240, 228, 0.1) 15%, rgba(227, 240, 228, 0.1) 85%, transparent);
+  background: linear-gradient(90deg, transparent, rgba(var(--line-rgb), 0.1) 15%, rgba(var(--line-rgb), 0.1) 85%, transparent);
 }
 
 .footer-content {

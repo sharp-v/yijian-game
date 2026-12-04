@@ -493,7 +493,7 @@ onBeforeUnmount(() => {
 
 .lan-badge {
   padding: 2px 6px;
-  border: 1px solid rgba(127, 214, 173, 0.24);
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
   border-radius: 4px;
   color: var(--jade);
   font-family: var(--font-mono);
@@ -651,8 +651,8 @@ onBeforeUnmount(() => {
 }
 
 .rv-modes button.active {
-  border-color: rgba(127, 214, 173, 0.3);
-  background: rgba(127, 214, 173, 0.08);
+  border-color: rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.08);
   color: var(--jade);
 }
 

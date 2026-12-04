@@ -76,7 +76,7 @@ function activate() {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 18px;
-  background: linear-gradient(165deg, rgba(20, 32, 26, 0.88), rgba(12, 20, 16, 0.94));
+  background: var(--card-bg);
   cursor: pointer;
   transition:
     transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -114,7 +114,7 @@ function activate() {
   position: relative;
   height: 172px;
   overflow: hidden;
-  border-bottom: 1px solid rgba(227, 240, 228, 0.055);
+  border-bottom: 1px solid rgba(var(--line-rgb), 0.055);
   background:
     radial-gradient(280px 170px at 65% 45%, var(--accent-soft), transparent 70%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent);
@@ -171,9 +171,9 @@ function activate() {
   top: 13px;
   right: 53px;
   padding: 2px 6px;
-  border: 1px solid rgba(127, 214, 173, 0.22);
+  border: 1px solid rgba(var(--accent-rgb), 0.22);
   border-radius: 4px;
-  color: #8fd6ad;
+  color: var(--jade);
   font-family: var(--font-mono);
   font-size: 8px;
   letter-spacing: 0.08em;

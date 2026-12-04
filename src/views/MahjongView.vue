@@ -863,7 +863,7 @@ onBeforeUnmount(() => {
   position: relative;
   min-height: 470px;
   overflow: hidden;
-  border: 1px solid rgba(226, 240, 228, 0.11);
+  border: 1px solid rgba(var(--line-rgb), 0.11);
   border-radius: 18px;
   background:
     radial-gradient(520px 300px at 50% 35%, rgba(64, 141, 105, 0.3), transparent 70%),
@@ -942,7 +942,7 @@ onBeforeUnmount(() => {
 }
 
 .seat.active {
-  border-color: rgba(127, 214, 173, 0.28);
+  border-color: rgba(var(--accent-rgb), 0.28);
   background: rgba(9, 29, 19, 0.48);
   box-shadow: 0 0 24px rgba(82, 189, 142, 0.08);
 }
@@ -1023,7 +1023,7 @@ onBeforeUnmount(() => {
   align-items: baseline;
   gap: 4px;
   padding: 5px 10px;
-  border: 1px solid rgba(217, 185, 121, 0.24);
+  border: 1px solid rgba(var(--gold-rgb), 0.24);
   border-radius: 999px;
   background: rgba(7, 20, 13, 0.55);
   color: rgba(226, 211, 174, 0.7);
@@ -1121,7 +1121,7 @@ onBeforeUnmount(() => {
   z-index: 10;
   transform: translateX(-50%);
   padding: 6px 13px;
-  border: 1px solid rgba(217, 185, 121, 0.25);
+  border: 1px solid rgba(var(--gold-rgb), 0.25);
   border-radius: 999px;
   background: rgba(7, 20, 13, 0.82);
   color: #e1cfaa;
@@ -1226,13 +1226,13 @@ onBeforeUnmount(() => {
 }
 
 .action-hu {
-  border-color: rgba(217, 185, 121, 0.45);
-  background: rgba(217, 185, 121, 0.12);
+  border-color: rgba(var(--gold-rgb), 0.45);
+  background: rgba(var(--gold-rgb), 0.12);
   color: #ecd4a2;
 }
 
 .action-gang {
-  border-color: rgba(127, 214, 173, 0.28);
+  border-color: rgba(var(--accent-rgb), 0.28);
   color: #a7d8bb;
 }
 
@@ -1266,7 +1266,7 @@ onBeforeUnmount(() => {
 }
 
 .turn-row.current {
-  background: rgba(127, 214, 173, 0.07);
+  background: rgba(var(--accent-rgb), 0.07);
   color: var(--text);
 }
 
@@ -1287,7 +1287,7 @@ onBeforeUnmount(() => {
 
 .turn-row.current .turn-dot {
   background: var(--jade);
-  box-shadow: 0 0 7px rgba(127, 214, 173, 0.5);
+  box-shadow: 0 0 7px rgba(var(--accent-rgb), 0.5);
 }
 
 .tip-card p {
@@ -1360,8 +1360,8 @@ onBeforeUnmount(() => {
     justify-content: center;
     min-height: 58px;
     padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
-    border-top: 1px solid rgba(227, 240, 228, 0.1);
-    background: rgba(8, 14, 11, 0.94);
+    border-top: 1px solid rgba(var(--line-rgb), 0.1);
+    background: var(--dock-bg);
     backdrop-filter: blur(16px);
   }
 

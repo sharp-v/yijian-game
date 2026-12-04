@@ -467,7 +467,7 @@ function close() {
 }
 
 .lan-tabs button.active {
-  background: rgba(127, 214, 173, 0.12);
+  background: rgba(var(--accent-rgb), 0.12);
   color: var(--jade);
 }
 
@@ -504,7 +504,7 @@ function close() {
   border: 1px solid var(--line-strong);
   border-radius: 7px;
   outline: none;
-  background: rgba(5, 12, 8, 0.36);
+  background: var(--field-bg);
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -513,8 +513,8 @@ function close() {
 }
 
 .lan-form input:focus {
-  border-color: rgba(127, 214, 173, 0.48);
-  background: rgba(5, 12, 8, 0.52);
+  border-color: rgba(var(--accent-rgb), 0.48);
+  background: var(--field-bg-focus);
 }
 
 .lan-form input::placeholder {
@@ -546,7 +546,7 @@ function close() {
 }
 
 .mini-action:hover {
-  border-color: rgba(127, 214, 173, 0.3);
+  border-color: rgba(var(--accent-rgb), 0.3);
   color: var(--text-soft);
 }
 
@@ -591,8 +591,8 @@ function close() {
 }
 
 .p2p-choice-btn:hover {
-  border-color: rgba(127, 214, 173, 0.3);
-  background: rgba(127, 214, 173, 0.05);
+  border-color: rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.05);
 }
 
 .p2p-choice-icon {
@@ -619,7 +619,7 @@ function close() {
   border: 1px solid var(--line-strong);
   border-radius: 7px;
   outline: none;
-  background: rgba(5, 12, 8, 0.36);
+  background: var(--field-bg);
   color: var(--text-soft);
   font-family: var(--font-mono);
   font-size: 10px;
@@ -628,8 +628,8 @@ function close() {
 }
 
 .p2p-code:focus {
-  border-color: rgba(127, 214, 173, 0.48);
-  background: rgba(5, 12, 8, 0.52);
+  border-color: rgba(var(--accent-rgb), 0.48);
+  background: var(--field-bg-focus);
 }
 
 .p2p-code::placeholder {
@@ -651,7 +651,7 @@ function close() {
   align-items: center;
   gap: 10px;
   padding-bottom: 14px;
-  border-bottom: 1px dashed rgba(227, 240, 228, 0.08);
+  border-bottom: 1px dashed rgba(var(--line-rgb), 0.08);
 }
 
 .lan-room-head > div {
@@ -703,8 +703,8 @@ function close() {
 }
 
 .lan-address:hover {
-  border-color: rgba(127, 214, 173, 0.28);
-  background: rgba(127, 214, 173, 0.05);
+  border-color: rgba(var(--accent-rgb), 0.28);
+  background: rgba(var(--accent-rgb), 0.05);
 }
 
 .lan-address-icon {
@@ -742,9 +742,9 @@ function close() {
   gap: 8px;
   margin-top: 14px;
   padding: 10px 11px;
-  border: 1px solid rgba(217, 185, 121, 0.14);
+  border: 1px solid rgba(var(--gold-rgb), 0.14);
   border-radius: 7px;
-  background: rgba(217, 185, 121, 0.035);
+  background: rgba(var(--gold-rgb), 0.035);
   color: var(--faint);
   font-size: 9px;
 }
@@ -763,7 +763,7 @@ function close() {
   margin-top: 8px;
   padding: 7px 9px;
   border-radius: 6px;
-  background: rgba(127, 214, 173, 0.04);
+  background: rgba(var(--accent-rgb), 0.04);
   color: var(--faint);
   font-size: 8px;
 }
@@ -778,7 +778,7 @@ function close() {
   margin: 0 0 12px;
   padding: 8px 10px;
   border-radius: 6px;
-  background: rgba(127, 214, 173, 0.05);
+  background: rgba(var(--accent-rgb), 0.05);
   color: var(--muted);
   font-size: 9px;
   line-height: 1.6;
@@ -847,7 +847,7 @@ function close() {
   width: 44px;
   height: 44px;
   margin-bottom: 12px;
-  border: 1px solid rgba(217, 185, 121, 0.22);
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
   border-radius: 50%;
   color: var(--gold);
   font-size: 20px;

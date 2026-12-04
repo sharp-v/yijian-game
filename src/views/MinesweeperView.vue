@@ -592,7 +592,7 @@ onBeforeUnmount(() => {
 }
 
 .number.n5 {
-  color: #d9b979;
+  color: var(--gold);
 }
 
 .number.n6 {
