@@ -22,6 +22,7 @@ export const lanState = reactive({
   hostName: null,
   selfName: null,
   maxPeers: 1,
+  spectator: false,
   error: '',
 })
 
@@ -57,6 +58,7 @@ function resetState() {
   lanState.hostName = null
   lanState.selfName = null
   lanState.maxPeers = 1
+  lanState.spectator = false
   lanState.error = ''
 }
 
@@ -100,6 +102,10 @@ function handleEvent(data) {
   if (data.type === 'peer-left') {
     lanState.peers = lanState.peers.filter((peer) => peer.peerId !== data.peerId)
     notifyPeer({ type: 'left', ...data })
+    return
+  }
+  if (data.type === 'spectator-joined' || data.type === 'spectator-left') {
+    notifyPeer({ ...data, type: data.type === 'spectator-joined' ? 'spectator-joined' : 'spectator-left' })
     return
   }
   if (data.type === 'message') {
@@ -146,7 +152,7 @@ const mobileApi = !api && hasWebSocket
       async host() {
         return { ok: false, error: '手机端请由电脑创建房间，手机加入即可' }
       },
-      join({ host, port, password, name = '玩家', timeout = 10000, silentReconnect = false } = {}) {
+      join({ host, port, password, name = '玩家', timeout = 10000, silentReconnect = false, spectator = false } = {}) {
         return new Promise((resolve) => {
           const targetHost = String(host || '').trim().replace(/^wss?:\/\//, '').replace(/\/.*$/, '')
           const targetPort = Number(port)
@@ -164,7 +170,7 @@ const mobileApi = !api && hasWebSocket
             if (mobileRetryTimer) window.clearTimeout(mobileRetryTimer)
             mobileRetryTimer = null
           }
-          mobileLastJoin = { host: targetHost, port: targetPort, password, name }
+          mobileLastJoin = { host: targetHost, port: targetPort, password, name, spectator }
           const url = `ws://${targetHost}:${targetPort}`
           let settled = false
           let joined = false
@@ -212,6 +218,7 @@ const mobileApi = !api && hasWebSocket
                 proof,
                 name,
                 resume: mobileResume || undefined,
+                spectator: spectator || undefined,
               }))
               return
             }
@@ -221,7 +228,13 @@ const mobileApi = !api && hasWebSocket
               mobileResume = typeof message.resume === 'string' ? message.resume : mobileResume
               mobileRetryAttempt = 0
               window.clearTimeout(timer)
-              resolve({ ok: true, roomId: message.room, peerId: message.peerId, hostName: message.name || '房主' })
+              resolve({
+                ok: true,
+                roomId: message.room,
+                peerId: message.peerId,
+                hostName: message.name || '房主',
+                spectator: Boolean(message.spectator),
+              })
               return
             }
             if (message.t === 'error') {
@@ -694,6 +707,7 @@ export function useLan() {
           lanState.roomId = result.roomId
           lanState.peerId = result.peerId
           lanState.hostName = result.hostName || '房主'
+          lanState.spectator = Boolean(result.spectator)
           lanState.peers = [{ peerId: 'host', name: lanState.hostName }]
         } else {
           lanState.error = result.error ?? '连接失败'
@@ -714,6 +728,7 @@ export function useLan() {
         lanState.roomId = result.roomId
         lanState.peerId = result.peerId
         lanState.hostName = result.hostName || '房主'
+        lanState.spectator = Boolean(result.spectator)
         lanState.peers = [{ peerId: 'host', name: lanState.hostName }]
       } else {
         lanState.error = result.error ?? '连接失败'

@@ -90,7 +90,8 @@ const forbidden = computed(() => {
 })
 
 const lanSideLabel = computed(() => (lanSide.value === BLACK ? '黑棋' : '白棋'))
-const lanRoleLabel = computed(() => (lanRole.value === 'host' ? '房主' : '挑战者'))
+const lanRoleLabel = computed(() => (lanRole.value === 'host' ? '房主' : lanRole.value === 'spectator' ? '观战' : '挑战者'))
+const lanViewLabel = computed(() => (lanRole.value === 'spectator' ? '观战中' : `你执${lanSideLabel.value}`))
 const undoDisabled = computed(
   () =>
     !match.moves.length ||
@@ -104,6 +105,9 @@ const statusText = computed(() => {
   if (match.draw) return '棋盘已满 · 和棋'
   if (match.thinking) return 'AI 正在算棋'
   if (lanActive.value) {
+    if (lanRole.value === 'spectator') {
+      return `观战中 · ${match.turn === BLACK ? '黑方' : '白方'}行棋`
+    }
     return match.turn === lanSide.value ? '轮到你落子' : `等待${lanOpponentName.value}落子`
   }
   if (match.mode === 'ai') return match.turn === BLACK ? '轮到你落子' : 'AI 回合'
@@ -218,10 +222,11 @@ function beginHostedGame() {
 
 function beginGuestGame(payload) {
   if (!payload || (payload.gameId && payload.gameId !== 'gomoku')) return
+  const spectating = Boolean(lan.state.spectator)
   matchOptions.value = normalizeOnlineOptions(payload.options || onlineOptions)
   lanActive.value = true
-  lanRole.value = 'guest'
-  lanSide.value = payload.side === BLACK ? BLACK : WHITE
+  lanRole.value = spectating ? 'spectator' : 'guest'
+  lanSide.value = spectating ? null : payload.side === BLACK ? BLACK : WHITE
   lanOpponentName.value = opponentNameFor(lan.state.selfName || '玩家', lan.state.hostName || '房主', false)
   lanNotice.value = ''
   lanOpen.value = false
@@ -310,10 +315,14 @@ function finishGame(player, { network = false, resign = false, timeout = false }
         : resign
           ? '你已认输'
           : '超时判负'
-      subtitle = `局域网对局 · 你执${lanSideLabel.value} · ${lanRoleLabel.value}`
+      subtitle = lanRole.value === 'spectator'
+        ? '局域网观战 · 对局已结束'
+        : `局域网对局 · 你执${lanSideLabel.value} · ${lanRoleLabel.value}`
     } else if (lanActive.value) {
       title = humanWon ? '五子连珠，你赢了' : `${lanOpponentName.value}五子连珠`
-      subtitle = `局域网对局 · 你执${lanSideLabel.value} · ${lanRoleLabel.value}`
+      subtitle = lanRole.value === 'spectator'
+        ? '局域网观战 · 对局已结束'
+        : `局域网对局 · 你执${lanSideLabel.value} · ${lanRoleLabel.value}`
     } else if (match.mode === 'pvp') {
       title = player === BLACK ? '黑方五子连珠' : '白方五子连珠'
       subtitle = '同屏对弈，胜负已分。'
@@ -359,7 +368,7 @@ function pointFromEvent(event) {
 
 function canLocalPlay() {
   if (match.winner || match.draw || match.thinking) return false
-  if (lanActive.value) return match.turn === lanSide.value
+  if (lanActive.value) return lanRole.value !== 'spectator' && match.turn === lanSide.value
   if (match.mode === 'ai') return match.turn === BLACK
   return true
 }
@@ -410,7 +419,7 @@ function handleClockTimeout(loser) {
 }
 
 function resignGame() {
-  if (!lanActive.value || resultRecorded.value) return
+  if (!lanActive.value || lanRole.value === 'spectator' || resultRecorded.value) return
   if (!window.confirm('确定认输吗？本局将直接判负。')) return
   const winner = lanSide.value === BLACK ? WHITE : BLACK
   clock.stop()
@@ -424,6 +433,7 @@ function resignGame() {
 }
 
 function requestUndo() {
+  if (lanRole.value === 'spectator') return
   if (!lanActive.value || !matchOptions.value.allowUndo || undoPending.value || incomingUndo.value) return
   if (!match.moves.length || match.winner || match.draw) return
   undoPending.value = true
@@ -723,6 +733,13 @@ function handleLanMessage({ event, payload }) {
   }
   if (!lanActive.value) return
 
+  if (lanRole.value === 'spectator') {
+    if (event === 'snapshot' && payload?.state) applySnapshot(payload.state)
+    else if (event === 'resigned') finishGame(Number(payload?.winner) === BLACK ? BLACK : WHITE, { network: true, resign: true })
+    else if (event === 'timeout') finishGame(Number(payload?.winner) === BLACK ? BLACK : WHITE, { network: true, timeout: true })
+    return
+  }
+
   if (lanRole.value === 'guest') {
     if (event === 'snapshot' && payload?.state) applySnapshot(payload.state)
     else if (event === 'resigned') {
@@ -778,6 +795,14 @@ function handleLanMessage({ event, payload }) {
 }
 
 function handleLanPeer(payload) {
+  if (payload.type === 'spectator-joined') {
+    if (lanActive.value && lanRole.value === 'host') sendSnapshot()
+    return
+  }
+  if (payload.type === 'joined') {
+    if (lanActive.value && lanRole.value === 'host') sendSnapshot()
+    return
+  }
   if (payload.type !== 'left') return
   if (lanActive.value && lanRole.value === 'host') {
     clock.stop()
@@ -865,7 +890,7 @@ onBeforeUnmount(() => {
         局域网联机
       </button>
       <button v-else class="btn btn-sm" type="button" @click="leaveLan">断开联机</button>
-      <button v-if="lanActive" class="btn btn-sm danger-soft" type="button" @click="resignGame">认输</button>
+      <button v-if="lanActive && lanRole !== 'spectator'" class="btn btn-sm danger-soft" type="button" @click="resignGame">认输</button>
       <button class="btn btn-sm mobile-side-toggle" type="button" @click="mobileSideOpen = !mobileSideOpen">
         {{ mobileSideOpen ? '关闭配置' : '配置' }}
       </button>
@@ -918,7 +943,7 @@ onBeforeUnmount(() => {
         <div class="board-hint">
           <span><i class="hint-key"></i> 星位</span>
           <span>黑棋先行 · 黑棋有三三/四四/长连禁手</span>
-          <span v-if="lanActive">联机 · 你执{{ lanSideLabel }}</span>
+          <span v-if="lanActive">联机 · {{ lanViewLabel }}</span>
           <span v-else-if="match.mode === 'ai'">你执黑 · AI 执白</span>
         </div>
         <p v-if="boardNotice" class="forbidden-note">{{ boardNotice }}</p>
@@ -970,7 +995,7 @@ onBeforeUnmount(() => {
           <div v-if="lanActive" class="lan-inline">
             <div class="lan-inline-row">
               <span>{{ lanRoleLabel }}</span>
-              <span>你执{{ lanSideLabel }}</span>
+              <span>{{ lanViewLabel }}</span>
               <span class="lan-status"><i></i>已连接</span>
             </div>
             <p v-if="lanNotice" class="lan-inline-note">{{ lanNotice }}</p>

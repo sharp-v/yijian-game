@@ -35,6 +35,7 @@ const password = ref(randomPassword())
 const joinHost = ref('')
 const joinPort = ref(lan.canHost ? '8765' : '8766')
 const joinPassword = ref('')
+const spectateMode = ref(false)
 const busy = ref(false)
 const localError = ref('')
 const copied = ref('')
@@ -137,12 +138,14 @@ async function joinHosting() {
     port: targetPort,
     password: joinPassword.value.trim(),
     name: nickname.value,
+    spectator: spectateMode.value,
   })
   busy.value = false
   if (!result.ok) {
     localError.value = result.error
     return
   }
+  if (spectateMode.value) return
   recentRooms.value = saveRecentRoom({
     type: 'join',
     gameId: props.game.id,
@@ -552,8 +555,12 @@ function close() {
             </label>
           </div>
         </div>
+        <label v-if="!lan.canHost && props.game.id === 'gomoku'" class="spectate-toggle">
+          <input v-model="spectateMode" type="checkbox" />
+          <span>以观战身份加入（只读棋盘，不占玩家座位）</span>
+        </label>
         <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="joinHosting">
-          {{ busy ? '正在连接…' : '加入房间' }}
+          {{ busy ? '正在连接…' : spectateMode ? '加入观战' : '加入房间' }}
         </button>
       </template>
 
@@ -784,6 +791,21 @@ function close() {
 .lan-submit {
   width: 100%;
   margin-top: 18px;
+}
+
+.spectate-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  color: var(--faint);
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.spectate-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--gold);
 }
 
 .recent-rooms {
