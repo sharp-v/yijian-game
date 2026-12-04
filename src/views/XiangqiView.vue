@@ -21,6 +21,8 @@ import { recordPlay, recordResult } from '../lib/stats'
 import { sfx } from '../lib/audio'
 import { useLan } from '../lib/lan'
 import { opponentNameFor } from '../lib/names'
+import { useOnlineClock } from '../lib/online-clock'
+import { normalizeOnlineOptions, onlineOptions } from '../lib/online-options'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -51,6 +53,10 @@ const lanRole = ref(null)
 const lanSide = ref(RED)
 const lanOpponentName = ref('对手')
 const lanNotice = ref('')
+const matchOptions = ref(normalizeOnlineOptions(onlineOptions))
+const incomingUndo = ref(false)
+const undoPending = ref(false)
+const clock = useOnlineClock({ onTimeout: handleClockTimeout })
 let aiTimer = null
 let disposed = false
 let offLanMessage = null
@@ -88,9 +94,24 @@ const blackCaptured = computed(() => match.captured.filter((piece) => piece.side
 
 const lanSideLabel = computed(() => (lanSide.value === RED ? '红方' : '黑方'))
 const lanRoleLabel = computed(() => (lanRole.value === 'host' ? '房主' : '挑战者'))
+const undoDisabled = computed(
+  () =>
+    !match.history.length ||
+    Boolean(match.winner) ||
+    match.thinking ||
+    (lanActive.value && (!matchOptions.value.allowUndo || undoPending.value || incomingUndo.value)),
+)
 
 const statusText = computed(() => {
-  if (match.winner) return match.winner.reason === 'checkmate' ? '将死' : '困毙'
+  if (match.winner) {
+    return match.winner.reason === 'checkmate'
+      ? '将死'
+      : match.winner.reason === 'stalemate'
+        ? '困毙'
+        : match.winner.reason === 'resign'
+          ? '认输'
+          : '超时'
+  }
   if (match.thinking) return 'AI 正在推演'
   if (lanActive.value) {
     if (match.turn !== lanSide.value) return `等待${lanOpponentName.value}行棋`
@@ -123,6 +144,9 @@ function stopAI() {
 
 function resetMatch({ record = true } = {}) {
   stopAI()
+  clock.stop()
+  incomingUndo.value = false
+  undoPending.value = false
   match.board = createInitialBoard()
   match.turn = RED
   match.selected = null
@@ -140,12 +164,15 @@ function startGame() {
   if (lanActive.value) {
     if (lanRole.value === 'host') {
       resetMatch({ record: true })
+      clock.configure(matchOptions.value)
+      clock.start('black')
       broadcastStart()
     } else {
       requestRematch()
     }
     return
   }
+  clock.stop()
   resetMatch({ record: true })
   nextTick(() => maybeAI())
 }
@@ -167,11 +194,18 @@ function snapshot() {
     captured: match.captured.map((piece) => ({ ...piece })),
     check: match.check,
     winner: match.winner ? { ...match.winner } : null,
+    options: { ...matchOptions.value },
+    clock: clock.snapshot(),
   }
 }
 
 function broadcastStart() {
-  lan.send('start', { gameId: 'xiangqi', side: BLACK, snapshot: snapshot() })
+  lan.send('start', {
+    gameId: 'xiangqi',
+    side: BLACK,
+    snapshot: snapshot(),
+    options: { ...matchOptions.value },
+  })
 }
 
 function sendSnapshot() {
@@ -182,6 +216,10 @@ function sendSnapshot() {
 
 function applySnapshot(state) {
   if (!state || !Array.isArray(state.board)) return
+  if (state.options) {
+    matchOptions.value = normalizeOnlineOptions(state.options)
+    clock.configure(matchOptions.value)
+  }
   match.board = state.board.map((row) =>
     row.map((piece) => (piece ? { id: piece.id, type: piece.type, side: piece.side } : null)),
   )
@@ -194,6 +232,7 @@ function applySnapshot(state) {
   match.legalMoves = []
   match.thinking = false
   lanNotice.value = ''
+  clock.restore(state.clock)
   if (match.winner) {
     finishGame(match.winner.side, match.winner.reason, { network: true })
   }
@@ -201,6 +240,7 @@ function applySnapshot(state) {
 
 function beginHostedGame() {
   if (!lan.state.peers.length) return
+  matchOptions.value = normalizeOnlineOptions(onlineOptions)
   lanActive.value = true
   lanRole.value = 'host'
   lanSide.value = RED
@@ -213,6 +253,7 @@ function beginHostedGame() {
 
 function beginGuestGame(payload) {
   if (!payload || (payload.gameId && payload.gameId !== 'xiangqi')) return
+  matchOptions.value = normalizeOnlineOptions(payload.options || onlineOptions)
   lanActive.value = true
   lanRole.value = 'guest'
   lanSide.value = payload.side === RED ? RED : BLACK
@@ -221,6 +262,7 @@ function beginGuestGame(payload) {
   lanOpen.value = false
   match.mode = 'pvp'
   resetMatch({ record: true })
+  clock.configure(matchOptions.value)
   if (payload.snapshot) applySnapshot(payload.snapshot)
 }
 
@@ -335,16 +377,19 @@ function applyMove(from, to, { remote = false } = {}) {
     return
   }
   match.turn = next
+  clock.switchTurn(next === RED ? 'black' : 'white')
   sendSnapshot()
   maybeAI()
 }
 
-function finishGame(side, reason, { network = false } = {}) {
+function finishGame(side, reason, { network = false, resign = false, timeout = false } = {}) {
   if (resultRecorded.value) return
   resultRecorded.value = true
+  clock.stop()
   match.winner = { side, reason }
   const humanWon = lanActive.value ? side === lanSide.value : match.mode === 'pvp' ? true : side === RED
-  const reasonText = reason === 'checkmate' ? '将死' : '困毙'
+  const reasonText =
+    reason === 'checkmate' ? '将死' : reason === 'stalemate' ? '困毙' : resign ? '认输' : timeout ? '超时' : '结束'
 
   if (match.mode === 'ai' || lanActive.value) {
     recordResult('xiangqi', humanWon ? 'win' : 'loss')
@@ -353,7 +398,16 @@ function finishGame(side, reason, { network = false } = {}) {
 
   let title
   let subtitle
-  if (lanActive.value) {
+  if (lanActive.value && (resign || timeout)) {
+    title = humanWon
+      ? resign
+        ? '对方认输，你赢了'
+        : '对方超时，你赢了'
+      : resign
+        ? '你已认输'
+        : '超时判负'
+    subtitle = `局域网对局 · 你执${lanSideLabel.value} · ${lanRoleLabel.value}`
+  } else if (lanActive.value) {
     title = humanWon
       ? `将死对手，你赢了`
       : `被${side === BLACK ? '黑方' : '红方'}${reasonText}`
@@ -372,6 +426,87 @@ function finishGame(side, reason, { network = false } = {}) {
     title,
     subtitle,
   }
+}
+
+function handleClockTimeout(loser) {
+  if (!lanActive.value || lanRole.value !== 'host' || resultRecorded.value) return
+  const loserSide = loser === 'black' ? RED : BLACK
+  const winner = otherSide(loserSide)
+  lan.send('timeout', { winner, loser: loserSide })
+  finishGame(winner, 'timeout', { network: true, timeout: true })
+}
+
+function resignGame() {
+  if (!lanActive.value || resultRecorded.value) return
+  if (!window.confirm('确定认输吗？本局将直接判负。')) return
+  const winner = otherSide(lanSide.value)
+  clock.stop()
+  if (lanRole.value === 'host') {
+    lan.send('resigned', { winner })
+    finishGame(winner, 'resign', { network: true, resign: true })
+  } else {
+    lanNotice.value = '已认输，等待房主确认…'
+    lan.send('resign', {})
+  }
+}
+
+function requestUndo() {
+  if (!lanActive.value || !matchOptions.value.allowUndo || undoPending.value || incomingUndo.value) return
+  if (!match.history.length || match.winner || match.thinking) return
+  undoPending.value = true
+  lanNotice.value = '已请求悔棋，等待对方同意…'
+  lan.send('undo-request', {})
+}
+
+function acceptUndo() {
+  if (!incomingUndo.value) return
+  incomingUndo.value = false
+  if (lanRole.value === 'host') {
+    applyHostedUndo()
+    lan.send('undo-accepted', {})
+  } else {
+    lan.send('undo-response', { accept: true })
+    lanNotice.value = '已同意悔棋，等待房主同步…'
+  }
+}
+
+function rejectUndo() {
+  if (!incomingUndo.value) return
+  incomingUndo.value = false
+  if (lanRole.value === 'host') lan.send('undo-rejected', {})
+  else lan.send('undo-response', { accept: false })
+  lanNotice.value = '已拒绝悔棋'
+}
+
+function applyHostedUndo() {
+  if (!match.history.length) return
+  match.history.pop()
+  match.captured = []
+  const fresh = createInitialBoard()
+  for (const entry of match.history) {
+    const captured = makeMove(fresh, entry.from, entry.to)
+    if (captured) match.captured.push(captured)
+  }
+  match.board = fresh
+  const previous = match.history[match.history.length - 1]
+  match.turn = previous ? otherSide(previous.side) : RED
+  match.selected = null
+  match.legalMoves = []
+  match.check = isInCheck(match.board, match.turn)
+  match.winner = null
+  resultRecorded.value = false
+  result.value.show = false
+  incomingUndo.value = false
+  undoPending.value = false
+  lanNotice.value = ''
+  clock.handleUndo(match.turn === RED ? 'black' : 'white')
+  sfx('flip')
+  sendSnapshot()
+}
+
+function undoAction() {
+  if (lanActive.value) requestUndo()
+  else undo()
 }
 
 function undo() {
@@ -422,7 +557,22 @@ function handleLanMessage({ peerId, event, payload }) {
 
   if (lanRole.value === 'guest') {
     if (event === 'snapshot' && payload?.state) applySnapshot(payload.state)
-    if (event === 'rejected') {
+    else if (event === 'resigned') {
+      finishGame(payload?.winner === RED ? RED : BLACK, 'resign', { network: true, resign: true })
+    } else if (event === 'timeout') {
+      finishGame(payload?.winner === RED ? RED : BLACK, 'timeout', { network: true, timeout: true })
+    } else if (event === 'undo-request') {
+      if (resultRecorded.value || match.winner) return
+      incomingUndo.value = true
+      lanNotice.value = '对方请求悔棋，请选择同意或拒绝'
+    } else if (event === 'undo-accepted') {
+      incomingUndo.value = false
+      undoPending.value = false
+      lanNotice.value = '悔棋已生效'
+    } else if (event === 'undo-rejected') {
+      undoPending.value = false
+      lanNotice.value = '对方拒绝了悔棋请求'
+    } else if (event === 'rejected') {
       lanNotice.value = payload?.message || '房主没有接受这步棋'
       match.selected = null
       match.legalMoves = []
@@ -453,12 +603,33 @@ function handleLanMessage({ peerId, event, payload }) {
       applyMove({ row: fromRow, col: fromCol }, { row: toRow, col: toCol }, { remote: true })
     } else if (event === 'rematch-request') {
       startGame()
+    } else if (event === 'resign') {
+      const winner = lanSide.value
+      lan.send('resigned', { winner })
+      finishGame(winner, 'resign', { network: true, resign: true })
+    } else if (event === 'undo-request') {
+      if (!matchOptions.value.allowUndo || resultRecorded.value || match.winner) {
+        lan.send('undo-rejected', {})
+        return
+      }
+      incomingUndo.value = true
+      lanNotice.value = '对方请求悔棋，请选择同意或拒绝'
+    } else if (event === 'undo-response') {
+      undoPending.value = false
+      if (resultRecorded.value) return
+      if (payload?.accept) {
+        applyHostedUndo()
+        lan.send('undo-accepted', {})
+      } else {
+        lanNotice.value = '对方拒绝了悔棋请求'
+      }
     }
   }
 }
 
 function handleLanPeer(payload) {
   if (payload.type !== 'left' || !lanActive.value || lanRole.value !== 'host') return
+  clock.stop()
   lanActive.value = false
   lanRole.value = null
   resultRecorded.value = true
@@ -472,6 +643,7 @@ function handleLanPeer(payload) {
 
 function handleLanClosed(reason) {
   if (!lanActive.value && !lanOpen.value) return
+  clock.stop()
   lanActive.value = false
   lanRole.value = null
   lanOpen.value = false
@@ -491,6 +663,7 @@ function closeLanModal() {
 }
 
 async function leaveLan() {
+  clock.stop()
   await lan.leave()
   lanActive.value = false
   lanRole.value = null
@@ -535,6 +708,7 @@ onBeforeUnmount(() => {
         局域网联机
       </button>
       <button v-else class="btn btn-sm" type="button" @click="leaveLan">断开联机</button>
+      <button v-if="lanActive" class="btn btn-sm danger-soft" type="button" @click="resignGame">认输</button>
       <button class="btn btn-sm" type="button" @click="startGame()">
         <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path d="M14.5 6A6 6 0 1 0 15 10M14.5 3v3.2h-3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
@@ -557,6 +731,18 @@ onBeforeUnmount(() => {
             <span>第 {{ match.history.length + 1 }} 手</span>
             <span v-if="lastMove">{{ lastMove.side === RED ? '红' : '黑' }} · {{ lastMove.notation }}</span>
           </div>
+        </div>
+
+        <div v-if="lanActive && clock.enabled" class="online-clock">
+          <span :class="{ active: clock.active === 'black' }">红 {{ clock.blackText }}</span>
+          <span class="online-clock-step">本步 {{ clock.moveText }}</span>
+          <span :class="{ active: clock.active === 'white' }">黑 {{ clock.whiteText }}</span>
+        </div>
+
+        <div v-if="incomingUndo" class="online-request">
+          <span>{{ lanOpponentName }} 请求悔棋</span>
+          <button type="button" class="request-accept" @click="acceptUndo">同意</button>
+          <button type="button" class="request-reject" @click="rejectUndo">拒绝</button>
         </div>
 
         <div ref="boardRef" class="xq-board" :class="{ 'is-thinking': match.thinking }" @click="onBoardClick">
@@ -702,8 +888,11 @@ onBeforeUnmount(() => {
               </span>
             </div>
           </div>
+          <div v-if="lanActive" class="side-row"><span class="label">步时</span><span class="value">{{ matchOptions.moveSeconds ? `${matchOptions.moveSeconds} 秒` : '不限' }}</span></div>
+          <div v-if="lanActive" class="side-row"><span class="label">局时</span><span class="value">{{ matchOptions.gameSeconds ? `${matchOptions.gameSeconds / 60} 分钟` : '不限' }}</span></div>
+          <div v-if="lanActive" class="side-row"><span class="label">悔棋</span><span class="value">{{ matchOptions.allowUndo ? '需同意' : '不允许' }}</span></div>
           <div class="side-actions">
-            <button class="btn btn-sm" type="button" :disabled="lanActive || !match.history.length || Boolean(match.winner) || match.thinking" @click="undo">
+            <button class="btn btn-sm" type="button" :disabled="undoDisabled" @click="undoAction">
               <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
                 <path d="M6 5 3 8l3 3M3.5 8H11a4 4 0 0 1 0 8H9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
@@ -761,6 +950,82 @@ onBeforeUnmount(() => {
   max-width: 560px;
   margin: 0 auto 13px;
   padding: 0 2px;
+}
+
+.online-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 560px;
+  margin: -4px auto 11px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: calc((10px) * var(--text-scale, 1));
+}
+
+.online-clock span {
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.online-clock span.active {
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--jade);
+}
+
+.online-clock-step {
+  color: var(--gold);
+}
+
+.online-request {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  max-width: 560px;
+  margin: 0 auto 11px;
+  padding: 7px 10px;
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
+  border-radius: 7px;
+  background: rgba(var(--gold-rgb), 0.06);
+  color: #cdbb96;
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.online-request button {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: calc((9px) * var(--text-scale, 1));
+  cursor: pointer;
+}
+
+.online-request .request-accept {
+  border-color: rgba(var(--accent-rgb), 0.4);
+  color: var(--jade);
+}
+
+.online-request .request-reject {
+  color: var(--red);
+}
+
+.danger-soft {
+  border-color: rgba(207, 99, 91, 0.28);
+  color: #d98b82;
+}
+
+.danger-soft:hover {
+  border-color: rgba(207, 99, 91, 0.5);
+  color: #f0a49b;
 }
 
 .turn-info {

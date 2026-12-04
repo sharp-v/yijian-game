@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { useLan } from '../lib/lan'
 import { loadNickname, normalizeNickname, saveNickname } from '../lib/nickname'
+import { GAME_TIME_OPTIONS, MOVE_TIME_OPTIONS, onlineOptions, saveOnlineOptions } from '../lib/online-options'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -325,6 +326,26 @@ function close() {
       </template>
 
       <template v-else-if="peerHosting">
+        <div class="online-config">
+          <div class="online-config-title">联机规则</div>
+          <label>
+            <span>步时</span>
+            <select v-model.number="onlineOptions.moveSeconds" @change="saveOnlineOptions">
+              <option v-for="item in MOVE_TIME_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
+            </select>
+          </label>
+          <label>
+            <span>局时</span>
+            <select v-model.number="onlineOptions.gameSeconds" @change="saveOnlineOptions">
+              <option v-for="item in GAME_TIME_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
+            </select>
+          </label>
+          <label class="online-config-check">
+            <input v-model="onlineOptions.allowUndo" type="checkbox" @change="saveOnlineOptions" />
+            <span>允许悔棋（需对方同意）</span>
+          </label>
+        </div>
+
         <div class="lan-room-head">
           <span class="status-dot" :class="{ thinking: !peerAllReady }"></span>
           <div>
@@ -417,6 +438,26 @@ function close() {
       </template>
 
       <template v-else-if="hosting">
+        <div class="online-config">
+          <div class="online-config-title">联机规则</div>
+          <label>
+            <span>步时</span>
+            <select v-model.number="onlineOptions.moveSeconds" @change="saveOnlineOptions">
+              <option v-for="item in MOVE_TIME_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
+            </select>
+          </label>
+          <label>
+            <span>局时</span>
+            <select v-model.number="onlineOptions.gameSeconds" @change="saveOnlineOptions">
+              <option v-for="item in GAME_TIME_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option>
+            </select>
+          </label>
+          <label class="online-config-check">
+            <input v-model="onlineOptions.allowUndo" type="checkbox" @change="saveOnlineOptions" />
+            <span>允许悔棋（需对方同意）</span>
+          </label>
+        </div>
+
         <div class="lan-room-head">
           <span class="status-dot"></span>
           <div>
@@ -952,6 +993,53 @@ function close() {
     font-size: calc((16px) * var(--text-scale, 1));
   }
 }
+.online-config {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+  margin-bottom: 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(var(--accent-rgb), 0.025);
+}
+
+.online-config-title {
+  width: 100%;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+  letter-spacing: 0.08em;
+}
+
+.online-config label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.online-config select {
+  height: 27px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  outline: none;
+  background: var(--field-bg);
+  color: var(--text);
+  font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.online-config-check {
+  width: 100%;
+}
+
+.online-config-check input {
+  accent-color: var(--jade);
+}
+
 .lan-nickname {
   margin-bottom: 13px;
   padding: 10px 12px;
