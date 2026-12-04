@@ -10,7 +10,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'start'])
 const lan = useLan()
-const p2pAvailable = computed(() => lan.canP2P && props.maxPeers === 1 && !lan.canHost)
+const p2pAvailable = computed(() => lan.canP2P && !lan.canHost)
 
 function randomPassword() {
   return String(Math.floor(100000 + Math.random() * 900000))
@@ -34,7 +34,7 @@ const p2pAnswerInput = ref('')
 const hosting = computed(() => lan.state.mode === 'host' && lan.state.status === 'hosting')
 const joined = computed(() => lan.state.mode === 'guest' && lan.state.status === 'joined')
 const p2pHosting = computed(() => lan.state.transport === 'p2p' && lan.state.mode === 'host')
-const p2pConnected = computed(() => p2pHosting.value && lan.state.status === 'hosting' && lan.state.peers.length > 0)
+const p2pAllReady = computed(() => p2pHosting.value && lan.state.peers.length >= props.maxPeers)
 const p2pGuestSignaling = computed(
   () => lan.state.transport === 'p2p' && lan.state.mode === 'guest' && lan.state.status === 'signaling',
 )
@@ -114,7 +114,17 @@ async function createP2PRoom() {
   p2pMode.value = 'host'
   p2pOffer.value = ''
   busy.value = true
-  const result = await lan.p2pHost()
+  const result = await lan.p2pHost({ maxPeers: props.maxPeers })
+  busy.value = false
+  if (!result.ok) localError.value = result.error
+  else p2pOffer.value = result.offer
+}
+
+async function inviteNextPlayer() {
+  localError.value = ''
+  p2pAnswerInput.value = ''
+  busy.value = true
+  const result = await lan.p2pInviteNext()
   busy.value = false
   if (!result.ok) localError.value = result.error
   else p2pOffer.value = result.offer
@@ -146,7 +156,10 @@ async function finishP2P() {
   const result = await lan.p2pCompleteAnswer(p2pAnswerInput.value)
   busy.value = false
   if (!result.ok) localError.value = result.error
-  else p2pAnswerInput.value = ''
+  else {
+    p2pAnswerInput.value = ''
+    p2pOffer.value = ''
+  }
 }
 
 function startGame() {
@@ -204,7 +217,7 @@ function close() {
       </div>
 
       <p v-if="!lan.canHost && !hosting && !joined && !p2pHosting && !p2pGuestSignaling" class="lan-mobile-only">
-        {{ tab === 'p2p' ? '两台手机打开同一款游戏，一台创建配对码，另一台粘贴配对码，不需要电脑。' : '手机 / 平板端也可以加入电脑创建的房间；电脑版负责创建房间和校验对局。' }}
+        {{ tab === 'p2p' ? '2–4 台手机打开同一款游戏，一台创建配对码，其余手机依次加入，不需要电脑。' : '手机 / 平板端也可以加入电脑创建的房间；电脑版负责创建房间和校验对局。' }}
       </p>
 
       <template v-if="tab === 'p2p' && p2pAvailable && !p2pHosting && !p2pGuestSignaling && !joined">
@@ -213,7 +226,7 @@ function close() {
             <button class="p2p-choice-btn" type="button" @click="createP2PRoom">
               <span class="p2p-choice-icon">◌</span>
               <strong>创建手机房间</strong>
-              <em>生成一段配对码</em>
+              <em>生成第一段配对码</em>
             </button>
             <button class="p2p-choice-btn" type="button" @click="p2pMode = 'join'; localError = ''">
               <span class="p2p-choice-icon">⌁</span>
@@ -223,7 +236,7 @@ function close() {
           </div>
         </template>
         <template v-else-if="p2pMode === 'join'">
-          <p class="lan-desc">粘贴另一台手机创建的配对码，生成应答码后发回给对方。</p>
+            <p class="lan-desc">粘贴房主发来的配对码，生成应答码后发回给对方，等待房主完成连接。</p>
           <textarea v-model="p2pInput" class="p2p-code" rows="4" placeholder="粘贴配对码（YJ1: 开头）"></textarea>
           <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="acceptP2PRoom">
             {{ busy ? '正在生成应答…' : '生成应答码' }}
@@ -241,27 +254,42 @@ function close() {
 
       <template v-else-if="p2pHosting">
         <div class="lan-room-head">
-          <span class="status-dot" :class="{ thinking: !p2pConnected }"></span>
+          <span class="status-dot" :class="{ thinking: !p2pAllReady }"></span>
           <div>
-            <strong>{{ p2pConnected ? '手机直连已连接' : '手机房间已创建' }}</strong>
+            <strong>{{ p2pAllReady ? '手机直连已连接' : '手机房间已创建' }}</strong>
             <span>房间号 {{ lan.state.roomId }} · 手机直连</span>
           </div>
         </div>
 
-        <template v-if="!p2pConnected">
-          <p class="lan-desc">1. 复制下面的配对码，发给另一台手机。2. 对方生成应答码后，把应答码粘贴到下面。</p>
-          <span class="lan-section-label">配对码</span>
-          <textarea class="p2p-code" readonly :value="p2pOffer" rows="5"></textarea>
-          <button class="mini-action p2p-copy" type="button" @click="copyText(p2pOffer)">
-            {{ copied === p2pOffer ? '已复制' : '复制配对码' }}
-          </button>
+        <template v-if="!p2pAllReady">
+          <template v-if="p2pOffer">
+            <p class="lan-desc">
+              已连接 {{ lan.state.peers.length }}/{{ props.maxPeers }} 位玩家。把下面的配对码发给下一位玩家，对方生成应答码后粘贴到下面。
+            </p>
+            <span class="lan-section-label">第 {{ lan.state.peers.length + 1 }} 位玩家配对码</span>
+            <textarea class="p2p-code" readonly :value="p2pOffer" rows="5"></textarea>
+            <button class="mini-action p2p-copy" type="button" @click="copyText(p2pOffer)">
+              {{ copied === p2pOffer ? '已复制' : '复制配对码' }}
+            </button>
 
-          <span class="lan-section-label p2p-answer-label">对方返回的应答码</span>
-          <textarea v-model="p2pAnswerInput" class="p2p-code" rows="4" placeholder="粘贴应答码（YJ1: 开头）"></textarea>
-          <button class="btn btn-primary lan-submit" type="button" :disabled="busy || !p2pAnswerInput.trim()" @click="finishP2P">
-            {{ busy ? '正在连接…' : '完成连接' }}
-          </button>
-          <p class="lan-note">配对码包含本次连接的临时信息，只发给正在对局的另一台手机。</p>
+            <span class="lan-section-label p2p-answer-label">对方返回的应答码</span>
+            <textarea v-model="p2pAnswerInput" class="p2p-code" rows="4" placeholder="粘贴应答码（YJ1: 开头）"></textarea>
+            <button class="btn btn-primary lan-submit" type="button" :disabled="busy || !p2pAnswerInput.trim()" @click="finishP2P">
+              {{ busy ? '正在连接…' : '完成连接' }}
+            </button>
+            <p class="lan-note">配对码包含本次连接的临时信息，只发给正在对局的手机。</p>
+          </template>
+          <template v-else>
+            <div class="lan-waiting">
+              <span class="waiting-line ready"><i class="status-dot"></i>{{ lan.state.peers.length }}/{{ props.maxPeers }} 位玩家已连接</span>
+            </div>
+            <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="inviteNextPlayer">
+              {{ busy ? '正在生成…' : '邀请下一位玩家' }}
+            </button>
+          </template>
+          <div class="lan-actions">
+            <button class="btn" type="button" @click="leaveRoom">关闭房间</button>
+          </div>
         </template>
 
         <template v-else>

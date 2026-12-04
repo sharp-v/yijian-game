@@ -28,7 +28,12 @@ const closeListeners = new Set()
 let bound = false
 let mobileEventHandler = null
 let mobileSocket = null
-let p2pSession = null
+let p2pRole = null
+let p2pSessions = new Map()
+let p2pGuestSession = null
+let p2pInviteSession = null
+let p2pInvitePeerId = null
+let p2pPeerSeq = 0
 
 function resetState() {
   lanState.mode = null
@@ -261,22 +266,33 @@ function p2pRoomId() {
   return `P2P-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
 }
 
-function closeP2P() {
-  if (!p2pSession) return
-  const session = p2pSession
-  p2pSession = null
-  session.close('手机直连已断开')
+function p2pPeerId() {
+  p2pPeerSeq += 1
+  return `p2p-${p2pPeerSeq}`
 }
 
-function p2pHandlers(role) {
+function closeP2P(reason = '手机直连已断开') {
+  const sessions = new Set()
+  for (const session of p2pSessions.values()) sessions.add(session)
+  if (p2pGuestSession) sessions.add(p2pGuestSession)
+  if (p2pInviteSession) sessions.add(p2pInviteSession)
+  p2pRole = null
+  p2pSessions = new Map()
+  p2pGuestSession = null
+  p2pInviteSession = null
+  p2pInvitePeerId = null
+  for (const session of sessions) session.close(reason)
+}
+
+function p2pHandlers(role, peerId, name) {
   return {
     onOpen() {
       if (role === 'host') {
-        lanState.status = 'hosting'
-        if (!lanState.peers.length) {
-          lanState.peers = [{ peerId: 'phone-peer', name: '手机玩家' }]
+        if (!lanState.peers.some((peer) => peer.peerId === peerId)) {
+          lanState.peers.push({ peerId, name })
         }
-        notifyPeer({ type: 'joined', peerId: 'phone-peer', name: '手机玩家' })
+        lanState.status = 'hosting'
+        notifyPeer({ type: 'joined', peerId, name })
       } else {
         lanState.status = 'joined'
         lanState.peers = [{ peerId: 'host', name: '手机房主' }]
@@ -286,15 +302,29 @@ function p2pHandlers(role) {
     onMessage({ event, payload }) {
       handleEvent({
         type: 'message',
-        peerId: role === 'host' ? 'phone-peer' : 'host',
+        peerId: role === 'host' ? peerId : 'host',
         event,
         payload,
       })
     },
-    onClose(reason) {
-      if (p2pSession) p2pSession = null
-      if (lanState.transport === 'p2p') {
-        handleEvent({ type: 'closed', reason })
+    onClose() {
+      if (role === 'host') {
+        const wasPeer = lanState.peers.some((peer) => peer.peerId === peerId)
+        p2pSessions.delete(peerId)
+        if (p2pInvitePeerId === peerId) {
+          p2pInviteSession = null
+          p2pInvitePeerId = null
+        }
+        lanState.peers = lanState.peers.filter((peer) => peer.peerId !== peerId)
+        if (lanState.peers.length) lanState.status = 'hosting'
+        else lanState.status = 'signaling'
+        if (wasPeer) notifyPeer({ type: 'left', peerId, name })
+      } else {
+        p2pGuestSession = null
+        if (p2pRole === 'guest' && lanState.transport === 'p2p') {
+          p2pRole = null
+          handleEvent({ type: 'closed', reason: '手机直连已断开' })
+        }
       }
     },
     onError(message) {
@@ -303,26 +333,65 @@ function p2pHandlers(role) {
   }
 }
 
-async function createP2PHost() {
+async function createP2PHost(options = {}) {
   if (!p2pSupported) return { ok: false, error: '当前浏览器不支持手机直连' }
   closeP2P()
   resetState()
   lanState.error = ''
+  const maxPeers = Math.max(1, Math.min(3, Number(options.maxPeers) || 1))
   const roomId = p2pRoomId()
-  const session = new P2PSession('host', p2pHandlers('host'), roomId)
-  p2pSession = session
+  const peerId = p2pPeerId()
+  const name = `手机玩家 ${p2pPeerSeq}`
+  const session = new P2PSession('host', p2pHandlers('host', peerId, name), roomId)
+  p2pRole = 'host'
+  p2pSessions.set(peerId, session)
+  p2pInviteSession = session
+  p2pInvitePeerId = peerId
   try {
     const offer = await session.createHost()
     lanState.mode = 'host'
     lanState.status = 'signaling'
     lanState.transport = 'p2p'
     lanState.roomId = roomId
-    lanState.maxPeers = 1
-    return { ok: true, offer, roomId }
+    lanState.maxPeers = maxPeers
+    return { ok: true, offer, roomId, peerId }
   } catch (error) {
     session.close('创建配对码失败')
-    p2pSession = null
+    p2pSessions.delete(peerId)
+    p2pInviteSession = null
+    p2pInvitePeerId = null
+    p2pRole = null
     lanState.error = error?.message || '创建手机房间失败'
+    return { ok: false, error: lanState.error }
+  }
+}
+
+async function inviteNextP2P() {
+  if (p2pRole !== 'host' || lanState.transport !== 'p2p') {
+    return { ok: false, error: '当前没有手机房主房间' }
+  }
+  if (lanState.peers.length >= lanState.maxPeers) {
+    return { ok: false, error: '玩家已经到齐' }
+  }
+  if (p2pInviteSession) {
+    return { ok: false, error: '请先完成当前邀请' }
+  }
+  lanState.error = ''
+  const peerId = p2pPeerId()
+  const name = `手机玩家 ${p2pPeerSeq}`
+  const session = new P2PSession('host', p2pHandlers('host', peerId, name), lanState.roomId)
+  p2pSessions.set(peerId, session)
+  p2pInviteSession = session
+  p2pInvitePeerId = peerId
+  try {
+    const offer = await session.createHost()
+    return { ok: true, offer, peerId }
+  } catch (error) {
+    session.close('创建邀请失败')
+    p2pSessions.delete(peerId)
+    p2pInviteSession = null
+    p2pInvitePeerId = null
+    lanState.error = error?.message || '生成下一位邀请码失败'
     return { ok: false, error: lanState.error }
   }
 }
@@ -334,30 +403,37 @@ async function acceptP2POffer(offerCode) {
   lanState.error = ''
   const roomId = p2pRoomId()
   const session = new P2PSession('guest', p2pHandlers('guest'))
-  p2pSession = session
+  p2pRole = 'guest'
+  p2pGuestSession = session
   try {
     const answer = await session.acceptOffer(offerCode)
     lanState.mode = 'guest'
     lanState.status = 'signaling'
     lanState.transport = 'p2p'
     lanState.roomId = session.roomId || roomId
-    lanState.maxPeers = 1
+    lanState.maxPeers = 3
     return { ok: true, answer, roomId: lanState.roomId }
   } catch (error) {
     session.close('生成应答码失败')
-    p2pSession = null
+    p2pGuestSession = null
+    p2pRole = null
     lanState.error = error?.message || '无法读取配对码'
     return { ok: false, error: lanState.error }
   }
 }
 
 async function completeP2PAnswer(answerCode) {
-  if (!p2pSession || lanState.mode !== 'host' || lanState.transport !== 'p2p') {
-    return { ok: false, error: '当前没有待完成的手机房间' }
+  if (p2pRole !== 'host' || lanState.mode !== 'host' || !p2pInviteSession) {
+    return { ok: false, error: '当前没有待完成的邀请' }
   }
   lanState.error = ''
+  const session = p2pInviteSession
   try {
-    await p2pSession.completeAnswer(answerCode)
+    await session.completeAnswer(answerCode)
+    if (p2pInviteSession === session) {
+      p2pInviteSession = null
+      p2pInvitePeerId = null
+    }
     return { ok: true }
   } catch (error) {
     lanState.error = error?.message || '手机直连失败'
@@ -365,9 +441,25 @@ async function completeP2PAnswer(answerCode) {
   }
 }
 
-function sendP2P(event, payload) {
-  if (!p2pSession) return Promise.resolve({ ok: false, error: '手机直连未就绪' })
-  return Promise.resolve(p2pSession.send(event, payload))
+function sendP2P(event, payload, peerId = null) {
+  if (p2pRole === 'guest') {
+    if (!p2pGuestSession) return Promise.resolve({ ok: false, error: '手机直连未就绪' })
+    return Promise.resolve(p2pGuestSession.send(event, payload))
+  }
+  if (p2pRole !== 'host') return Promise.resolve({ ok: false, error: '手机直连未就绪' })
+  if (peerId) {
+    const session = p2pSessions.get(peerId)
+    if (!session) return Promise.resolve({ ok: false, error: '该玩家已断开' })
+    return Promise.resolve(session.send(event, payload))
+  }
+  const sessions = [...p2pSessions.values()].filter((session) => session.isOpen)
+  if (!sessions.length) return Promise.resolve({ ok: false, error: '还没有玩家连接' })
+  let ok = true
+  for (const session of sessions) {
+    const result = session.send(event, payload)
+    if (!result.ok) ok = false
+  }
+  return Promise.resolve(ok ? { ok: true } : { ok: false, error: '部分玩家发送失败' })
 }
 
 export function useLan() {
@@ -456,7 +548,7 @@ export function useLan() {
   }
 
   function send(event, payload, peerId = null) {
-    if (p2pSession) return sendP2P(event, payload)
+    if (p2pRole) return sendP2P(event, payload, peerId)
     if (api?.send) return api.send({ event, payload, peerId })
     if (mobileApi) return mobileApi.send({ event, payload, peerId })
     return Promise.resolve({ ok: false, error: '联机未就绪' })
@@ -501,6 +593,7 @@ export function useLan() {
     leave,
     send,
     p2pHost: createP2PHost,
+    p2pInviteNext: inviteNextP2P,
     p2pAcceptOffer: acceptP2POffer,
     p2pCompleteAnswer: completeP2PAnswer,
     getAddresses,
