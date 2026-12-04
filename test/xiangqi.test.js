@@ -7,6 +7,7 @@ import {
   createInitialBoard,
   getAllLegalMoves,
   getStatus,
+  findKing,
   isInCheck,
   makeMove,
   moveToChinese,
@@ -112,4 +113,17 @@ test('AI returns a legal move and both sides can play a short game', () => {
     side = otherSide(side)
   }
   assert.ok(getAllLegalMoves(board, side).length > 0)
+})
+
+test('endgame positions load with both kings and no side already in check', async () => {
+  const { createEndgameBoard, XIANGQI_ENDGAMES } = await import('../src/games/xiangqi-endgames.js')
+  assert.ok(XIANGQI_ENDGAMES.length >= 3)
+  for (const game of XIANGQI_ENDGAMES) {
+    const board = createEndgameBoard(game.id)
+    assert.ok(findKing(board, RED), `${game.id} red king`)
+    assert.ok(findKing(board, BLACK), `${game.id} black king`)
+    assert.equal(isInCheck(board, RED), false, `${game.id} red in check`)
+    assert.equal(isInCheck(board, BLACK), false, `${game.id} black in check`)
+    assert.equal(getStatus(board, RED), 'normal', `${game.id} status`)
+  }
 })

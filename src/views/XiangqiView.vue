@@ -18,6 +18,7 @@ import {
   moveToChinese,
   otherSide,
 } from '../games/xiangqi'
+import { createEndgameBoard, XIANGQI_ENDGAMES } from '../games/xiangqi-endgames'
 import { recordPlay, recordResult } from '../lib/stats'
 import { sfx } from '../lib/audio'
 import { useLan } from '../lib/lan'
@@ -37,6 +38,7 @@ const match = reactive({
   turn: RED,
   mode: 'ai',
   difficulty: 'normal',
+  endgameId: XIANGQI_ENDGAMES[0].id,
   selected: null,
   legalMoves: [],
   history: [],
@@ -153,12 +155,17 @@ function stopAI() {
   match.thinking = false
 }
 
+function startingBoard() {
+  if (match.mode === 'endgame') return createEndgameBoard(match.endgameId)
+  return createInitialBoard()
+}
+
 function resetMatch({ record = true } = {}) {
   stopAI()
   clock.stop()
   incomingUndo.value = false
   undoPending.value = false
-  match.board = createInitialBoard()
+  match.board = startingBoard()
   match.turn = RED
   match.selected = null
   match.legalMoves = []
@@ -285,11 +292,11 @@ function requestRematch() {
 }
 
 function maybeAI() {
-  if (disposed || lanActive.value || match.mode !== 'ai' || match.turn !== BLACK || match.winner) return
+  if (disposed || lanActive.value || !['ai', 'endgame'].includes(match.mode) || match.turn !== BLACK || match.winner) return
   stopAI()
   match.thinking = true
   aiTimer = setTimeout(() => {
-    if (disposed || lanActive.value || match.mode !== 'ai' || match.turn !== BLACK || match.winner) return
+    if (disposed || lanActive.value || !['ai', 'endgame'].includes(match.mode) || match.turn !== BLACK || match.winner) return
     const move = chooseAIMove(match.board, BLACK, match.difficulty)
     match.thinking = false
     if (move) applyMove(move.from, move.to)
@@ -311,7 +318,8 @@ function selectPiece(row, col) {
 function canLocalPlay() {
   if (match.winner || match.thinking) return false
   if (lanActive.value) return match.turn === lanSide.value
-  if (match.mode === 'ai') return match.turn === RED
+  if (match.mode === 'ai' || lanActive.value) return match.turn === RED
+  if (match.mode === 'endgame') return match.turn === RED
   return true
 }
 
@@ -402,7 +410,7 @@ function finishGame(side, reason, { network = false, resign = false, timeout = f
   const reasonText =
     reason === 'checkmate' ? '将死' : reason === 'stalemate' ? '困毙' : resign ? '认输' : timeout ? '超时' : '结束'
 
-  if (match.mode === 'ai' || lanActive.value) {
+  if (match.mode === 'ai' || match.mode === 'endgame' || lanActive.value) {
     recordResult('xiangqi', humanWon ? 'win' : 'loss')
   }
   sfx(humanWon ? 'win' : 'lose')
@@ -493,7 +501,7 @@ function applyHostedUndo() {
   if (!match.history.length) return
   match.history.pop()
   match.captured = []
-  const fresh = createInitialBoard()
+  const fresh = startingBoard()
   for (const entry of match.history) {
     const captured = makeMove(fresh, entry.from, entry.to)
     if (captured) match.captured.push(captured)
@@ -526,7 +534,7 @@ function undo() {
   const removeCount = Math.min(Math.max(1, undoPlies.value), match.history.length)
   match.history.splice(Math.max(0, match.history.length - removeCount), removeCount)
   match.captured = []
-  const fresh = createInitialBoard()
+  const fresh = startingBoard()
   for (const entry of match.history) {
     const captured = makeMove(fresh, entry.from, entry.to)
     if (captured) match.captured.push(captured)
@@ -545,6 +553,13 @@ function undo() {
 function setMode(mode) {
   if (lanActive.value || match.mode === mode) return
   match.mode = mode
+  startGame()
+}
+
+function setEndgame(id) {
+  if (lanActive.value) return
+  match.endgameId = id
+  match.mode = 'endgame'
   startGame()
 }
 
@@ -842,6 +857,15 @@ onBeforeUnmount(() => {
           <div v-if="!lanActive" class="mode-switch">
             <button type="button" :class="{ active: match.mode === 'ai' }" @click="setMode('ai')">人机对战</button>
             <button type="button" :class="{ active: match.mode === 'pvp' }" @click="setMode('pvp')">双人同屏</button>
+            <button type="button" :class="{ active: match.mode === 'endgame' }" @click="setMode('endgame')">残局</button>
+          </div>
+
+          <div v-if="!lanActive && match.mode === 'endgame'" class="endgame-picker">
+            <span class="field-label">选择残局</span>
+            <select :value="match.endgameId" @change="setEndgame($event.target.value)">
+              <option v-for="item in XIANGQI_ENDGAMES" :key="item.id" :value="item.id">{{ item.name }}</option>
+            </select>
+            <p>{{ XIANGQI_ENDGAMES.find((item) => item.id === match.endgameId)?.desc }}</p>
           </div>
 
           <div v-if="!lanActive && match.mode === 'ai'" class="difficulty">
@@ -864,14 +888,14 @@ onBeforeUnmount(() => {
             <div class="player-chip" :class="{ active: match.turn === RED && !match.winner }">
               <span class="player-avatar red-avatar">帅</span>
               <span>
-                <span class="player-name">{{ lanActive ? (lanSide === RED ? '你' : lanOpponentName) : match.mode === 'ai' ? '你' : '玩家一' }}</span>
+                <span class="player-name">{{ lanActive ? (lanSide === RED ? '你' : lanOpponentName) : match.mode === 'pvp' ? '玩家一' : '你' }}</span>
                 <span class="player-sub">红方 · 先行{{ lanActive ? ' · LAN' : '' }}</span>
               </span>
             </div>
             <div class="player-chip" :class="{ active: match.turn === BLACK && !match.winner }">
               <span class="player-avatar black-avatar">将</span>
               <span>
-                <span class="player-name">{{ lanActive ? (lanSide === BLACK ? '你' : lanOpponentName) : match.mode === 'ai' ? 'AI · ' + difficultyLabel : '玩家二' }}</span>
+                <span class="player-name">{{ lanActive ? (lanSide === BLACK ? '你' : lanOpponentName) : match.mode === 'pvp' ? '玩家二' : 'AI · ' + difficultyLabel }}</span>
                 <span class="player-sub">黑方 · 后行{{ lanActive ? ' · LAN' : '' }}</span>
               </span>
             </div>
@@ -961,7 +985,7 @@ onBeforeUnmount(() => {
       :lines="[
         { label: '胜方', value: winnerLabel },
         { label: '总手数', value: `${match.history.length} 手` },
-        { label: '对局模式', value: lanActive ? `局域网 · ${lanRoleLabel}` : match.mode === 'ai' ? `人机 · ${difficultyLabel}` : '双人同屏' },
+        { label: '对局模式', value: lanActive ? `局域网 · ${lanRoleLabel}` : match.mode === 'ai' ? `人机 · ${difficultyLabel}` : match.mode === 'endgame' ? `残局 · ${XIANGQI_ENDGAMES.find((item) => item.id === match.endgameId)?.name}` : '双人同屏' },
       ]"
       @restart="handleResultRestart"
       @home="$emit('back')"
@@ -1377,7 +1401,7 @@ onBeforeUnmount(() => {
 
 .mode-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
   padding: 3px;
   border: 1px solid var(--line);
@@ -1410,6 +1434,34 @@ onBeforeUnmount(() => {
 
 .difficulty {
   margin-top: 14px;
+}
+
+.endgame-picker {
+  margin-top: 10px;
+  padding: 9px 10px;
+  border: 1px solid rgba(var(--gold-rgb), 0.18);
+  border-radius: 8px;
+  background: rgba(var(--gold-rgb), 0.035);
+}
+
+.endgame-picker select {
+  width: 100%;
+  height: 30px;
+  margin-top: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  outline: none;
+  background: var(--field-bg);
+  color: var(--text);
+  font-size: calc((10px) * var(--text-scale, 1));
+}
+
+.endgame-picker p {
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  line-height: 1.6;
 }
 
 .field-label {
