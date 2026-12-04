@@ -1,5 +1,6 @@
 <script setup>
 import BaseModal from './BaseModal.vue'
+import { t } from '../lib/i18n'
 import { closeThemePicker, setTheme, THEMES, themeState } from '../lib/theme'
 
 function choose(id) {
@@ -8,8 +9,8 @@ function choose(id) {
 </script>
 
 <template>
-  <BaseModal v-if="themeState.open" title="界面风格" eyebrow="APPEARANCE" @close="closeThemePicker">
-    <p class="theme-intro">切换会立即生效，正在进行的对局不会中断。</p>
+  <BaseModal v-if="themeState.open" :title="t('theme.title')" eyebrow="APPEARANCE" @close="closeThemePicker">
+    <p class="theme-intro">{{ t('theme.intro') }}</p>
 
     <div class="theme-grid">
       <button
@@ -42,22 +43,22 @@ function choose(id) {
         </span>
         <span class="theme-copy">
           <span class="theme-name">
-            <strong>{{ theme.name }}</strong>
+            <strong>{{ t(`theme.${theme.id}`) }}</strong>
             <em>{{ theme.en }}</em>
           </span>
-          <span class="theme-desc">{{ theme.desc }}</span>
+          <span class="theme-desc">{{ t(`theme.${theme.id}Desc`) }}</span>
         </span>
-        <span v-if="themeState.id === theme.id" class="theme-active">使用中</span>
+        <span v-if="themeState.id === theme.id" class="theme-active">{{ t('theme.active') }}</span>
       </button>
     </div>
 
     <div class="theme-note">
       <span class="theme-note-mark">◐</span>
-      <span>浅色宣纸主题更适合白天；墨玉、夜航和朱砂适合夜间对弈。</span>
+      <span>{{ t('theme.note') }}</span>
     </div>
 
     <div class="theme-actions">
-      <button class="btn" type="button" @click="closeThemePicker">完成</button>
+      <button class="btn" type="button" @click="closeThemePicker">{{ t('theme.done') }}</button>
     </div>
   </BaseModal>
 </template>

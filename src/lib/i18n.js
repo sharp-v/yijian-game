@@ -1,0 +1,222 @@
+import { reactive } from 'vue'
+import { categoryEnglish, gameEnglish } from '../data/games.en'
+
+const STORAGE_KEY = 'yijian.locale.v1'
+
+const messages = {
+  zh: {
+    'nav.hall': '大厅',
+    'nav.local': '本地 / 局域网',
+    'nav.theme': '界面风格',
+    'nav.settings': '设置',
+    'nav.soundOn': '关闭音效',
+    'nav.soundOff': '开启音效',
+    'nav.backHall': '回到大厅',
+    'home.eyebrow': 'A QUIET ARCADE FOR ONE',
+    'home.title': '一室清风，',
+    'home.titleAccent': '几局闲棋。',
+    'home.subtitle': '二十一款小游戏，单机为主，也支持局域网 1v1、三人斗地主和四人麻将。落子、摸牌、消行，把一段时间慢慢用完。',
+    'home.total': '累计对局',
+    'home.winRate': '胜率',
+    'home.random': '随机一局',
+    'home.featured': '本周推荐 · FEATURED',
+    'home.featuredTitle': '楚河汉界，',
+    'home.featuredTitleAccent': '一局定乾坤。',
+    'home.featuredDesc': '完整走子、将军与将死判定，三档 AI 陪你手谈。红方先行，也可以邀请朋友同屏对弈。',
+    'home.play': '开始对弈',
+    'home.another': '换一款',
+    'home.lanMeta': '局域网 1v1 / 3–4 人',
+    'home.chipAI': '三档 AI',
+    'home.chipRules': '完整棋规',
+    'home.library': '游戏库',
+    'home.librarySub': '款 · 全部单机',
+    'home.all': '全部',
+    'category.棋类': '棋类',
+    'category.牌类': '牌类',
+    'category.休闲': '休闲',
+    'category.益智': '益智',
+    'home.coming': '下一间游戏室',
+    'home.comingDesc': '更多小游戏正在慢慢打磨。先把眼下的这一局下完。',
+    'home.comingTags': '麻将 · 跳棋 · 拼图',
+    'home.comingWatermark': '未完待续',
+    'home.footerNote': '单机或局域网运行 · 进度自动保存',
+    'card.notPlayed': '尚未开局',
+    'card.plays': '已对局 {n} 局',
+    'card.open': '开始',
+    'card.start': '开始{name}',
+    'shell.back': '大厅',
+    'shell.rules': '规则',
+    'shell.local': '本机 / 局域网 · 无需互联网',
+    'shell.saved': '对局数据自动保存在本地',
+    'shell.rulesTitle': '{name} · 规则',
+    'shell.rulesTip': '提示：随时可以点击顶部「规则」再次查看，对局不会中断。',
+    'theme.title': '界面风格',
+    'theme.intro': '切换会立即生效，正在进行的对局不会中断。',
+    'theme.active': '使用中',
+    'theme.done': '完成',
+    'theme.note': '浅色宣纸主题更适合白天；墨玉、夜航和朱砂适合夜间对弈。',
+    'theme.jade': '墨玉',
+    'theme.night': '夜航',
+    'theme.vermilion': '朱砂',
+    'theme.paper': '宣纸',
+    'theme.jadeDesc': '深青棋室，暖金点缀',
+    'theme.nightDesc': '深蓝夜色，冷光如星',
+    'theme.vermilionDesc': '暖红旧纸，灯下对弈',
+    'theme.paperDesc': '浅米纸色，墨绿清雅',
+    'settings.title': '设置',
+    'settings.intro': '设置会立即生效，并保存在本机。',
+    'settings.language': '界面语言',
+    'settings.chinese': '中文',
+    'settings.english': 'English',
+    'settings.sound': '声音',
+    'settings.sfx': '音效音量',
+    'settings.music': '背景音乐',
+    'settings.musicOn': '关闭背景音乐',
+    'settings.musicOff': '开启背景音乐',
+    'settings.soundOn': '关闭音效',
+    'settings.soundOff': '开启音效',
+    'settings.sfxHint': '落子、按钮和结果提示音',
+    'settings.musicHint': '低音量环境音乐，默认关闭',
+    'settings.done': '完成',
+    'result.again': '再来一局',
+    'result.home': '返回大厅',
+    'lan.title': '局域网联机',
+  },
+  en: {
+    'nav.hall': 'Hall',
+    'nav.local': 'Local / LAN',
+    'nav.theme': 'Appearance',
+    'nav.settings': 'Settings',
+    'nav.soundOn': 'Mute sound',
+    'nav.soundOff': 'Enable sound',
+    'nav.backHall': 'Back to hall',
+    'home.eyebrow': 'A QUIET ARCADE FOR ONE',
+    'home.title': 'A quiet room, ',
+    'home.titleAccent': 'a few good games.',
+    'home.subtitle': 'Twenty-one small games for solo play, plus LAN 1v1, three-player Dou Dizhu and four-player Mahjong. Place a stone, draw a tile, clear a line — take your time.',
+    'home.total': 'Games played',
+    'home.winRate': 'Win rate',
+    'home.random': 'Random game',
+    'home.featured': 'FEATURED THIS WEEK',
+    'home.featuredTitle': 'Across the river,',
+    'home.featuredTitleAccent': 'one game decides all.',
+    'home.featuredDesc': 'Complete movement, check and checkmate rules with three AI levels. Red moves first, or invite a friend to play on the same screen.',
+    'home.play': 'Play now',
+    'home.another': 'Another',
+    'home.lanMeta': 'LAN 1v1 / 3–4 players',
+    'home.chipAI': '3 AI levels',
+    'home.chipRules': 'Full rules',
+    'home.library': 'Game library',
+    'home.librarySub': 'games · all offline',
+    'home.all': 'All',
+    'category.棋类': 'Board',
+    'category.牌类': 'Cards',
+    'category.休闲': 'Casual',
+    'category.益智': 'Puzzle',
+    'home.coming': 'The next game room',
+    'home.comingDesc': 'More small games are taking shape. Finish the round in front of you first.',
+    'home.comingTags': 'Mahjong · Checkers · Puzzles',
+    'home.comingWatermark': 'TO BE CONTINUED',
+    'home.footerNote': 'Solo or LAN · progress saved locally',
+    'card.notPlayed': 'Not played yet',
+    'card.plays': '{n} plays',
+    'card.open': 'Open',
+    'card.start': 'Play {name}',
+    'shell.back': 'Hall',
+    'shell.rules': 'Rules',
+    'shell.local': 'Local / LAN · offline',
+    'shell.saved': 'Game data is saved on this device',
+    'shell.rulesTitle': '{name} · Rules',
+    'shell.rulesTip': 'Tip: open Rules from the top bar at any time. Your game will not be interrupted.',
+    'theme.title': 'Appearance',
+    'theme.intro': 'Changes apply immediately and will not interrupt a game in progress.',
+    'theme.active': 'Active',
+    'theme.done': 'Done',
+    'theme.note': 'Rice Paper is easier on the eyes in daylight; Ink Jade, Midnight and Cinnabar suit evening play.',
+    'theme.jade': 'Ink Jade',
+    'theme.night': 'Midnight',
+    'theme.vermilion': 'Cinnabar',
+    'theme.paper': 'Rice Paper',
+    'theme.jadeDesc': 'Deep jade and warm gold',
+    'theme.nightDesc': 'Navy night and cool starlight',
+    'theme.vermilionDesc': 'Warm red paper under a lamp',
+    'theme.paperDesc': 'Pale rice paper and ink green',
+    'settings.title': 'Settings',
+    'settings.intro': 'Changes apply immediately and are saved on this device.',
+    'settings.language': 'Language',
+    'settings.chinese': '中文',
+    'settings.english': 'English',
+    'settings.sound': 'Sound',
+    'settings.sfx': 'Sound effects',
+    'settings.music': 'Background music',
+    'settings.musicOn': 'Disable background music',
+    'settings.musicOff': 'Enable background music',
+    'settings.soundOn': 'Mute sound',
+    'settings.soundOff': 'Enable sound',
+    'settings.sfxHint': 'Stone placement, buttons and result cues',
+    'settings.musicHint': 'Low-volume ambient music, off by default',
+    'settings.done': 'Done',
+    'result.again': 'Play again',
+    'result.home': 'Back to hall',
+    'lan.title': 'LAN play',
+  },
+}
+
+function readStoredLocale() {
+  try {
+    const value = localStorage.getItem(STORAGE_KEY)
+    return value === 'en' ? 'en' : 'zh'
+  } catch {
+    return 'zh'
+  }
+}
+
+export const localeState = reactive({
+  locale: readStoredLocale(),
+})
+
+export function t(key, params = {}) {
+  const table = messages[localeState.locale] || messages.zh
+  let text = table[key] ?? messages.zh[key] ?? key
+  for (const [name, value] of Object.entries(params)) {
+    text = text.replaceAll(`{${name}}`, String(value))
+  }
+  return text
+}
+
+export function initLocale() {
+  if (typeof document !== 'undefined') document.documentElement.lang = localeState.locale === 'en' ? 'en' : 'zh-CN'
+}
+
+export function setLocale(locale) {
+  localeState.locale = locale === 'en' ? 'en' : 'zh'
+  try {
+    localStorage.setItem(STORAGE_KEY, localeState.locale)
+  } catch {
+    /* noop */
+  }
+  initLocale()
+}
+
+export function categoryLabel(category) {
+  if (localeState.locale !== 'en') return category
+  return categoryEnglish[category] || category
+}
+
+export function localizeGame(game) {
+  if (!game || localeState.locale !== 'en') return game
+  const english = gameEnglish[game.id]
+  if (!english) return game
+  return {
+    ...game,
+    name: english.name,
+    category: categoryEnglish[game.category] || game.category,
+    categoryKey: game.category,
+    tagline: english.tagline,
+    description: english.description,
+    tags: english.tags,
+    players: english.players,
+    duration: english.duration,
+    rules: english.rules,
+  }
+}

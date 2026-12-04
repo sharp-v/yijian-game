@@ -1,20 +1,28 @@
 <script setup>
 import { computed, ref } from 'vue'
 import GameCard from '../components/GameCard.vue'
-import { categories, games } from '../data/games'
+import { games } from '../data/games'
+import { localizeGame, t } from '../lib/i18n'
 import { stats, winRate } from '../lib/stats'
 import { sfx } from '../lib/audio'
 
 const emit = defineEmits(['open'])
 
+const categoryKeys = ['全部', '棋类', '牌类', '休闲', '益智']
 const activeCategory = ref('全部')
-
+const localizedGames = computed(() => games.map(localizeGame))
 const filteredGames = computed(() => {
-  if (activeCategory.value === '全部') return games
-  return games.filter((game) => game.category === activeCategory.value)
+  if (activeCategory.value === '全部') return localizedGames.value
+  return localizedGames.value.filter((game) => (game.categoryKey || game.category) === activeCategory.value)
 })
-
-const featured = games.find((game) => game.id === 'xiangqi')
+const categoryOptions = computed(() =>
+  categoryKeys.map((key) => ({
+    key,
+    label: key === '全部' ? t('home.all') : t(`category.${key}`),
+    count: key === '全部' ? localizedGames.value.length : localizedGames.value.filter((game) => (game.categoryKey || game.category) === key).length,
+  })),
+)
+const featured = computed(() => localizedGames.value.find((game) => game.id === 'xiangqi'))
 const totalLabel = computed(() => String(stats.totalPlays).padStart(2, '0'))
 const winLabel = computed(() => (stats.totalPlays ? `${winRate.value}%` : '—'))
 
@@ -30,7 +38,7 @@ function open(id) {
 }
 
 function randomGame() {
-  const pool = games.filter((game) => game.id !== 'xiangqi')
+  const pool = localizedGames.value.filter((game) => game.id !== 'xiangqi')
   const game = pool[Math.floor(Math.random() * pool.length)]
   open(game.id)
 }
@@ -41,19 +49,19 @@ function randomGame() {
     <section class="masthead">
       <div class="masthead-copy">
         <span class="eyebrow">A QUIET ARCADE FOR ONE</span>
-        <h1>一室清风，<em>几局闲棋。</em></h1>
-        <p>二十一款小游戏，单机为主，也支持局域网 1v1、三人斗地主和四人麻将。落子、摸牌、消行，把一段时间慢慢用完。</p>
+        <h1>{{ t('home.title') }}<em>{{ t('home.titleAccent') }}</em></h1>
+        <p>{{ t('home.subtitle') }}</p>
       </div>
 
       <div class="masthead-side">
         <div class="quick-stats">
           <div class="qs">
             <strong>{{ totalLabel }}</strong>
-            <span>累计对局</span>
+            <span>{{ t('home.total') }}</span>
           </div>
           <div class="qs">
             <strong>{{ winLabel }}</strong>
-            <span>胜率</span>
+            <span>{{ t('home.winRate') }}</span>
           </div>
         </div>
         <button class="random-btn" type="button" @click="randomGame">
@@ -65,19 +73,19 @@ function randomGame() {
             <circle cx="12.9" cy="12.9" r="1.1" fill="currentColor" />
             <circle cx="10" cy="10" r="1.1" fill="currentColor" />
           </svg>
-          <span>随机一局</span>
+          <span>{{ t('home.random') }}</span>
         </button>
       </div>
     </section>
 
     <section class="hero" @click="open(featured.id)">
       <div class="hero-text">
-        <span class="hero-kicker"><i></i>本周推荐 · FEATURED</span>
-        <h2>楚河汉界，<br /><span>一局定乾坤。</span></h2>
-        <p>完整走子、将军与将死判定，三档 AI 陪你手谈。红方先行，也可以邀朋友同屏对弈。</p>
+        <span class="hero-kicker"><i></i>{{ t('home.featured') }}</span>
+        <h2>{{ t('home.featuredTitle') }}<br /><span>{{ t('home.featuredTitleAccent') }}</span></h2>
+        <p>{{ t('home.featuredDesc') }}</p>
         <div class="hero-actions">
           <button class="btn btn-primary" type="button" @click.stop="open(featured.id)">
-            开始对弈
+            {{ t('home.play') }}
             <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M3.5 9h10M9.5 5 14 9l-4.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
@@ -86,13 +94,13 @@ function randomGame() {
             <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M3 5.5h2.2c2.5 0 2.5 7 5 7H15M13 10.5l2.5 2-2.5 2M3 12.5h2.2c.9 0 1.5-.8 2.1-1.8M15 5.5h-4.8c-.8 0-1.4.6-1.9 1.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            换一款
+            {{ t('home.another') }}
           </button>
         </div>
         <div class="hero-meta">
           <span>{{ featured.en }}</span>
           <span>{{ featured.players }}</span>
-          <span>局域网 1v1 / 3–4人</span>
+          <span>{{ t('home.lanMeta') }}</span>
           <span>{{ featured.duration }}</span>
         </div>
       </div>
@@ -115,8 +123,8 @@ function randomGame() {
             <span class="xp xp-black small" style="left: 66%; top: 36%">卒</span>
             <span class="xp xp-red small" style="left: 34%; top: 66%">兵</span>
           </div>
-          <div class="hero-chip chip-ai"><i></i>三档 AI</div>
-          <div class="hero-chip chip-rule">完整棋规</div>
+          <div class="hero-chip chip-ai"><i></i>{{ t('home.chipAI') }}</div>
+          <div class="hero-chip chip-rule">{{ t('home.chipRules') }}</div>
         </div>
         <div class="hero-ring ring-one"></div>
         <div class="hero-ring ring-two"></div>
@@ -128,22 +136,22 @@ function randomGame() {
       <div class="library-head">
         <div class="library-title">
           <span class="eyebrow">THE LIBRARY</span>
-          <h2>游戏库</h2>
-          <span class="library-count">{{ filteredGames.length }} 款 · 全部单机</span>
+          <h2>{{ t('home.library') }}</h2>
+          <span class="library-count">{{ filteredGames.length }} {{ t('home.librarySub') }}</span>
         </div>
-        <div class="filters" role="tablist" aria-label="游戏分类">
+        <div class="filters" role="tablist" :aria-label="t('home.library')">
           <button
-            v-for="category in categories"
-            :key="category"
+            v-for="item in categoryOptions"
+            :key="item.key"
             type="button"
             class="filter"
-            :class="{ active: activeCategory === category }"
+            :class="{ active: activeCategory === item.key }"
             role="tab"
-            :aria-selected="activeCategory === category"
-            @click="selectCategory(category)"
+            :aria-selected="activeCategory === item.key"
+            @click="selectCategory(item.key)"
           >
-            {{ category }}
-            <span v-if="category === '全部'">{{ games.length }}</span>
+            {{ item.label }}
+            <span v-if="item.key === '全部'">{{ item.count }}</span>
           </button>
         </div>
       </div>
@@ -153,18 +161,18 @@ function randomGame() {
           v-for="(game, index) in filteredGames"
           :key="game.id"
           :game="game"
-          :index="games.indexOf(game)"
+          :index="localizedGames.findIndex((item) => item.id === game.id)"
           @open="open"
         />
-        <article v-if="activeCategory === '全部'" class="coming-card" aria-label="更多游戏开发中">
+        <article v-if="activeCategory === '全部'" class="coming-card" :aria-label="t('home.coming')">
           <div class="coming-inner">
             <span class="coming-plus">+</span>
             <span class="eyebrow">IN PROGRESS</span>
-            <h3>下一间游戏室</h3>
-            <p>更多小游戏正在慢慢打磨。<br />先把手边的这一局下完。</p>
-            <span class="coming-tag">麻将 · 跳棋 · 拼图</span>
+            <h3>{{ t('home.coming') }}</h3>
+            <p>{{ t('home.comingDesc') }}</p>
+            <span class="coming-tag">{{ t('home.comingTags') }}</span>
           </div>
-          <span class="coming-watermark">未完待续</span>
+          <span class="coming-watermark">{{ t('home.comingWatermark') }}</span>
         </article>
       </TransitionGroup>
     </section>
@@ -173,7 +181,7 @@ function randomGame() {
       <div class="footer-line"></div>
       <div class="footer-content">
         <span class="footer-brand">弈间 <i>YIJIAN</i></span>
-        <span class="footer-note">单机或局域网运行 · 进度自动保存</span>
+        <span class="footer-note">{{ t('home.footerNote') }}</span>
         <span class="footer-build">ELECTRON · VUE 3</span>
       </div>
     </footer>

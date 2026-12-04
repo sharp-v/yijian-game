@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import GameArt from './GameArt.vue'
+import { localeState, t } from '../lib/i18n'
 import { gameStat } from '../lib/stats'
 
 const props = defineProps({
@@ -12,8 +13,9 @@ const emit = defineEmits(['open'])
 
 const stat = computed(() => gameStat(props.game.id))
 const playLabel = computed(() => {
-  if (!stat.value.plays) return '尚未开局'
-  return `已对弈 ${stat.value.plays} 局`
+  localeState.locale
+  if (!stat.value.plays) return t('card.notPlayed')
+  return t('card.plays', { n: stat.value.plays })
 })
 
 function activate() {
@@ -27,7 +29,7 @@ function activate() {
     :style="{ '--accent': game.accent, '--accent-soft': game.accentSoft }"
     role="button"
     tabindex="0"
-    :aria-label="`开始${game.name}`"
+    :aria-label="t('card.start', { name: game.name })"
     @click="activate"
     @keydown.enter="activate"
     @keydown.space.prevent="activate"
@@ -40,7 +42,7 @@ function activate() {
       <span class="card-category">{{ game.category }}</span>
       <span class="card-record">{{ playLabel }}</span>
       <span class="card-enter">
-        开始
+        {{ t('card.open') }}
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M3 8h9M9 4.5 12.5 8 9 11.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
         </svg>

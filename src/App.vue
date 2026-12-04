@@ -1,8 +1,9 @@
 <script setup>
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import TitleBar from './components/TitleBar.vue'
 import HomeView from './views/HomeView.vue'
 import { getGame } from './data/games'
+import { localizeGame, localeState } from './lib/i18n'
 
 const views = {
   gomoku: defineAsyncComponent(() => import('./views/GomokuView.vue')),
@@ -34,7 +35,7 @@ function idFromHash() {
 }
 
 const activeId = ref(idFromHash())
-const activeGame = computed(() => (activeId.value ? getGame(activeId.value) : null))
+const activeGame = computed(() => (activeId.value ? localizeGame(getGame(activeId.value)) : null))
 
 function readHash() {
   activeId.value = idFromHash()
@@ -42,7 +43,11 @@ function readHash() {
 }
 
 function syncTitle() {
-  document.title = activeGame.value ? `${activeGame.value.name} · 弈间` : '弈间 · 单机游戏合集'
+  if (activeGame.value) {
+    document.title = `${activeGame.value.name} · ${localeState.locale === 'en' ? 'Yijian' : '弈间'}`
+  } else {
+    document.title = localeState.locale === 'en' ? 'Yijian · Game Hall' : '弈间 · 单机游戏合集'
+  }
 }
 
 function openGame(id) {
@@ -64,6 +69,8 @@ onMounted(() => {
   readHash()
   window.addEventListener('hashchange', readHash)
 })
+
+watch(() => localeState.locale, syncTitle)
 
 onBeforeUnmount(() => window.removeEventListener('hashchange', readHash))
 </script>

@@ -1,17 +1,21 @@
 <script setup>
 import { computed } from 'vue'
+import { t } from '../lib/i18n'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
   tone: { type: String, default: 'win' },
-  title: { type: String, default: '对局结束' },
+  title: { type: String, default: '' },
   subtitle: { type: String, default: '' },
   lines: { type: Array, default: () => [] },
-  primaryLabel: { type: String, default: '再来一局' },
-  homeLabel: { type: String, default: '返回大厅' },
+  primaryLabel: { type: String, default: '' },
+  homeLabel: { type: String, default: '' },
 })
 
 defineEmits(['restart', 'home'])
+
+const primaryText = computed(() => props.primaryLabel || t('result.again'))
+const homeText = computed(() => props.homeLabel || t('result.home'))
 
 const seal = computed(() => {
   if (props.tone === 'loss') return '负'
@@ -41,8 +45,8 @@ const seal = computed(() => {
           </div>
 
           <div class="result-actions">
-            <button class="btn btn-primary" type="button" @click="$emit('restart')">{{ primaryLabel }}</button>
-            <button class="btn" type="button" @click="$emit('home')">{{ homeLabel }}</button>
+            <button class="btn btn-primary" type="button" @click="$emit('restart')">{{ primaryText }}</button>
+            <button class="btn" type="button" @click="$emit('home')">{{ homeText }}</button>
           </div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import BaseModal from './BaseModal.vue'
+import { t } from '../lib/i18n'
 
 defineProps({
   game: { type: Object, required: true },
@@ -18,7 +19,7 @@ const rulesOpen = ref(false)
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H17" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        <span>大厅</span>
+        <span>{{ t('shell.back') }}</span>
       </button>
 
       <div class="heading">
@@ -38,7 +39,7 @@ const rulesOpen = ref(false)
             <path d="M8.2 7.8a1.9 1.9 0 1 1 2.6 1.8c-.5.25-.8.7-.8 1.3v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
             <circle cx="10" cy="13.9" r="0.75" fill="currentColor" />
           </svg>
-          规则
+          {{ t('shell.rules') }}
         </button>
       </div>
     </header>
@@ -48,15 +49,15 @@ const rulesOpen = ref(false)
     </div>
 
     <footer class="game-footer">
-      <span><i></i>本机 / 局域网 · 无需互联网</span>
-      <span>对局数据自动保存在本地</span>
+      <span><i></i>{{ t('shell.local') }}</span>
+      <span>{{ t('shell.saved') }}</span>
     </footer>
 
-    <BaseModal v-if="rulesOpen" :title="`${game.name} · 规则`" eyebrow="HOW TO PLAY" @close="rulesOpen = false">
+    <BaseModal v-if="rulesOpen" :title="t('shell.rulesTitle', { name: game.name })" eyebrow="HOW TO PLAY" @close="rulesOpen = false">
       <ul class="rule-list">
         <li v-for="rule in game.rules" :key="rule">{{ rule }}</li>
       </ul>
-      <div class="modal-tip">提示：随时可以点击顶部「规则」再次查看，对局不会中断。</div>
+      <div class="modal-tip">{{ t('shell.rulesTip') }}</div>
     </BaseModal>
   </main>
 </template>

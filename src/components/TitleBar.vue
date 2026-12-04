@@ -1,7 +1,9 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { audio, toggleAudio } from '../lib/audio'
+import { t, localeState } from '../lib/i18n'
 import { openThemePicker } from '../lib/theme'
+import SettingsPanel from './SettingsPanel.vue'
 import ThemeSwitcher from './ThemeSwitcher.vue'
 
 defineProps({
@@ -11,6 +13,7 @@ defineProps({
 const emit = defineEmits(['home'])
 const desktop = typeof window !== 'undefined' && Boolean(window.yijian)
 const maximized = ref(false)
+const settingsRef = ref(null)
 let dispose = null
 
 onMounted(async () => {
@@ -46,24 +49,36 @@ function onDoubleClick(event) {
 <template>
   <header class="titlebar" :class="{ 'is-desktop': desktop }" @dblclick="onDoubleClick">
     <div class="titlebar-left">
-      <button class="seal" type="button" title="回到大厅" @click="emit('home')">弈</button>
+      <button class="seal" type="button" :title="t('nav.backHall')" @click="emit('home')">弈</button>
       <div class="wordmark">
-        <span class="wordmark-cn">弈间</span>
+        <span class="wordmark-cn">{{ localeState.locale === 'en' ? 'Yijian' : '弈间' }}</span>
         <span class="wordmark-en">YIJIAN&nbsp;GAME&nbsp;HALL</span>
       </div>
       <nav class="crumb" aria-label="位置">
         <span class="crumb-sep">/</span>
-        <span>{{ game ? game.name : '大厅' }}</span>
+        <span>{{ game ? game.name : t('nav.hall') }}</span>
       </nav>
     </div>
 
     <div class="titlebar-right">
-      <span class="offline-pill"><i></i>本地 / 局域网</span>
+      <span class="offline-pill"><i></i>{{ t('nav.local') }}</span>
+      <button
+        class="tb-button settings-button"
+        type="button"
+        :title="t('nav.settings')"
+        :aria-label="t('nav.settings')"
+        @click="settingsRef?.show()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.35" />
+          <path d="M19.3 13.3a7.7 7.7 0 0 0 0-2.6l1.7-1.3-1.9-3.3-2 .8a7.5 7.5 0 0 0-2.2-1.3l-.3-2.1h-3.8l-.3 2.1a7.5 7.5 0 0 0-2.2 1.3l-2-.8-1.9 3.3 1.7 1.3a7.7 7.7 0 0 0 0 2.6l-1.7 1.3 1.9 3.3 2-.8a7.5 7.5 0 0 0 2.2 1.3l.3 2.1h3.8l.3-2.1a7.5 7.5 0 0 0 2.2-1.3l2 .8 1.9-3.3-1.7-1.3Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" />
+        </svg>
+      </button>
       <button
         class="tb-button theme-button"
         type="button"
-        title="界面风格"
-        aria-label="切换界面风格"
+        :title="t('nav.theme')"
+        :aria-label="t('nav.theme')"
         @click="openThemePicker"
       >
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -77,8 +92,8 @@ function onDoubleClick(event) {
       <button
         class="tb-button sound-button"
         type="button"
-        :title="audio.enabled ? '关闭音效' : '开启音效'"
-        :aria-label="audio.enabled ? '关闭音效' : '开启音效'"
+        :title="audio.enabled ? t('nav.soundOn') : t('nav.soundOff')"
+        :aria-label="audio.enabled ? t('nav.soundOn') : t('nav.soundOff')"
         @click="toggleAudio"
       >
         <svg v-if="audio.enabled" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -113,6 +128,7 @@ function onDoubleClick(event) {
       <span v-else class="preview-pill">WEB PREVIEW</span>
     </div>
   </header>
+  <SettingsPanel ref="settingsRef" />
   <ThemeSwitcher />
 </template>
 
