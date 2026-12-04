@@ -810,6 +810,23 @@ a {
   color: var(--jade);
 }
 
+.mobile-game-config .mobile-auto-toggle {
+  border-color: rgba(var(--gold-rgb), 0.28);
+  color: var(--gold);
+  font-size: calc((9px) * var(--text-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.mobile-game-config .mobile-auto-toggle.active {
+  border-color: rgba(var(--gold-rgb), 0.62);
+  background: rgba(var(--gold-rgb), 0.18);
+  color: #f0d9a5;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.28),
+    0 0 0 2px rgba(var(--gold-rgb), 0.1);
+}
+
 .mobile-game-config svg {
   width: 18px;
   height: 18px;

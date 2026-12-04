@@ -878,6 +878,17 @@ onBeforeUnmount(() => {
   </GameShell>
 
   <div class="mobile-game-config">
+    <button
+      class="mobile-auto-toggle"
+      :class="{ active: auto }"
+      type="button"
+      :aria-label="auto ? '取消托管' : '开启托管'"
+      :aria-pressed="auto"
+      :title="auto ? '取消托管' : '开启托管'"
+      @click="toggleAuto"
+    >
+      {{ auto ? '取消' : '托管' }}
+    </button>
     <button type="button" aria-label="联机配置" title="联机配置" @click="mobileConfigOpen = true">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.35" />
@@ -887,10 +898,6 @@ onBeforeUnmount(() => {
   </div>
 
   <BaseModal v-if="mobileConfigOpen" title="联机配置" eyebrow="SETTINGS" @close="mobileConfigOpen = false">
-    <div class="mobile-config-row">
-      <span>托管</span>
-      <button class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">{{ auto ? '取消托管' : '开启托管' }}</button>
-    </div>
     <div class="mobile-config-row">
       <span>重新开局</span>
       <button class="btn btn-sm" type="button" @click="handleResultRestart(); mobileConfigOpen = false">重新开局</button>

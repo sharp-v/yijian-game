@@ -1010,6 +1010,17 @@ onBeforeUnmount(() => {
   </GameShell>
 
   <div class="mobile-game-config">
+    <button
+      class="mobile-auto-toggle"
+      :class="{ active: auto }"
+      type="button"
+      :aria-label="auto ? '取消托管' : '开启托管'"
+      :aria-pressed="auto"
+      :title="auto ? '取消托管' : '开启托管'"
+      @click="toggleAuto"
+    >
+      {{ auto ? '取消' : '托管' }}
+    </button>
     <button type="button" aria-label="麻将配置" title="麻将配置" @click="mobileConfigOpen = true">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.35" />
@@ -1025,10 +1036,6 @@ onBeforeUnmount(() => {
         <option v-for="item in MAHJONG_VARIANTS" :key="item.id" :value="item.id">{{ item.name }}</option>
       </select>
       <strong v-else>{{ variantConfig.name }}</strong>
-    </div>
-    <div class="mobile-config-row">
-      <span>托管</span>
-      <button class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">{{ auto ? '取消托管' : '开启托管' }}</button>
     </div>
     <div v-if="mode === 'solo'" class="mobile-config-row">
       <span>联机</span>
