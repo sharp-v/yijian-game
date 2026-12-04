@@ -359,6 +359,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 四子棋、黑白棋、井字棋也接入观战：只读快照、不占玩家位
 - 设置更新检查支持下载 Windows Setup 并启动安装程序；未签名安装包会先给出 SmartScreen 警告
 - 桌面 TCP 客户端也支持观战：观众独立于玩家座位，WebSocket / TCP 双通道
+- 更新下载显示实时进度；新增 Android release keystore 条件签名和 GitHub Actions 发布工作流
 
 ## 显示大小与长辈模式
 
@@ -431,24 +432,15 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.3.7-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.3.7-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.3.7-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.3.8-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.3.8-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.3.8-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
 ### 代码签名
 
-当前仓库不包含证书，默认构建产物未签名。拿到 Windows 代码签名证书后，可以用 electron-builder 的环境变量签名：
-
-```powershell
-$env:CSC_LINK = "C:\path\to\certificate.pfx"
-$env:CSC_KEY_PASSWORD = "..."
-npm run build
-npx electron-builder --win nsis
-```
-
-Android 正式签名需要在 `android/app/build.gradle` 配置 release keystore，并执行 `assembleRelease`；不要使用仓库里的 debug keystore 发布。
+正式签名、CI 工作流和 release keystore 配置见 [docs/RELEASING.md](docs/RELEASING.md)。
 
 ### 更新检查
 

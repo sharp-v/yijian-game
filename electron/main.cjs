@@ -24,7 +24,7 @@ function isAllowedUpdateUrl(url) {
   return /^https:\/\/(github\.com|objects\.githubusercontent\.com)\//i.test(String(url || ''))
 }
 
-function downloadUpdate(url, destination, redirects = 0) {
+function downloadUpdate(url, destination, redirects = 0, onProgress = null) {
   return new Promise((resolve, reject) => {
     if (!isAllowedUpdateUrl(url)) {
       reject(new Error('不信任的更新地址'))
@@ -45,7 +45,7 @@ function downloadUpdate(url, destination, redirects = 0) {
           reject(new Error('更新下载地址无效'))
           return
         }
-        downloadUpdate(new URL(location, url).href, destination, redirects + 1).then(resolve, reject)
+        downloadUpdate(new URL(location, url).href, destination, redirects + 1, onProgress).then(resolve, reject)
         return
       }
       if (response.statusCode !== 200) {
@@ -61,6 +61,14 @@ function downloadUpdate(url, destination, redirects = 0) {
       }
       const stream = fs.createWriteStream(destination)
       let received = 0
+      let lastReportedAt = 0
+      const report = () => {
+        if (typeof onProgress !== 'function') return
+        const now = Date.now()
+        if (now - lastReportedAt < 250 && received !== length) return
+        lastReportedAt = now
+        onProgress(received, length)
+      }
       response.on('data', (chunk) => {
         received += chunk.length
         if (received > 320 * 1024 * 1024) {
@@ -68,11 +76,16 @@ function downloadUpdate(url, destination, redirects = 0) {
           stream.destroy()
           fs.rm(destination, { force: true }, () => {})
           reject(new Error('更新包过大，已停止下载'))
+          return
         }
+        report()
       })
       response.pipe(stream)
       stream.on('finish', () => {
-        stream.close(() => resolve({ path: destination, size: received }))
+        stream.close(() => {
+          report()
+          resolve({ path: destination, size: received })
+        })
       })
       stream.on('error', (error) => {
         fs.rm(destination, { force: true }, () => {})
@@ -208,7 +221,11 @@ ipcMain.handle('app:download-update', async (event, options) => {
   const destination = path.join(app.getPath('temp'), name)
   try {
     await fs.promises.rm(destination, { force: true })
-    const result = await downloadUpdate(url, destination)
+    const result = await downloadUpdate(url, destination, 0, (received, total) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('app:update-progress', { received, total })
+      }
+    })
     return { ok: true, path: result.path, size: result.size, name }
   } catch (error) {
     return { ok: false, error: error?.message || '下载更新失败' }

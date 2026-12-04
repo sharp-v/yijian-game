@@ -10,6 +10,11 @@ contextBridge.exposeInMainWorld('yijian', {
   checkUpdate: () => ipcRenderer.invoke('app:check-update'),
   downloadUpdate: (options) => ipcRenderer.invoke('app:download-update', options),
   installUpdate: (filePath) => ipcRenderer.invoke('app:install-update', filePath),
+  onUpdateProgress: (callback) => {
+    const listener = (_event, value) => callback(value)
+    ipcRenderer.on('app:update-progress', listener)
+    return () => ipcRenderer.removeListener('app:update-progress', listener)
+  },
   onMaximized: (callback) => {
     const listener = (_event, value) => callback(value)
     ipcRenderer.on('window:maximized', listener)

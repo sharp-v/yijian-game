@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic, sfx } from '../lib/audio'
 import { displayState, resetDisplay, setAllowZoom, setAutoFullscreen, setGamepad, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
@@ -14,9 +14,20 @@ const checkingUpdate = ref(false)
 const updateState = ref({ kind: 'idle', message: '', url: '', asset: null })
 const downloading = ref(false)
 const updatePath = ref('')
+const updatePercent = ref(0)
+let stopUpdateProgress = null
 
 onMounted(async () => {
   version.value = await currentAppVersion()
+  if (typeof window !== 'undefined' && typeof window.yijian?.onUpdateProgress === 'function') {
+    stopUpdateProgress = window.yijian.onUpdateProgress(({ received, total }) => {
+      updatePercent.value = total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0
+    })
+  }
+})
+
+onBeforeUnmount(() => {
+  stopUpdateProgress?.()
 })
 
 async function checkUpdate() {
@@ -47,6 +58,7 @@ async function downloadUpdate() {
   const confirmed = window.confirm(t('settings.updateWarning'))
   if (!confirmed) return
   downloading.value = true
+  updatePercent.value = 0
   updateState.value = { ...updateState.value, message: t('settings.downloading') }
   const result = await downloadAppUpdate(updateState.value.asset)
   downloading.value = false
@@ -55,6 +67,7 @@ async function downloadUpdate() {
     return
   }
   updatePath.value = result.path
+  updatePercent.value = 100
   updateState.value = { ...updateState.value, message: t('settings.downloaded') }
 }
 
@@ -301,6 +314,10 @@ defineExpose({ show })
       <p v-if="updateState.kind !== 'idle'" class="update-message" :class="updateState.kind">
         {{ updateState.message }}
       </p>
+      <div v-if="downloading" class="update-progress">
+        <div class="update-progress-track"><i :style="{ width: `${updatePercent}%` }"></i></div>
+        <span>{{ updatePercent }}%</span>
+      </div>
       <div v-if="updateState.kind === 'update'" class="update-actions">
         <button v-if="updateState.asset" class="btn btn-sm primary-soft" type="button" :disabled="downloading" @click="downloadUpdate">
           {{ downloading ? t('settings.downloading') : t('settings.downloadUpdate') }}
@@ -651,6 +668,32 @@ input[type='range'] {
   color: var(--gold);
   font-size: calc((9px) * var(--text-scale, 1));
   text-decoration: underline;
+}
+
+.update-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+}
+
+.update-progress-track {
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(var(--line-rgb), 0.18);
+}
+
+.update-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  transition: width 0.2s ease;
 }
 
 .update-note {
