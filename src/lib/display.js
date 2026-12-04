@@ -29,6 +29,10 @@ function readSettings() {
 
 export const displayState = reactive(readSettings())
 
+function isCoarsePointer() {
+  return typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true
+}
+
 function applyZoomPolicy() {
   if (typeof document === 'undefined') return
   const allowZoom = displayState.allowZoom
@@ -50,10 +54,11 @@ export function applyDisplay() {
   const root = document.documentElement
   const ui = clampTo(displayState.uiScale, UI_SCALES, 100)
   const text = clampTo(displayState.textScale, TEXT_SCALES, 100)
-  root.style.setProperty('--ui-scale', String(ui / 100))
-  root.style.setProperty('--ui-inverse', String(100 / ui))
+  const effectiveUi = isCoarsePointer() ? 100 : ui
+  root.style.setProperty('--ui-scale', String(effectiveUi / 100))
+  root.style.setProperty('--ui-inverse', String(100 / effectiveUi))
   root.style.setProperty('--text-scale', String(text / 100))
-  root.dataset.uiScale = String(ui)
+  root.dataset.uiScale = String(effectiveUi)
   root.dataset.textScale = String(text)
   applyZoomPolicy()
 }

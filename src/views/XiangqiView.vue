@@ -31,18 +31,6 @@ const props = defineProps({
 defineEmits(['back'])
 
 const boardRef = ref(null)
-const boardWidth = ref(0)
-let boardResizeObserver = null
-
-const boardMetrics = computed(() => {
-  if (!boardWidth.value) return {}
-  return {
-    '--piece-size': `${boardWidth.value * 0.094}px`,
-    '--last-size': `${boardWidth.value * 0.084}px`,
-    '--move-size': `${boardWidth.value * 0.046}px`,
-    '--capture-size': `${boardWidth.value * 0.082}px`,
-  }
-})
 const match = reactive({
   board: createInitialBoard(),
   turn: RED,
@@ -139,11 +127,12 @@ const winnerLabel = computed(() => {
   return match.winner.side === RED ? '红方' : '黑方'
 })
 
-function pointStyle(row, col) {
-  return {
-    left: `${((col * 100 + 50) / 900) * 100}%`,
-    top: `${((row * 100 + 50) / 1000) * 100}%`,
-  }
+function xOf(col) {
+  return 50 + col * 100
+}
+
+function yOf(row) {
+  return 50 + row * 100
 }
 
 function stopAI() {
@@ -696,25 +685,12 @@ onMounted(() => {
   offLanPeer = lan.onPeer(handleLanPeer)
   offLanClosed = lan.onClosed(handleLanClosed)
   recordPlay('xiangqi')
-  nextTick(() => {
-    maybeAI()
-    if (boardRef.value) {
-      boardWidth.value = boardRef.value.clientWidth
-      if (typeof ResizeObserver !== 'undefined') {
-        boardResizeObserver = new ResizeObserver((entries) => {
-          const width = entries[0]?.contentRect?.width
-          if (width) boardWidth.value = width
-        })
-        boardResizeObserver.observe(boardRef.value)
-      }
-    }
-  })
+  nextTick(() => maybeAI())
 })
 
 onBeforeUnmount(() => {
   disposed = true
   stopAI()
-  boardResizeObserver?.disconnect()
   offLanMessage?.()
   offLanPeer?.()
   offLanClosed?.()
@@ -770,9 +746,9 @@ onBeforeUnmount(() => {
           <button type="button" class="request-reject" @click="rejectUndo">拒绝</button>
         </div>
 
-        <div ref="boardRef" class="xq-board" :style="boardMetrics" :class="{ 'is-thinking': match.thinking }" @click="onBoardClick">
+        <div ref="boardRef" class="xq-board" :class="{ 'is-thinking': match.thinking }" @click="onBoardClick">
           <div class="board-grain"></div>
-          <svg class="xq-lines" viewBox="0 0 900 1000" aria-hidden="true">
+          <svg class="xq-board-svg" viewBox="0 0 900 1000" role="group" aria-label="象棋棋盘">
             <g stroke="rgba(82, 57, 27, 0.62)" stroke-width="2" fill="none">
               <line v-for="row in 10" :key="`h-${row}`" x1="50" :y1="50 + (row - 1) * 100" x2="850" :y2="50 + (row - 1) * 100" />
               <template v-for="col in 9" :key="`v-${col}`">
@@ -793,40 +769,46 @@ onBeforeUnmount(() => {
             <rect x="32" y="32" width="836" height="936" rx="7" fill="none" stroke="rgba(82, 57, 27, 0.26)" stroke-width="2" />
             <text x="280" y="518" fill="rgba(87, 61, 29, 0.52)" font-size="37" font-family="serif" letter-spacing="14" text-anchor="middle">楚 河</text>
             <text x="620" y="518" fill="rgba(87, 61, 29, 0.52)" font-size="37" font-family="serif" letter-spacing="14" text-anchor="middle">汉 界</text>
+
+            <template v-if="lastMove">
+              <circle class="xq-last" :cx="xOf(lastMove.from.col)" :cy="yOf(lastMove.from.row)" r="36" />
+              <circle class="xq-last destination" :cx="xOf(lastMove.to.col)" :cy="yOf(lastMove.to.row)" r="36" />
+            </template>
+
+            <circle
+              v-for="move in match.legalMoves"
+              :key="`move-${move.row}-${move.col}`"
+              class="xq-move"
+              :class="{ capture: match.board[move.row][move.col] }"
+              :cx="xOf(move.col)"
+              :cy="yOf(move.row)"
+              :r="match.board[move.row][move.col] ? 35 : 18"
+            />
+
+            <g
+              v-for="piece in pieces"
+              :key="piece.id"
+              class="xq-piece"
+              :class="[
+                piece.side,
+                {
+                  selected: match.selected && match.selected.row === piece.row && match.selected.col === piece.col,
+                  movable: piece.side === match.turn && !match.thinking && !match.winner && (!lanActive || piece.side === lanSide),
+                  'in-check': piece.type === 'K' && match.check && piece.side === match.turn,
+                },
+              ]"
+              :transform="`translate(${xOf(piece.col)} ${yOf(piece.row)})`"
+              role="button"
+              tabindex="0"
+              :aria-label="`${piece.side === RED ? '红' : '黑'}${piece.label}`"
+              @click.stop="onCellClick(piece.row, piece.col)"
+              @keydown.enter.stop="onCellClick(piece.row, piece.col)"
+              @keydown.space.prevent.stop="onCellClick(piece.row, piece.col)"
+            >
+              <circle class="xq-piece-disc" r="42" />
+              <text class="xq-piece-text">{{ piece.label }}</text>
+            </g>
           </svg>
-
-          <template v-if="lastMove">
-            <span class="xq-last" :style="pointStyle(lastMove.from.row, lastMove.from.col)"></span>
-            <span class="xq-last destination" :style="pointStyle(lastMove.to.row, lastMove.to.col)"></span>
-          </template>
-
-          <span
-            v-for="move in match.legalMoves"
-            :key="`move-${move.row}-${move.col}`"
-            class="xq-move"
-            :class="{ capture: match.board[move.row][move.col] }"
-            :style="pointStyle(move.row, move.col)"
-          ></span>
-
-          <button
-            v-for="piece in pieces"
-            :key="piece.id"
-            type="button"
-            class="xq-piece"
-            :class="[
-              piece.side,
-              {
-                selected: match.selected && match.selected.row === piece.row && match.selected.col === piece.col,
-                movable: piece.side === match.turn && !match.thinking && !match.winner && (!lanActive || piece.side === lanSide),
-                'in-check': piece.type === 'K' && match.check && piece.side === match.turn,
-              },
-            ]"
-            :style="pointStyle(piece.row, piece.col)"
-            :aria-label="`${piece.side === RED ? '红' : '黑'}${piece.label}`"
-            @click.stop="onCellClick(piece.row, piece.col)"
-          >
-            <span>{{ piece.label }}</span>
-          </button>
         </div>
 
         <div class="board-hint">
@@ -1215,7 +1197,6 @@ onBeforeUnmount(() => {
   box-shadow:
     0 26px 65px rgba(0, 0, 0, 0.38),
     0 0 0 1px rgba(231, 200, 144, 0.2);
-  container-type: inline-size;
   overflow: hidden;
   touch-action: manipulation;
 }
@@ -1230,139 +1211,126 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-.xq-lines {
+.xq-board-svg {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
 }
 
 .xq-last {
-  position: absolute;
-  z-index: 1;
-  width: var(--last-size, 8.4%);
-  height: var(--last-size, 8.4cqw);
-  transform: translate(-50%, -50%);
-  border: 1.5px dashed rgba(117, 73, 24, 0.55);
-  border-radius: 50%;
+  fill: none;
+  stroke: rgba(117, 73, 24, 0.55);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
   pointer-events: none;
 }
 
 .xq-last.destination {
-  border-color: rgba(48, 109, 77, 0.62);
-  background: rgba(70, 135, 99, 0.06);
+  stroke: rgba(48, 109, 77, 0.62);
+  fill: rgba(70, 135, 99, 0.06);
 }
 
 .xq-move {
-  position: absolute;
-  z-index: 2;
-  width: var(--move-size, 4.6%);
-  height: var(--move-size, 4.6cqw);
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: rgba(44, 104, 75, 0.72);
-  box-shadow: 0 0 0 3px rgba(44, 104, 75, 0.13);
+  fill: rgba(44, 104, 75, 0.72);
+  stroke: rgba(44, 104, 75, 0.13);
+  stroke-width: 3;
   pointer-events: none;
   animation: marker-in 0.2s ease;
 }
 
 .xq-move.capture {
-  width: var(--capture-size, 8.2%);
-  height: var(--capture-size, 8.2cqw);
-  background: transparent;
-  border: 2.2px solid rgba(155, 65, 50, 0.78);
-  box-shadow: 0 0 0 3px rgba(155, 65, 50, 0.1);
+  fill: transparent;
+  stroke: rgba(155, 65, 50, 0.78);
+  stroke-width: 2.2;
 }
 
 @keyframes marker-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.5);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
   }
 }
 
 .xq-piece {
-  position: absolute;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: var(--piece-size, 9.4%);
-  height: var(--piece-size, 9.4cqw);
-  padding: 0;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  font-family: var(--font-display);
-  font-size: calc((22px) * var(--text-scale, 1));
-  line-height: 1;
   cursor: default;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-  box-shadow:
-    0 4px 9px rgba(54, 34, 12, 0.35),
-    inset 0 0 0 2px rgba(255, 249, 231, 0.55),
-    inset 0 0 0 4px rgba(120, 82, 35, 0.16);
+  transition: opacity 0.18s;
 }
 
-.xq-piece span {
-  font-size: calc((clamp(15px, 4.9cqw, 28px)) * var(--text-scale, 1));
+.xq-piece-disc {
+  fill: #e2cfaa;
+  stroke: #4e4a39;
+  stroke-width: 4;
+  filter: drop-shadow(0 4px 5px rgba(54, 34, 12, 0.35));
+  transition: stroke 0.18s, stroke-width 0.18s, filter 0.18s;
+}
+
+.xq-piece-text {
+  fill: #292a21;
+  font-family: var(--font-display);
+  font-size: calc(44px * var(--text-scale, 1));
   font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
   pointer-events: none;
 }
 
-.xq-piece.red {
-  border: 2px solid #a3463a;
-  background: radial-gradient(circle at 34% 28%, #f6ead2, #e2cfaa 64%, #c7ac7d);
-  color: #a13c32;
+.xq-piece.red .xq-piece-disc {
+  fill: #e2cfaa;
+  stroke: #a3463a;
 }
 
-.xq-piece.black {
-  border: 2px solid #4e4a39;
-  background: radial-gradient(circle at 34% 28%, #f5ead2, #ddcba8 64%, #c1a678);
-  color: #292a21;
+.xq-piece.red .xq-piece-text {
+  fill: #a13c32;
+}
+
+.xq-piece.black .xq-piece-disc {
+  fill: #ddcba8;
+  stroke: #4e4a39;
+}
+
+.xq-piece.black .xq-piece-text {
+  fill: #292a21;
 }
 
 .xq-piece.movable {
   cursor: pointer;
 }
 
-.xq-piece.movable:hover {
-  transform: translate(-50%, -50%) scale(1.05);
-  box-shadow:
-    0 7px 16px rgba(54, 34, 12, 0.4),
-    inset 0 0 0 2px rgba(255, 249, 231, 0.6),
-    inset 0 0 0 4px rgba(120, 82, 35, 0.16),
-    0 0 0 2px rgba(var(--accent-rgb), 0.55);
+.xq-piece.movable:hover .xq-piece-disc {
+  stroke: var(--accent);
+  stroke-width: 5;
+  filter: drop-shadow(0 7px 8px rgba(54, 34, 12, 0.42));
 }
 
-.xq-piece.selected {
-  transform: translate(-50%, -50%) scale(1.1);
-  z-index: 5;
-  box-shadow:
-    0 9px 20px rgba(54, 34, 12, 0.4),
-    0 0 0 3px rgba(var(--accent-rgb), 0.85),
-    0 0 22px rgba(var(--accent-rgb), 0.35);
+.xq-piece.selected .xq-piece-disc {
+  stroke: var(--accent);
+  stroke-width: 6;
+  filter: drop-shadow(0 8px 9px rgba(54, 34, 12, 0.4));
 }
 
-.xq-piece.in-check {
+.xq-piece:focus-visible .xq-piece-disc {
+  stroke: var(--accent);
+  stroke-width: 6;
+  outline: none;
+}
+
+.xq-piece.in-check .xq-piece-disc {
   animation: check-ring 1.15s ease-in-out infinite;
 }
 
 @keyframes check-ring {
   0%,
   100% {
-    box-shadow:
-      0 4px 9px rgba(54, 34, 12, 0.35),
-      0 0 0 0 rgba(198, 71, 57, 0.45);
+    stroke: #c64739;
+    stroke-width: 4;
   }
   50% {
-    box-shadow:
-      0 4px 9px rgba(54, 34, 12, 0.35),
-      0 0 0 7px rgba(198, 71, 57, 0.18);
+    stroke: #c64739;
+    stroke-width: 8;
   }
 }
 

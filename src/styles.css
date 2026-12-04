@@ -200,6 +200,12 @@ body,
   min-height: 100%;
 }
 
+@media (pointer: coarse) {
+  #app {
+    zoom: 1;
+  }
+}
+
 body {
   margin: 0;
   color: var(--text);

@@ -90,7 +90,7 @@ defineExpose({ show })
     <section class="settings-section">
       <div class="settings-label">{{ t('settings.display') }}</div>
 
-      <div class="display-setting">
+      <div class="display-setting ui-scale-setting">
         <div class="display-heading">
           <span>{{ t('settings.uiScale') }}</span>
           <em>{{ displayState.uiScale }}%</em>
@@ -290,6 +290,12 @@ defineExpose({ show })
 
 .display-setting {
   margin-top: 11px;
+}
+
+@media (pointer: coarse) {
+  .ui-scale-setting {
+    display: none;
+  }
 }
 
 .display-heading {
