@@ -1,0 +1,26 @@
+{
+  "name": "弈间 · 游戏合集",
+  "short_name": "弈间",
+  "description": "单机小游戏合集，支持局域网联机。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090e0c",
+  "theme_color": "#0a0f0e",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

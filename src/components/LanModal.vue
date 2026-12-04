@@ -1,0 +1,625 @@
+<script setup>
+import { computed, ref } from 'vue'
+import BaseModal from './BaseModal.vue'
+import { useLan } from '../lib/lan'
+
+const props = defineProps({
+  game: { type: Object, required: true },
+  maxPeers: { type: Number, default: 1 },
+})
+
+const emit = defineEmits(['close', 'start'])
+const lan = useLan()
+
+function randomPassword() {
+  return String(Math.floor(100000 + Math.random() * 900000))
+}
+
+const tab = ref(lan.canHost ? 'host' : 'join')
+const port = ref('8765')
+const password = ref(randomPassword())
+const joinHost = ref('')
+const joinPort = ref(lan.canHost ? '8765' : '8766')
+const joinPassword = ref('')
+const busy = ref(false)
+const localError = ref('')
+const copied = ref('')
+
+const hosting = computed(() => lan.state.mode === 'host' && lan.state.status === 'hosting')
+const joined = computed(() => lan.state.mode === 'guest' && lan.state.status === 'joined')
+const peerReady = computed(() => lan.state.peers.length >= props.maxPeers)
+const errorText = computed(() => localError.value || lan.state.error)
+const hostAddress = computed(() => {
+  const item = lan.state.addresses?.[0]
+  return item ? `${item.address}:${lan.state.port}` : `本机IP:${lan.state.port ?? port.value}`
+})
+const phonePort = computed(() => lan.state.wsPort ?? (lan.state.port ? Number(lan.state.port) + 1 : '—'))
+const phoneAddress = computed(() => {
+  const item = lan.state.addresses?.[0]
+  return item ? `${item.address}:${phonePort.value}` : `本机IP:${phonePort.value}`
+})
+
+function validatePort(value) {
+  const parsed = Number(value)
+  if (!Number.isInteger(parsed) || parsed < 1024 || parsed > 65535) {
+    localError.value = '端口需要在 1024–65535 之间'
+    return null
+  }
+  return parsed
+}
+
+async function startHosting() {
+  localError.value = ''
+  const targetPort = validatePort(port.value)
+  if (targetPort === null) return
+  if (password.value.trim().length < 4) {
+    localError.value = '口令至少需要 4 位'
+    return
+  }
+  busy.value = true
+  const result = await lan.host({
+    port: targetPort,
+    password: password.value.trim(),
+    maxPeers: props.maxPeers,
+    name: '房主',
+  })
+  busy.value = false
+  if (!result.ok) localError.value = result.error
+}
+
+async function joinHosting() {
+  localError.value = ''
+  const targetPort = validatePort(joinPort.value)
+  if (targetPort === null) return
+  if (!joinHost.value.trim()) {
+    localError.value = '请填写房主的局域网 IP'
+    return
+  }
+  if (joinPassword.value.trim().length < 4) {
+    localError.value = '请填写房主提供的口令'
+    return
+  }
+  busy.value = true
+  const result = await lan.join({
+    host: joinHost.value.trim(),
+    port: targetPort,
+    password: joinPassword.value.trim(),
+    name: '挑战者',
+  })
+  busy.value = false
+  if (!result.ok) localError.value = result.error
+}
+
+function startGame() {
+  if (!hosting.value || !peerReady.value) return
+  emit('start')
+}
+
+async function leaveRoom() {
+  await lan.leave()
+  localError.value = ''
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    copied.value = text
+    window.setTimeout(() => {
+      if (copied.value === text) copied.value = ''
+    }, 1600)
+  } catch {
+    copied.value = ''
+  }
+}
+
+function close() {
+  emit('close')
+}
+</script>
+
+<template>
+  <BaseModal :title="`${game.name} · 局域网联机`" eyebrow="LAN PLAY" @close="close">
+    <div v-if="!lan.available" class="lan-unavailable">
+      <span class="lan-unavailable-icon">⌁</span>
+      <h4>需要在桌面版中联机</h4>
+      <p>浏览器无法在局域网里开放端口。请使用 Electron 桌面版（<code>npm run dev</code> 或安装包）创建 / 加入房间。</p>
+      <button class="btn" type="button" @click="close">知道了</button>
+    </div>
+
+    <template v-else>
+      <div v-if="!hosting && !joined" class="lan-tabs">
+        <button v-if="lan.canHost" type="button" :class="{ active: tab === 'host' }" @click="tab = 'host'; localError = ''">创建房间</button>
+        <button type="button" :class="{ active: tab === 'join' }" @click="tab = 'join'; localError = ''">加入房间</button>
+      </div>
+
+      <p v-if="!lan.canHost && !hosting && !joined" class="lan-mobile-only">
+        手机 / 平板端请加入电脑创建的房间；电脑版负责创建房间和校验对局。
+      </p>
+
+      <template v-if="tab === 'host' && !hosting && !joined">
+        <p class="lan-desc">在局域网内开一个房间。电脑玩家连接 PC 端口，手机玩家连接手机端口；两个端口使用同一口令。</p>
+        <div class="lan-form">
+          <label>
+            <span>监听端口</span>
+            <input v-model="port" inputmode="numeric" type="number" min="1024" max="65535" />
+          </label>
+          <label>
+            <span>房间口令</span>
+            <div class="inline-field">
+              <input v-model="password" type="text" maxlength="64" autocomplete="off" />
+              <button class="mini-action" type="button" @click="password = randomPassword()">换一个</button>
+            </div>
+          </label>
+        </div>
+        <p class="lan-note">口令至少 4 位，不会以明文发送；仅限可信局域网使用。</p>
+        <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="startHosting">
+          {{ busy ? '正在创建…' : '创建房间' }}
+        </button>
+      </template>
+
+      <template v-else-if="tab === 'join' && !hosting && !joined">
+        <p class="lan-desc">输入房主屏幕上的局域网 IP、端口和口令。电脑版填 PC 端口；手机 / 平板填手机端口。</p>
+        <div class="lan-form">
+          <label>
+            <span>房主 IP</span>
+            <input v-model="joinHost" type="text" placeholder="例如 192.168.1.23" autocomplete="off" />
+          </label>
+          <div class="lan-inline-row">
+            <label>
+              <span>端口</span>
+              <input v-model="joinPort" inputmode="numeric" type="number" min="1" max="65535" />
+            </label>
+            <label>
+              <span>口令</span>
+              <input v-model="joinPassword" type="password" maxlength="64" autocomplete="off" placeholder="房主提供的口令" />
+            </label>
+          </div>
+        </div>
+        <button class="btn btn-primary lan-submit" type="button" :disabled="busy" @click="joinHosting">
+          {{ busy ? '正在连接…' : '加入房间' }}
+        </button>
+      </template>
+
+      <template v-else-if="hosting">
+        <div class="lan-room-head">
+          <span class="status-dot"></span>
+          <div>
+            <strong>房间已创建</strong>
+            <span>房间号 {{ lan.state.roomId }}</span>
+          </div>
+          <button class="mini-action" type="button" @click="copyText(`${hostAddress} 口令 ${password}；手机端口 ${phonePort}`)">
+            {{ copied ? '已复制' : '复制信息' }}
+          </button>
+        </div>
+
+        <div class="lan-addresses">
+          <span class="lan-section-label">把这个地址告诉对手</span>
+          <button
+            v-for="item in lan.state.addresses"
+            :key="item.address"
+            class="lan-address"
+            type="button"
+            @click="copyText(`${item.address}:${lan.state.port}`)"
+          >
+            <span class="lan-address-icon">⌂</span>
+            <span class="lan-address-main">
+              <strong>{{ item.address }}:{{ lan.state.port }}</strong>
+              <em>{{ item.name }}</em>
+            </span>
+            <span class="lan-copy">{{ copied === `${item.address}:${lan.state.port}` ? '已复制' : '复制' }}</span>
+          </button>
+        </div>
+
+        <div class="lan-credential">
+          <span>PC 端口 <strong>{{ lan.state.port }}</strong></span>
+          <span>手机端口 <strong>{{ phonePort }}</strong></span>
+          <span>口令 <strong>{{ password }}</strong></span>
+          <span>人数 <strong>{{ lan.state.peers.length }}/{{ props.maxPeers }}</strong></span>
+        </div>
+
+        <div class="lan-mobile-hint">
+          <span>手机 / 平板加入：<strong>{{ phoneAddress }}</strong></span>
+          <span>电脑加入：<strong>{{ hostAddress }}</strong></span>
+        </div>
+
+        <div class="lan-waiting">
+          <span v-if="!peerReady" class="waiting-line"><i class="status-dot thinking"></i>等待玩家加入房间…（{{ lan.state.peers.length }}/{{ props.maxPeers }}）</span>
+          <span v-else class="waiting-line ready"><i class="status-dot"></i>{{ lan.state.peers.length }} 位玩家已加入，可以开始</span>
+        </div>
+
+        <div class="lan-actions">
+          <button class="btn" type="button" @click="leaveRoom">关闭房间</button>
+          <button class="btn btn-primary" type="button" :disabled="!peerReady" @click="startGame">开始对局</button>
+        </div>
+      </template>
+
+      <template v-else-if="joined">
+        <div class="lan-room-head">
+          <span class="status-dot"></span>
+          <div>
+            <strong>已加入房间</strong>
+            <span>房间号 {{ lan.state.roomId }}</span>
+          </div>
+        </div>
+        <div class="lan-waiting guest">
+          <span class="waiting-line"><i class="status-dot thinking"></i>等待房主开始对局…</span>
+          <p>房主开始后，棋盘会自动同步。</p>
+        </div>
+        <div class="lan-actions">
+          <button class="btn" type="button" @click="leaveRoom">断开连接</button>
+        </div>
+      </template>
+
+      <p v-if="errorText" class="lan-error">{{ errorText }}</p>
+      <p v-if="!hosting && !joined" class="lan-security">仅在同一局域网内使用；请勿把口令发给不可信的人。</p>
+    </template>
+  </BaseModal>
+</template>
+
+<style scoped>
+.lan-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  margin-bottom: 18px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.lan-tabs button {
+  height: 31px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.lan-tabs button.active {
+  background: rgba(127, 214, 173, 0.12);
+  color: var(--jade);
+}
+
+.lan-desc {
+  margin-bottom: 16px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.lan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lan-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.lan-form label > span {
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.lan-form input {
+  width: 100%;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  outline: none;
+  background: rgba(5, 12, 8, 0.36);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.lan-form input:focus {
+  border-color: rgba(127, 214, 173, 0.48);
+  background: rgba(5, 12, 8, 0.52);
+}
+
+.lan-form input::placeholder {
+  color: var(--faint);
+  font-family: var(--font-sans);
+  letter-spacing: 0.02em;
+}
+
+.inline-field {
+  display: flex;
+  gap: 6px;
+}
+
+.inline-field input {
+  flex: 1;
+}
+
+.mini-action {
+  flex: 0 0 auto;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 9px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.mini-action:hover {
+  border-color: rgba(127, 214, 173, 0.3);
+  color: var(--text-soft);
+}
+
+.lan-inline-row {
+  display: flex;
+  gap: 10px;
+}
+
+.lan-note,
+.lan-security {
+  margin-top: 12px;
+  color: var(--faint);
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+.lan-submit {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.lan-room-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed rgba(227, 240, 228, 0.08);
+}
+
+.lan-room-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.lan-room-head strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lan-room-head span:not(.status-dot) {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.lan-addresses {
+  margin-top: 16px;
+}
+
+.lan-section-label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.lan-address {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-bottom: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.018);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.lan-address:hover {
+  border-color: rgba(127, 214, 173, 0.28);
+  background: rgba(127, 214, 173, 0.05);
+}
+
+.lan-address-icon {
+  color: var(--jade);
+  font-size: 14px;
+}
+
+.lan-address-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 1px;
+}
+
+.lan-address-main strong {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.lan-address-main em {
+  color: var(--faint);
+  font-size: 8px;
+  font-style: normal;
+}
+
+.lan-copy {
+  color: var(--jade);
+  font-size: 9px;
+}
+
+.lan-credential {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 11px;
+  border: 1px solid rgba(217, 185, 121, 0.14);
+  border-radius: 7px;
+  background: rgba(217, 185, 121, 0.035);
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.lan-credential strong {
+  margin-left: 4px;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.lan-mobile-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: rgba(127, 214, 173, 0.04);
+  color: var(--faint);
+  font-size: 8px;
+}
+
+.lan-mobile-hint strong {
+  color: var(--jade);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.lan-mobile-only {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(127, 214, 173, 0.05);
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.lan-waiting {
+  margin-top: 14px;
+}
+
+.waiting-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.waiting-line.ready {
+  color: var(--jade);
+}
+
+.lan-waiting.guest {
+  min-height: 98px;
+  padding: 18px 0;
+}
+
+.lan-waiting.guest p {
+  margin-top: 7px;
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.lan-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.lan-actions .btn {
+  min-width: 92px;
+}
+
+.lan-error {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(211, 92, 78, 0.28);
+  border-radius: 6px;
+  background: rgba(211, 92, 78, 0.07);
+  color: #e29b90;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.lan-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0 2px;
+  text-align: center;
+}
+
+.lan-unavailable-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(217, 185, 121, 0.22);
+  border-radius: 50%;
+  color: var(--gold);
+  font-size: 20px;
+}
+
+.lan-unavailable h4 {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.lan-unavailable p {
+  margin: 6px 0 16px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.lan-unavailable code {
+  color: var(--jade);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+@media (max-width: 520px) {
+  .lan-inline-row,
+  .lan-actions {
+    flex-direction: column;
+  }
+
+  .lan-actions .btn,
+  .lan-submit {
+    width: 100%;
+  }
+
+  .lan-credential {
+    flex-wrap: wrap;
+  }
+}
+</style>

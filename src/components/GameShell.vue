@@ -1,0 +1,246 @@
+<script setup>
+import { ref } from 'vue'
+import BaseModal from './BaseModal.vue'
+
+defineProps({
+  game: { type: Object, required: true },
+})
+
+defineEmits(['back'])
+
+const rulesOpen = ref(false)
+</script>
+
+<template>
+  <main class="game-screen" :style="{ '--accent': game.accent, '--accent-soft': game.accentSoft }">
+    <header class="game-head">
+      <button class="back-link" type="button" @click="$emit('back')">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M11.5 4.5 6 10l5.5 5.5M6.5 10H17" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>大厅</span>
+      </button>
+
+      <div class="heading">
+        <div class="heading-meta">
+          <span class="cat">{{ game.category }}</span>
+          <span class="en">{{ game.en }}</span>
+        </div>
+        <h1>{{ game.name }}</h1>
+        <p>{{ game.tagline }}</p>
+      </div>
+
+      <div class="toolbar">
+        <slot name="actions" />
+        <button class="btn btn-sm rules-btn" type="button" @click="rulesOpen = true">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.2" />
+            <path d="M8.2 7.8a1.9 1.9 0 1 1 2.6 1.8c-.5.25-.8.7-.8 1.3v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+            <circle cx="10" cy="13.9" r="0.75" fill="currentColor" />
+          </svg>
+          规则
+        </button>
+      </div>
+    </header>
+
+    <div class="game-content">
+      <slot />
+    </div>
+
+    <footer class="game-footer">
+      <span><i></i>本机 / 局域网 · 无需互联网</span>
+      <span>对局数据自动保存在本地</span>
+    </footer>
+
+    <BaseModal v-if="rulesOpen" :title="`${game.name} · 规则`" eyebrow="HOW TO PLAY" @close="rulesOpen = false">
+      <ul class="rule-list">
+        <li v-for="rule in game.rules" :key="rule">{{ rule }}</li>
+      </ul>
+      <div class="modal-tip">提示：随时可以点击顶部「规则」再次查看，对局不会中断。</div>
+    </BaseModal>
+  </main>
+</template>
+
+<style scoped>
+.game-screen {
+  flex: 1;
+  padding: 24px 40px 26px;
+}
+
+.game-head {
+  display: grid;
+  grid-template-columns: 160px 1fr auto;
+  align-items: center;
+  gap: 20px;
+  max-width: 1240px;
+  margin: 0 auto 20px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  padding: 7px 12px 7px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.back-link svg {
+  width: 17px;
+  height: 17px;
+}
+
+.back-link:hover {
+  border-color: rgba(127, 214, 173, 0.28);
+  color: var(--text);
+  background: rgba(127, 214, 173, 0.05);
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.heading-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 0 0 auto;
+}
+
+.cat {
+  color: var(--accent, var(--jade));
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+
+.en {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+
+.heading h1 {
+  color: var(--text);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.heading p {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.heading p::before {
+  content: "·";
+  margin-right: 9px;
+  color: var(--faint);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rules-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.game-content {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.game-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1240px;
+  margin: 18px auto 0;
+  color: #53635a;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.game-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.game-footer i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #4f7c64;
+}
+
+@media (max-width: 900px) {
+  .game-screen {
+    padding: 18px 20px 22px;
+  }
+
+  .game-head {
+    grid-template-columns: auto 1fr;
+    gap: 12px;
+  }
+
+  .back-link {
+    grid-column: 1;
+  }
+
+  .heading {
+    grid-column: 2;
+  }
+
+  .heading p,
+  .heading-meta {
+    display: none;
+  }
+
+  .heading h1 {
+    font-size: 28px;
+  }
+
+  .toolbar {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 600px) {
+  .game-screen {
+    padding: 14px 12px 18px;
+  }
+
+  .game-head {
+    margin-bottom: 13px;
+  }
+
+  .heading h1 {
+    font-size: 24px;
+  }
+
+  .game-footer {
+    display: none;
+  }
+}
+</style>

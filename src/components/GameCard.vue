@@ -1,0 +1,316 @@
+<script setup>
+import { computed } from 'vue'
+import GameArt from './GameArt.vue'
+import { gameStat } from '../lib/stats'
+
+const props = defineProps({
+  game: { type: Object, required: true },
+  index: { type: Number, default: 0 },
+})
+
+const emit = defineEmits(['open'])
+
+const stat = computed(() => gameStat(props.game.id))
+const playLabel = computed(() => {
+  if (!stat.value.plays) return '尚未开局'
+  return `已对弈 ${stat.value.plays} 局`
+})
+
+function activate() {
+  emit('open', props.game.id)
+}
+</script>
+
+<template>
+  <article
+    class="game-card"
+    :style="{ '--accent': game.accent, '--accent-soft': game.accentSoft }"
+    role="button"
+    tabindex="0"
+    :aria-label="`开始${game.name}`"
+    @click="activate"
+    @keydown.enter="activate"
+    @keydown.space.prevent="activate"
+  >
+    <div class="card-art">
+      <div class="art-glow"></div>
+      <GameArt :id="game.id" class="art" />
+      <span class="card-index">{{ String(index + 1).padStart(2, '0') }}</span>
+      <span v-if="game.lan" class="card-lan">LAN</span>
+      <span class="card-category">{{ game.category }}</span>
+      <span class="card-record">{{ playLabel }}</span>
+      <span class="card-enter">
+        开始
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 8h9M9 4.5 12.5 8 9 11.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </span>
+    </div>
+
+    <div class="card-body">
+      <div class="card-heading">
+        <div>
+          <span class="card-en">{{ game.en }}</span>
+          <h3>{{ game.name }}</h3>
+        </div>
+        <svg class="card-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M5.5 14.5 14.5 5.5M7 5.5h7.5V13" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <p class="card-desc">{{ game.tagline }}</p>
+      <div class="card-foot">
+        <span class="card-tags">
+          <em v-for="tag in game.tags.slice(0, 2)" :key="tag">{{ tag }}</em>
+        </span>
+        <span class="card-players">{{ game.players }}</span>
+      </div>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.game-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(20, 32, 26, 0.88), rgba(12, 20, 16, 0.94));
+  cursor: pointer;
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+
+.game-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(130deg, var(--accent-soft), transparent 36%);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.game-card:hover,
+.game-card:focus-visible {
+  transform: translateY(-5px);
+  border-color: color-mix(in srgb, var(--accent) 33%, transparent);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.35),
+    0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent);
+  outline: none;
+}
+
+.game-card:hover::after,
+.game-card:focus-visible::after {
+  opacity: 1;
+}
+
+.card-art {
+  position: relative;
+  height: 172px;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(227, 240, 228, 0.055);
+  background:
+    radial-gradient(280px 170px at 65% 45%, var(--accent-soft), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent);
+}
+
+.art {
+  position: absolute;
+  inset: 14px 22px 8px;
+  width: calc(100% - 44px);
+  height: calc(100% - 22px);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.game-card:hover .art {
+  transform: scale(1.045) translateY(-2px);
+}
+
+.art-glow {
+  position: absolute;
+  top: 38%;
+  left: 58%;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.05;
+  filter: blur(38px);
+}
+
+.card-index {
+  position: absolute;
+  top: 14px;
+  left: 17px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+.card-category {
+  position: absolute;
+  top: 13px;
+  right: 15px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+.card-lan {
+  position: absolute;
+  top: 13px;
+  right: 53px;
+  padding: 2px 6px;
+  border: 1px solid rgba(127, 214, 173, 0.22);
+  border-radius: 4px;
+  color: #8fd6ad;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.card-record {
+  position: absolute;
+  bottom: 12px;
+  left: 17px;
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.card-enter {
+  position: absolute;
+  right: 15px;
+  bottom: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  transform: translateX(5px);
+  transition: 0.3s;
+}
+
+.card-enter svg {
+  width: 12px;
+  height: 12px;
+}
+
+.game-card:hover .card-enter {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 15px 17px 16px;
+}
+
+.card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.card-en {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  opacity: 0.7;
+}
+
+.card-heading h3 {
+  margin-top: 1px;
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.card-arrow {
+  width: 17px;
+  height: 17px;
+  color: var(--faint);
+  transition: 0.25s;
+}
+
+.game-card:hover .card-arrow {
+  color: var(--accent);
+  transform: translate(2px, -2px);
+}
+
+.card-desc {
+  margin-top: 5px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.card-tags {
+  display: flex;
+  gap: 5px;
+  overflow: hidden;
+}
+
+.card-tags em {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--faint);
+  font-size: 9px;
+  font-style: normal;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.card-players {
+  flex: 0 0 auto;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .game-card:hover {
+    border-color: var(--accent);
+  }
+}
+
+@media (max-width: 700px) {
+  .card-art {
+    height: 150px;
+  }
+}
+</style>

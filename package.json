@@ -1,0 +1,85 @@
+{
+  "name": "yijian-game-hall",
+  "version": "0.1.0",
+  "description": "弈间 · 单机游戏合集（Electron + Vue 3，支持 PC / 手机局域网联机、三人斗地主与四人麻将）",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "author": "Yijian",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "keywords": [
+    "electron",
+    "vue3",
+    "game",
+    "gomoku",
+    "xiangqi",
+    "doudizhu",
+    "single-player",
+    "lan"
+  ],
+  "scripts": {
+    "postinstall": "node node_modules/electron/install.js",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite --host 127.0.0.1",
+    "dev:mobile": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "node scripts/serve.mjs",
+    "serve:lan": "npm run build && node scripts/serve.mjs --host 0.0.0.0",
+    "mobile:sync": "npm run build && npx cap sync",
+    "mobile:add:android": "npx cap add android",
+    "mobile:add:ios": "npx cap add ios",
+    "mobile:open:android": "npx cap open android",
+    "mobile:open:ios": "npx cap open ios",
+    "start": "node scripts/start.mjs",
+    "test": "node --test test/*.test.js",
+    "dist": "npm run build && electron-builder --win nsis",
+    "pack": "npm run build && electron-builder --dir"
+  },
+  "dependencies": {
+    "js-sha256": "^0.11.1",
+    "vue": "3.5.22",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
+    "@vitejs/plugin-vue": "6.0.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^24.13.3",
+    "vite": "^7.3.8"
+  },
+  "build": {
+    "appId": "com.yijian.gamehall",
+    "productName": "弈间",
+    "asar": true,
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon-256.png",
+      "node_modules/ws/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Yijian-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "弈间"
+    }
+  }
+}
