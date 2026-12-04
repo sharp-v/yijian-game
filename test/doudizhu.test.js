@@ -9,10 +9,13 @@ import {
   createGame,
   deal,
   decideBid,
+  decideDouble,
   generateAllPlays,
+  getMultiplier,
   getPlayableOptions,
   passTurn,
   placeBid,
+  placeDouble,
   playCards,
   sortCards,
 } from '../src/games/doudizhu.js'
@@ -149,4 +152,33 @@ test('AI can finish complete games with legal actions', () => {
     assert.equal(game.phase, 'finished', `game ${sample} did not finish`)
     assert.ok(game.winnerSide === 'landlord' || game.winnerSide === 'farmers')
   }
+})
+
+test('doubling stage doubles the multiplier and spring is detected', () => {
+  const game = createGame(() => 0.42, { doubling: true })
+  assert.equal(placeBid(game, 0, 3).phase, 'doubling')
+  assert.equal(game.doubleTurn, 0)
+  assert.equal(placeDouble(game, 0, true).status, 'next')
+  assert.equal(placeDouble(game, 1, false).status, 'next')
+  assert.equal(placeDouble(game, 2, true).status, 'playing')
+  assert.equal(game.phase, 'playing')
+  assert.equal(getMultiplier(game), 4)
+
+  const springGame = createGame(() => 0.17, { doubling: false })
+  springGame.phase = 'playing'
+  springGame.landlord = 0
+  springGame.current = 0
+  springGame.hands = [makeCards([[3], [3, 1]]), makeCards([[4], [4, 1]]), makeCards([[5], [5, 1]])]
+  const outcome = playCards(springGame, 0, springGame.hands[0])
+  assert.equal(outcome.finished, true)
+  assert.equal(springGame.spring, 'spring')
+  assert.equal(getMultiplier(springGame), 2)
+})
+
+test('AI difficulty changes doubling conservatism', () => {
+  const strong = makeCards([[17], [16], [15], [15, 1], [14], [14, 1], [13]])
+  assert.equal(decideDouble(strong, 'easy'), false)
+  assert.equal(decideDouble(strong, 'normal'), true)
+  assert.equal(decideDouble(strong, 'hard'), true)
+  assert.ok(decideBid(strong, 0, 'easy') <= 1)
 })

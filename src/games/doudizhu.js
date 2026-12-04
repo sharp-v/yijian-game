@@ -344,7 +344,7 @@ export function getPlayableOptions(hand, previousCombo = null) {
     })
 }
 
-export function createGame(rng = Math.random) {
+export function createGame(rng = Math.random, { doubling = false } = {}) {
   const { hands, bottom } = deal(rng)
   return {
     hands,
@@ -363,13 +363,21 @@ export function createGame(rng = Math.random) {
     winnerSide: null,
     baseScore: 0,
     bombs: 0,
+    doubling,
+    doubled: [false, false, false],
+    doubleTurn: null,
+    doubleCount: 0,
+    playCounts: [0, 0, 0],
+    spring: null,
     history: [],
     turnCount: 0,
   }
 }
 
 export function getMultiplier(game) {
-  return 2 ** game.bombs
+  const doubles = game.doubled?.filter(Boolean).length ?? 0
+  const spring = game.spring ? 1 : 0
+  return 2 ** ((game.bombs ?? 0) + doubles + spring)
 }
 
 export function nextPlayer(player) {
@@ -400,13 +408,37 @@ export function placeBid(game, player, value) {
 
   game.landlord = game.highestPlayer
   game.hands[game.landlord] = sortCards([...game.hands[game.landlord], ...game.bottom])
-  game.phase = 'playing'
-  game.current = game.landlord
   game.baseScore = game.highestBid
   game.lastPlay = null
   game.passCount = 0
   game.history.push({ type: 'landlord', player: game.landlord, bid: game.highestBid })
-  return { ok: true, status: 'landlord' }
+  if (game.doubling) {
+    game.phase = 'doubling'
+    game.doubleTurn = game.landlord
+    game.doubleCount = 0
+    return { ok: true, status: 'landlord', phase: 'doubling' }
+  }
+  game.phase = 'playing'
+  game.current = game.landlord
+  return { ok: true, status: 'landlord', phase: 'playing' }
+}
+
+export function placeDouble(game, player, double) {
+  if (game.phase !== 'doubling') return { ok: false, reason: '当前不是加倍阶段' }
+  if (game.doubleTurn !== player) return { ok: false, reason: '还没轮到你加倍' }
+  game.doubled[player] = Boolean(double)
+  game.doubleCount += 1
+  game.history.push({ type: 'double', player, value: Boolean(double) })
+  if (game.doubleCount >= 3) {
+    game.phase = 'playing'
+    game.current = game.landlord
+    game.lastPlay = null
+    game.passCount = 0
+    game.doubleTurn = null
+    return { ok: true, status: 'playing' }
+  }
+  game.doubleTurn = nextPlayer(player)
+  return { ok: true, status: 'next' }
 }
 
 export function validatePlay(game, player, cards) {
@@ -429,6 +461,7 @@ export function playCards(game, player, cards) {
 
   const ids = new Set(cards.map((card) => card.id))
   game.hands[player] = game.hands[player].filter((card) => !ids.has(card.id))
+  game.playCounts[player] = (game.playCounts[player] ?? 0) + 1
   const combo = result.combo
   game.lastPlay = { player, cards: sortCards(cards), combo }
   game.passCount = 0
@@ -442,7 +475,13 @@ export function playCards(game, player, cards) {
     game.winner = player
     const landlordWon = player === game.landlord
     game.winnerSide = landlordWon ? 'landlord' : 'farmers'
-    game.history.push({ type: 'finish', player, side: game.winnerSide })
+    const farmers = [0, 1, 2].filter((index) => index !== game.landlord)
+    if (landlordWon && farmers.every((index) => game.playCounts[index] === 0)) {
+      game.spring = 'spring'
+    } else if (!landlordWon && game.playCounts[game.landlord] <= 1) {
+      game.spring = 'anti-spring'
+    }
+    game.history.push({ type: 'finish', player, side: game.winnerSide, spring: game.spring })
     return { ok: true, combo, finished: true }
   }
 
@@ -498,15 +537,29 @@ export function evaluateHandStrength(hand) {
   return score
 }
 
-export function decideBid(hand, highestBid = 0) {
+export function decideBid(hand, highestBid = 0, difficulty = 'normal') {
   const strength = evaluateHandStrength(hand)
   let desired = 0
   if (strength >= 13) desired = 3
   else if (strength >= 8) desired = 2
   else if (strength >= 4) desired = 1
-  if (desired > 1 && Math.random() < 0.18) desired -= 1
+  if (difficulty === 'easy') desired = Math.min(desired, 1)
+  if (difficulty !== 'hard' && desired > 1 && Math.random() < 0.18) desired -= 1
   return desired > highestBid ? desired : 0
 }
+
+export function decideDouble(hand, difficulty = 'normal') {
+  const strength = evaluateHandStrength(hand)
+  if (difficulty === 'easy') return false
+  if (difficulty === 'hard') return strength >= 8
+  return strength >= 11
+}
+
+export const AI_LEVELS = [
+  { id: 'easy', label: '入门', desc: '偏保守，偶尔错过压制机会' },
+  { id: 'normal', label: '进阶', desc: '会配合队友，按牌型跟牌' },
+  { id: 'hard', label: '高手', desc: '更积极抢地主和加倍，优先走完手牌' },
+]
 
 function breaksBomb(hand, cards) {
   const before = countRanks(hand)
@@ -601,17 +654,29 @@ function chooseFollow(game, player, options) {
  * Decide what the AI should do. Returns an array of cards to play, or null
  * to pass. Leading players never return null (unless the game is over).
  */
-export function choosePlay(game, player) {
+export function choosePlay(game, player, difficulty = 'normal') {
   if (game.phase !== 'playing' || game.current !== player) return null
   const hand = game.hands[player]
   const previous = game.lastPlay?.combo ?? null
   const plays = generateAllPlays(hand)
+
+  if (difficulty === 'easy') {
+    const options = previous ? plays.filter((play) => beats(play.combo, previous)) : plays
+    if (!options.length) return null
+    const safe = options.filter((play) => play.combo.type !== 'bomb' && play.combo.type !== 'rocket')
+    const pool = safe.length ? safe : options
+    return pool[Math.floor(Math.random() * pool.length)]?.cards ?? null
+  }
+
   if (!previous) {
     const lead = chooseLead(game, player, plays)
     return lead ? lead.cards : plays[0]?.cards ?? null
   }
   const options = plays.filter((play) => beats(play.combo, previous))
   if (!options.length) return null
+  if (difficulty === 'normal' && options.length > 1 && Math.random() < 0.1) {
+    return options[Math.floor(Math.random() * options.length)].cards
+  }
   const choice = chooseFollow(game, player, options)
   return choice ? choice.cards : null
 }

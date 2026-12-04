@@ -7,6 +7,7 @@ import LandscapeGate from '../components/LandscapeGate.vue'
 import PlayingCard from '../components/PlayingCard.vue'
 import DouDizhuOnlineView from './DouDizhuOnlineView.vue'
 import {
+  AI_LEVELS,
   AI_NAMES,
   beats,
   cardLabel,
@@ -14,12 +15,15 @@ import {
   classify,
   createGame,
   decideBid,
+  decideDouble,
   describeCombo,
   getMultiplier,
   getPlayableOptions,
   passTurn,
   placeBid,
+  placeDouble,
   playCards,
+  RANK_LABELS,
 } from '../games/doudizhu'
 import { recordPlay, recordResult } from '../lib/stats'
 import { sfx } from '../lib/audio'
@@ -30,7 +34,9 @@ const props = defineProps({
 
 defineEmits(['back'])
 
-const match = ref(createGame())
+const match = ref(createGame(Math.random, { doubling: true }))
+const difficulty = ref('normal')
+const showCounter = ref(true)
 const online = ref(false)
 const mobileConfigOpen = ref(false)
 const selectedIds = ref([])
@@ -91,12 +97,42 @@ const historyEntries = computed(() =>
 
 const resultLines = computed(() => {
   if (!result.value.show) return []
-  return [
+  const lines = [
     { label: '你的身份', value: myRole.value },
     { label: '底分', value: `${match.value.baseScore} 分` },
     { label: '倍数', value: `× ${multiplier.value}` },
     { label: '获胜方', value: match.value.winnerSide === 'landlord' ? '地主' : '农民' },
   ]
+  if (match.value.spring) {
+    lines.push({ label: '春天', value: match.value.spring === 'spring' ? '春天 ×2' : '反春 ×2' })
+  }
+  return lines
+})
+
+const difficultyLabel = computed(
+  () => AI_LEVELS.find((level) => level.id === difficulty.value)?.label ?? '进阶',
+)
+
+const counterItems = computed(() => {
+  const totals = {}
+  for (let rank = 3; rank <= 15; rank += 1) totals[rank] = 4
+  totals[16] = 1
+  totals[17] = 1
+  const seen = new Set([
+    ...hand.value.map((card) => card.id),
+    ...match.value.bottom.map((card) => card.id),
+    ...match.value.history
+      .filter((entry) => entry.type === 'play')
+      .flatMap((entry) => entry.cards.map((card) => card.id)),
+  ])
+  return Object.keys(totals)
+    .map(Number)
+    .sort((a, b) => b - a)
+    .map((rank) => ({
+      rank,
+      label: rank === 16 ? '小王' : rank === 17 ? '大王' : RANK_LABELS[rank],
+      count: Math.max(0, totals[rank] - [...seen].filter((id) => id.startsWith(`${rank}-`) || id === `joker-${rank === 16 ? 'small' : 'big'}`).length),
+    }))
 })
 
 function playerName(index) {
@@ -137,7 +173,7 @@ function showNotice(message, duration = 1800) {
 
 function newDeal(record = false) {
   clearTimers()
-  match.value = createGame()
+  match.value = createGame(Math.random, { doubling: true })
   selectedIds.value = []
   hintOptions.value = []
   hintIndex.value = 0
@@ -161,6 +197,9 @@ function scheduleAI(delay = 620) {
   if (state.phase === 'bidding' && state.bidTurn !== 0) {
     thinking.value = true
     aiTimer = setTimeout(() => aiBid(state), delay)
+  } else if (state.phase === 'doubling' && state.doubleTurn !== 0) {
+    thinking.value = true
+    aiTimer = setTimeout(() => aiDouble(state), delay)
   } else if (state.phase === 'playing' && state.current !== 0 && !state.winner) {
     thinking.value = true
     aiTimer = setTimeout(() => aiPlay(state), delay)
@@ -173,7 +212,7 @@ function aiBid(state) {
   if (disposed || match.value !== state || state.phase !== 'bidding' || state.bidTurn === 0) return
   thinking.value = false
   const player = state.bidTurn
-  const value = decideBid(state.hands[player], state.highestBid)
+  const value = decideBid(state.hands[player], state.highestBid, difficulty.value)
   const outcome = placeBid(state, player, value)
   if (!outcome.ok) {
     scheduleAI()
@@ -215,9 +254,9 @@ function handleBidOutcome(outcome) {
     clearMessages()
     showNotice(
       landlord === 0
-        ? `你成为地主 · 底分 ${state.baseScore} 分`
+        ? `你成为地主 · 底分 ${state.baseScore} 分 · 请选择是否加倍`
         : `${playerName(landlord)} 成为地主 · 底分 ${state.baseScore} 分`,
-      2000,
+      2200,
     )
     sfx('win')
     scheduleAI(650)
@@ -226,11 +265,40 @@ function handleBidOutcome(outcome) {
   scheduleAI(650)
 }
 
+function aiDouble(state) {
+  if (disposed || match.value !== state || state.phase !== 'doubling' || state.doubleTurn === 0) return
+  thinking.value = false
+  const player = state.doubleTurn
+  const value = decideDouble(state.hands[player], difficulty.value)
+  const outcome = placeDouble(state, player, value)
+  if (!outcome.ok) {
+    scheduleAI()
+    return
+  }
+  seatMessages[player] = value ? '加倍' : '不加倍'
+  sfx(value ? 'win' : 'tick')
+  scheduleAI(650)
+}
+
+function humanDouble(value) {
+  if (phase.value !== 'doubling' || match.value.doubleTurn !== 0 || thinking.value) return
+  const state = match.value
+  const outcome = placeDouble(state, 0, value)
+  if (!outcome.ok) {
+    showNotice(outcome.reason)
+    sfx('error')
+    return
+  }
+  seatMessages[0] = value ? '加倍' : '不加倍'
+  sfx(value ? 'win' : 'tick')
+  scheduleAI(650)
+}
+
 function aiPlay(state) {
   if (disposed || match.value !== state || state.phase !== 'playing' || state.current === 0) return
   thinking.value = false
   const player = state.current
-  let cards = choosePlay(state, player)
+  let cards = choosePlay(state, player, difficulty.value)
   if (!cards) {
     if (state.lastPlay) {
       const outcome = passTurn(state, player)
@@ -364,13 +432,19 @@ function scheduleAuto(delay = 450) {
     autoTimer = setTimeout(() => {
       autoTimer = null
       if (!auto.value || disposed || match.value !== state || state.bidTurn !== 0) return
-      humanBid(decideBid(state.hands[0], state.highestBid))
+      humanBid(decideBid(state.hands[0], state.highestBid, difficulty.value))
+    }, delay)
+  } else if (state.phase === 'doubling' && state.doubleTurn === 0 && !thinking.value) {
+    autoTimer = setTimeout(() => {
+      autoTimer = null
+      if (!auto.value || disposed || match.value !== state || state.doubleTurn !== 0) return
+      humanDouble(decideDouble(state.hands[0], difficulty.value))
     }, delay)
   } else if (state.phase === 'playing' && state.current === 0 && !state.winner && !thinking.value) {
     autoTimer = setTimeout(() => {
       autoTimer = null
       if (!auto.value || disposed || match.value !== state || state.current !== 0 || !myTurn.value) return
-      let cards = choosePlay(state, 0)
+      let cards = choosePlay(state, 0, difficulty.value)
       if (!cards) {
         if (state.lastPlay) {
           humanPass()
@@ -389,6 +463,7 @@ watch(
     auto,
     () => phase.value,
     () => match.value.bidTurn,
+    () => match.value.doubleTurn,
     () => match.value.current,
     () => match.value.winner,
   ],
@@ -543,6 +618,20 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
+            <div v-else-if="phase === 'doubling'" class="bidding-panel doubling-panel">
+              <span class="eyebrow">DOUBLE</span>
+              <h3>{{ match.doubleTurn === 0 ? '是否加倍' : `${playerName(match.doubleTurn)} 正在考虑加倍` }}</h3>
+              <p>当前倍数 ×{{ multiplier }} · 加倍后本局倍数翻倍</p>
+              <div v-if="match.doubleTurn === 0" class="bid-actions">
+                <button type="button" class="bid-pass" @click="humanDouble(false)">不加倍</button>
+                <button type="button" class="bid-score" @click="humanDouble(true)">加倍</button>
+              </div>
+              <div v-else class="thinking-line">
+                <span class="thinking"><i></i><i></i><i></i></span>
+                <span>等待其他玩家选择</span>
+              </div>
+            </div>
+
             <div v-else class="table-play">
               <template v-if="lastPlay">
                 <span class="play-caption">
@@ -570,6 +659,7 @@ onBeforeUnmount(() => {
               <span>{{ myRole }} · {{ hand.length }} 张</span>
               <em v-if="myTurn">轮到你出牌</em>
               <em v-else-if="phase === 'bidding'">等待叫分</em>
+              <em v-else-if="phase === 'doubling'">等待加倍</em>
               <em v-else>{{ match.winner ? '对局结束' : `${currentName} 行动中` }}</em>
             </div>
           </div>
@@ -577,6 +667,18 @@ onBeforeUnmount(() => {
           <Transition name="fade">
             <div v-if="notice" class="table-notice">{{ notice }}</div>
           </Transition>
+        </div>
+
+        <div v-if="showCounter" class="counter-strip">
+          <div class="counter-head">
+            <span>记牌器</span>
+            <button type="button" @click="showCounter = false">隐藏</button>
+          </div>
+          <div class="counter-chips">
+            <span v-for="item in counterItems" :key="item.rank" class="counter-chip" :class="{ empty: item.count === 0 }">
+              {{ item.label }}<b>{{ item.count }}</b>
+            </span>
+          </div>
         </div>
 
         <div class="hand-area">
@@ -629,6 +731,24 @@ onBeforeUnmount(() => {
             <span class="role-chip landlord" :class="{ muted: match.landlord === null }">地主 {{ match.landlord === null ? '待定' : playerName(match.landlord) }}</span>
             <span class="role-chip farmer" :class="{ muted: match.landlord === null }">农民 × 2</span>
           </div>
+          <div class="side-ai">
+            <span class="field-label">AI 难度</span>
+            <div class="level-row">
+              <button
+                v-for="level in AI_LEVELS"
+                :key="level.id"
+                type="button"
+                :class="{ active: difficulty === level.id }"
+                :title="level.desc"
+                @click="difficulty = level.id"
+              >
+                {{ level.label }}
+              </button>
+            </div>
+          </div>
+          <button class="counter-toggle" type="button" :class="{ active: showCounter }" @click="showCounter = !showCounter">
+            {{ showCounter ? '隐藏记牌器' : '显示记牌器' }}
+          </button>
         </div>
 
         <div class="side-card history-card">
@@ -688,6 +808,18 @@ onBeforeUnmount(() => {
   </div>
 
   <BaseModal v-if="mobileConfigOpen && !online" title="斗地主配置" eyebrow="SETTINGS" @close="mobileConfigOpen = false">
+    <div class="mobile-config-row">
+      <span>AI 难度</span>
+      <select v-model="difficulty">
+        <option v-for="level in AI_LEVELS" :key="level.id" :value="level.id">{{ level.label }}</option>
+      </select>
+    </div>
+    <div class="mobile-config-row">
+      <span>记牌器</span>
+      <button class="btn btn-sm" :class="{ 'auto-on': showCounter }" type="button" @click="showCounter = !showCounter">
+        {{ showCounter ? '隐藏' : '显示' }}
+      </button>
+    </div>
     <div class="mobile-config-row">
       <span>重新开局</span>
       <button class="btn btn-sm" type="button" @click="startGame(); mobileConfigOpen = false">重新开局</button>
@@ -1269,6 +1401,113 @@ onBeforeUnmount(() => {
 .hand-area {
   position: relative;
   padding: 17px 6px 5px;
+}
+
+.counter-strip {
+  margin-top: 9px;
+  padding: 7px 8px;
+  border: 1px solid rgba(var(--line-rgb), 0.09);
+  border-radius: 9px;
+  background: rgba(6, 13, 9, 0.32);
+}
+
+.counter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  letter-spacing: 0.08em;
+}
+
+.counter-head button {
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.counter-chips {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.counter-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.counter-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 25px;
+  padding: 2px 5px;
+  border: 1px solid rgba(var(--line-rgb), 0.08);
+  border-radius: 4px;
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: calc((9px) * var(--text-scale, 1));
+  justify-content: center;
+}
+
+.counter-chip b {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.counter-chip.empty {
+  opacity: 0.35;
+}
+
+.side-ai {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(var(--line-rgb), 0.07);
+}
+
+.level-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.level-row button {
+  height: 27px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  cursor: pointer;
+}
+
+.level-row button.active {
+  border-color: rgba(var(--gold-rgb), 0.3);
+  background: rgba(var(--gold-rgb), 0.1);
+  color: var(--gold);
+}
+
+.counter-toggle {
+  width: 100%;
+  height: 29px;
+  margin-top: 8px;
+  border: 1px dashed var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--faint);
+  font-size: calc((9px) * var(--text-scale, 1));
+  cursor: pointer;
+}
+
+.counter-toggle.active {
+  border-color: rgba(var(--gold-rgb), 0.25);
+  color: var(--gold);
 }
 
 .hand-head {
