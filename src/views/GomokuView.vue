@@ -46,6 +46,7 @@ const match = reactive({
 
 const hover = ref(null)
 const boardNotice = ref('')
+const mobileSideOpen = ref(false)
 const resultRecorded = ref(false)
 const result = ref({ show: false, tone: 'win', title: '', subtitle: '' })
 
@@ -865,6 +866,9 @@ onBeforeUnmount(() => {
       </button>
       <button v-else class="btn btn-sm" type="button" @click="leaveLan">断开联机</button>
       <button v-if="lanActive" class="btn btn-sm danger-soft" type="button" @click="resignGame">认输</button>
+      <button class="btn btn-sm mobile-side-toggle" type="button" @click="mobileSideOpen = !mobileSideOpen">
+        {{ mobileSideOpen ? '关闭配置' : '配置' }}
+      </button>
       <button class="btn btn-sm" type="button" @click="startGame()">
         <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path d="M14.5 6A6 6 0 1 0 15 10M14.5 3v3.2h-3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
@@ -920,7 +924,8 @@ onBeforeUnmount(() => {
         <p v-if="boardNotice" class="forbidden-note">{{ boardNotice }}</p>
       </section>
 
-      <aside class="play-side">
+      <aside class="play-side" :class="{ 'mobile-open': mobileSideOpen }">
+        <button class="mobile-side-close" type="button" @click="mobileSideOpen = false">关闭</button>
         <div class="side-card">
           <div class="side-card-title"><span>对局设置</span><span>SETTINGS</span></div>
 
@@ -1461,16 +1466,59 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 600px) {
-  .board-hint span:last-child {
-    display: none;
-  }
-
+@media (max-width: 600px), (pointer: coarse) {
+  .board-hint span:last-child,
   .board-meta span:first-child {
     display: none;
   }
 
   .board-meta span + span::before {
+    display: none;
+  }
+
+  .play-side {
+    display: none;
+  }
+
+  .play-side.mobile-open {
+    position: fixed;
+    z-index: 70;
+    top: 74px;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    display: flex;
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: rgba(9, 18, 13, 0.96);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(18px);
+  }
+
+  .mobile-side-toggle {
+    display: inline-flex;
+  }
+
+  .mobile-side-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    margin-left: auto;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--faint);
+    font-size: calc((9px) * var(--text-scale, 1));
+  }
+}
+
+@media (min-width: 601px) and (pointer: fine) {
+  .mobile-side-toggle,
+  .mobile-side-close {
     display: none;
   }
 }

@@ -351,6 +351,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 纸牌、麻将和棋子增加入场动画；跳棋支持方向键 + 回车操作；尊重系统减少动态效果设置
 - 设置新增「关于与更新」：显示版本、检查 GitHub 最新 Release，并提供下载页入口
 - 新增「拼图」：3×3/4×4/5×5 图片交换拼图，带原图预览、步数、计时和最佳成绩
+- 五子棋 / 中国象棋手机端侧栏改为「配置」抽屉，默认隐藏，不再把长侧栏堆在棋盘下方
 
 ## 显示大小与长辈模式
 
@@ -423,9 +424,9 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.2.9-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.2.9-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.2.9-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.3.0-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.3.0-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.3.0-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
