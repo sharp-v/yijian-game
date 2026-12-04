@@ -31,6 +31,11 @@ const closeListeners = new Set()
 let bound = false
 let mobileEventHandler = null
 let mobileSocket = null
+let mobileLastJoin = null
+let mobileResume = ''
+let mobileClosing = false
+let mobileRetryTimer = null
+let mobileRetryAttempt = 0
 let p2pRole = null
 let p2pSessions = new Map()
 let p2pGuestSession = null
@@ -141,7 +146,7 @@ const mobileApi = !api && hasWebSocket
       async host() {
         return { ok: false, error: '手机端请由电脑创建房间，手机加入即可' }
       },
-      join({ host, port, password, name = '玩家', timeout = 10000 } = {}) {
+      join({ host, port, password, name = '玩家', timeout = 10000, silentReconnect = false } = {}) {
         return new Promise((resolve) => {
           const targetHost = String(host || '').trim().replace(/^wss?:\/\//, '').replace(/\/.*$/, '')
           const targetPort = Number(port)
@@ -153,6 +158,13 @@ const mobileApi = !api && hasWebSocket
             resolve({ ok: false, error: '端口不正确' })
             return
           }
+          if (!silentReconnect) {
+            mobileRetryAttempt = 0
+            mobileClosing = false
+            if (mobileRetryTimer) window.clearTimeout(mobileRetryTimer)
+            mobileRetryTimer = null
+          }
+          mobileLastJoin = { host: targetHost, port: targetPort, password, name }
           const url = `ws://${targetHost}:${targetPort}`
           let settled = false
           let joined = false
@@ -194,12 +206,20 @@ const mobileApi = !api && hasWebSocket
             if (!message || typeof message !== 'object') return
             if (message.t === 'challenge') {
               const proof = mobileProof(password, message.room, message.salt)
-              ws.send(JSON.stringify({ t: 'auth', v: 1, proof, name }))
+              ws.send(JSON.stringify({
+                t: 'auth',
+                v: 1,
+                proof,
+                name,
+                resume: mobileResume || undefined,
+              }))
               return
             }
             if (message.t === 'welcome') {
               joined = true
               settled = true
+              mobileResume = typeof message.resume === 'string' ? message.resume : mobileResume
+              mobileRetryAttempt = 0
               window.clearTimeout(timer)
               resolve({ ok: true, roomId: message.room, peerId: message.peerId, hostName: message.name || '房主' })
               return
@@ -210,6 +230,9 @@ const mobileApi = !api && hasWebSocket
             }
             if (message.t === 'closed') {
               joined = false
+              mobileClosing = true
+              mobileLastJoin = null
+              mobileResume = ''
               mobileEventHandler?.({ type: 'closed', reason: message.reason || '房主已断开连接' })
               try {
                 ws.close()
@@ -238,6 +261,11 @@ const mobileApi = !api && hasWebSocket
             }
             if (joined) {
               joined = false
+              if (mobileSocket === ws) mobileSocket = null
+              if (!mobileClosing && mobileLastJoin) {
+                scheduleMobileReconnect()
+                return
+              }
               mobileEventHandler?.({ type: 'closed', reason: '与房主的连接已断开' })
             }
             if (mobileSocket === ws) mobileSocket = null
@@ -252,6 +280,11 @@ const mobileApi = !api && hasWebSocket
         return Promise.resolve({ ok: true })
       },
       async leave() {
+        mobileClosing = true
+        mobileLastJoin = null
+        mobileResume = ''
+        if (mobileRetryTimer) window.clearTimeout(mobileRetryTimer)
+        mobileRetryTimer = null
         if (!mobileSocket) return
         const socket = mobileSocket
         mobileSocket = null
@@ -267,6 +300,25 @@ const mobileApi = !api && hasWebSocket
       },
     }
   : null
+
+function scheduleMobileReconnect() {
+  if (mobileClosing || !mobileLastJoin) return
+  if (mobileRetryTimer) window.clearTimeout(mobileRetryTimer)
+  if (mobileRetryAttempt >= 5) {
+    mobileLastJoin = null
+    mobileEventHandler?.({ type: 'closed', reason: '与房主的连接已断开' })
+    return
+  }
+  const delays = [350, 900, 1600, 2600, 3800]
+  const delay = delays[Math.min(mobileRetryAttempt, delays.length - 1)]
+  mobileRetryAttempt += 1
+  mobileRetryTimer = window.setTimeout(async () => {
+    mobileRetryTimer = null
+    if (mobileClosing || !mobileLastJoin) return
+    const result = await mobileApi.join({ ...mobileLastJoin, silentReconnect: true, timeout: 6000 })
+    if (!result.ok) scheduleMobileReconnect()
+  }, delay)
+}
 
 function p2pRoomId() {
   return `P2P-${Math.random().toString(36).slice(2, 8).toUpperCase()}`

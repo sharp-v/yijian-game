@@ -14,6 +14,7 @@ const MAX_PASSWORD_LENGTH = 64
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const DISCOVERY_PORT = 41234
 const DISCOVERY_REQUEST = { t: 'yijian-lan-discover', v: 1 }
+const RESUME_GRACE_MS = 8000
 
 function randomRoomId() {
   let id = ''
@@ -552,13 +553,14 @@ class LanService extends EventEmitter {
   }
 
   handleWsConnection(socket, fallbackName) {
-    if (this.peers.size + this.wsPeers.size + this.pending.size + this.wsPending.size >= this.maxPeers) {
+    const activeWs = [...this.wsPeers.values()].filter((peer) => peer.socket).length
+    if (this.peers.size + activeWs + this.pending.size + this.wsPending.size >= this.maxPeers) {
       writeWs(socket, { t: 'error', message: '房间人数已满' })
       socket.close()
       return
     }
 
-    const pending = { socket, peerId: null, name: fallbackName, timer: null }
+    let pending = { socket, peerId: null, name: fallbackName, timer: null, resume: crypto.randomBytes(8).toString('hex'), disconnectTimer: null }
     this.wsPending.add(pending)
     const authTimer = setTimeout(() => {
       if (!pending.peerId) {
@@ -592,13 +594,48 @@ class LanService extends EventEmitter {
           return
         }
         clearTimeout(authTimer)
+        const resume = typeof message.resume === 'string' ? message.resume : ''
+        let resumed = null
+        if (resume) {
+          for (const peer of this.wsPeers.values()) {
+            if (peer.resume === resume && peer.peerId) {
+              resumed = peer
+              break
+            }
+          }
+        }
+        if (resumed) {
+          this.wsPending.delete(pending)
+          clearTimeout(resumed.disconnectTimer)
+          resumed.socket = socket
+          resumed.disconnectTimer = null
+          resumed.name = typeof message.name === 'string' ? message.name.slice(0, 24) : resumed.name
+          pending = resumed
+          writeWs(socket, {
+            t: 'welcome',
+            v: PROTOCOL_VERSION,
+            peerId: resumed.peerId,
+            room: this.roomId,
+            name: this.hostName,
+            resume: resumed.resume,
+            resumed: true,
+          })
+          return
+        }
         this.wsPending.delete(pending)
         this.peerSequence += 1
         const peerId = `p${this.peerSequence}`
         pending.peerId = peerId
         pending.name = typeof message.name === 'string' ? message.name.slice(0, 24) : fallbackName
         this.wsPeers.set(peerId, pending)
-        writeWs(socket, { t: 'welcome', v: PROTOCOL_VERSION, peerId, room: this.roomId, name: this.hostName })
+        writeWs(socket, {
+          t: 'welcome',
+          v: PROTOCOL_VERSION,
+          peerId,
+          room: this.roomId,
+          name: this.hostName,
+          resume: pending.resume,
+        })
         this.emitEvent({ type: 'peer-joined', peerId, name: pending.name })
         return
       }
@@ -620,9 +657,15 @@ class LanService extends EventEmitter {
     socket.on('close', () => {
       clearTimeout(authTimer)
       this.wsPending.delete(pending)
-      if (pending.peerId && this.wsPeers.has(pending.peerId)) {
-        this.wsPeers.delete(pending.peerId)
-        this.emitEvent({ type: 'peer-left', peerId: pending.peerId, name: pending.name })
+      if (pending.peerId && this.wsPeers.get(pending.peerId) === pending) {
+        if (pending.socket && pending.socket !== socket) return
+        pending.socket = null
+        clearTimeout(pending.disconnectTimer)
+        pending.disconnectTimer = setTimeout(() => {
+          if (this.wsPeers.get(pending.peerId) !== pending) return
+          this.wsPeers.delete(pending.peerId)
+          this.emitEvent({ type: 'peer-left', peerId: pending.peerId, name: pending.name })
+        }, RESUME_GRACE_MS)
       }
     })
     socket.on('error', () => {
@@ -641,7 +684,7 @@ class LanService extends EventEmitter {
           sent += 1
         }
         const wsPeer = this.wsPeers.get(peerId)
-        if (wsPeer) {
+        if (wsPeer?.socket) {
           writeWs(wsPeer.socket, message)
           sent += 1
         }
@@ -651,7 +694,7 @@ class LanService extends EventEmitter {
           sent += 1
         }
         for (const peer of this.wsPeers.values()) {
-          writeWs(peer.socket, message)
+          if (peer.socket) writeWs(peer.socket, message)
           sent += 1
         }
       }
@@ -672,7 +715,7 @@ class LanService extends EventEmitter {
       return { ok: true }
     }
     const wsPeer = this.wsPeers.get(peerId)
-    if (wsPeer) {
+    if (wsPeer?.socket) {
       writeWs(wsPeer.socket, { t: 'error', message: reason })
       wsPeer.socket.close()
       return { ok: true }
@@ -687,8 +730,10 @@ class LanService extends EventEmitter {
         peer.socket.destroy()
       }
       for (const peer of this.wsPeers.values()) {
-        writeWs(peer.socket, { t: 'closed', reason })
-        peer.socket.close()
+        if (peer.socket) {
+          writeWs(peer.socket, { t: 'closed', reason })
+          peer.socket.close()
+        }
       }
     } else if (this.mode === 'guest' && this.socket) {
       const socket = this.socket
@@ -716,7 +761,10 @@ class LanService extends EventEmitter {
       pending.socket.terminate()
     }
     this.wsPending.clear()
-    for (const peer of this.wsPeers.values()) peer.socket.terminate()
+    for (const peer of this.wsPeers.values()) {
+      clearTimeout(peer.disconnectTimer)
+      if (peer.socket) peer.socket.terminate()
+    }
     this.wsPeers.clear()
     if (this.wsServer) {
       try {
