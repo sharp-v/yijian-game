@@ -7,9 +7,10 @@ import { gameStat } from '../lib/stats'
 const props = defineProps({
   game: { type: Object, required: true },
   index: { type: Number, default: 0 },
+  favorite: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'favorite'])
 
 const stat = computed(() => gameStat(props.game.id))
 const playLabel = computed(() => {
@@ -40,6 +41,20 @@ function activate() {
       <span class="card-index">{{ String(index + 1).padStart(2, '0') }}</span>
       <span v-if="game.lan" class="card-lan">LAN</span>
       <span class="card-category">{{ game.category }}</span>
+      <button
+        class="card-favorite"
+        :class="{ active: favorite }"
+        type="button"
+        :aria-label="favorite ? t('card.unfavorite', { name: game.name }) : t('card.favorite', { name: game.name })"
+        :aria-pressed="favorite"
+        @click.stop="emit('favorite', game.id)"
+        @keydown.enter.stop.prevent="emit('favorite', game.id)"
+        @keydown.space.stop.prevent="emit('favorite', game.id)"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m10 2.8 2.15 4.36 4.81.7-3.48 3.39.82 4.79L10 13.8l-4.3 2.26.82-4.79L3.04 7.86l4.81-.7L10 2.8Z" />
+        </svg>
+      </button>
       <span class="card-record">{{ playLabel }}</span>
       <span class="card-enter">
         {{ t('card.open') }}
@@ -181,6 +196,52 @@ function activate() {
   letter-spacing: 0.08em;
 }
 
+.card-favorite {
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: rgba(5, 12, 8, 0.52);
+  color: var(--faint);
+  cursor: pointer;
+  transition: 0.18s;
+}
+
+.card-favorite svg {
+  width: 15px;
+  height: 15px;
+}
+
+.card-favorite svg path {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linejoin: round;
+  transition: 0.18s;
+}
+
+.card-favorite:hover {
+  border-color: rgba(var(--gold-rgb), 0.5);
+  color: var(--gold);
+}
+
+.card-favorite.active {
+  border-color: rgba(var(--gold-rgb), 0.48);
+  background: rgba(var(--gold-rgb), 0.13);
+  color: var(--gold);
+}
+
+.card-favorite.active svg path {
+  fill: currentColor;
+}
+
 .card-record {
   position: absolute;
   bottom: 12px;
@@ -192,7 +253,7 @@ function activate() {
 
 .card-enter {
   position: absolute;
-  right: 15px;
+  right: 45px;
   bottom: 11px;
   display: inline-flex;
   align-items: center;
@@ -311,8 +372,78 @@ function activate() {
 }
 
 @media (max-width: 700px) {
+  .game-card {
+    border-radius: 13px;
+  }
+
   .card-art {
-    height: 150px;
+    height: 108px;
+  }
+
+  .card-index,
+  .card-record,
+  .card-enter {
+    display: none;
+  }
+
+  .card-category,
+  .card-lan {
+    top: 9px;
+    font-size: calc((8px) * var(--text-scale, 1));
+  }
+
+  .card-category {
+    right: 9px;
+    padding: 1px 5px;
+  }
+
+  .card-lan {
+    right: 42px;
+    padding: 1px 4px;
+  }
+
+  .card-favorite {
+    right: 8px;
+    bottom: 7px;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+  }
+
+  .card-favorite svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .card-body {
+    padding: 9px 10px 10px;
+  }
+
+  .card-en {
+    font-size: calc((7px) * var(--text-scale, 1));
+  }
+
+  .card-heading h3 {
+    margin-top: 2px;
+    font-size: calc((15px) * var(--text-scale, 1));
+  }
+
+  .card-arrow {
+    display: none;
+  }
+
+  .card-desc {
+    display: -webkit-box;
+    margin-top: 4px;
+    overflow: hidden;
+    font-size: calc((9px) * var(--text-scale, 1));
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  .card-foot {
+    display: none;
   }
 }
 </style>

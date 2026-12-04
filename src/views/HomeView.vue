@@ -1,8 +1,9 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import GameCard from '../components/GameCard.vue'
 import { games } from '../data/games'
 import { localizeGame, t } from '../lib/i18n'
+import { favoriteState, isFavorite, toggleFavorite } from '../lib/favorites'
 import { stats, winRate } from '../lib/stats'
 import { sfx } from '../lib/audio'
 
@@ -10,11 +11,55 @@ const emit = defineEmits(['open'])
 
 const categoryKeys = ['全部', '棋类', '牌类', '休闲', '益智']
 const activeCategory = ref('全部')
+const query = ref('')
+const favoriteOnly = ref(false)
+const isMobile = ref(
+  typeof window !== 'undefined' ? window.matchMedia('(max-width: 700px)').matches : false,
+)
+const mobileLimit = ref(6)
+let mobileMedia = null
+
 const localizedGames = computed(() => games.map(localizeGame))
+const favoriteGames = computed(() =>
+  favoriteState.ids
+    .map((id) => localizedGames.value.find((game) => game.id === id))
+    .filter(Boolean),
+)
+const favoriteCount = computed(() => favoriteGames.value.length)
 const filteredGames = computed(() => {
-  if (activeCategory.value === '全部') return localizedGames.value
-  return localizedGames.value.filter((game) => (game.categoryKey || game.category) === activeCategory.value)
+  const keyword = query.value.trim().toLowerCase()
+  const matches = localizedGames.value.filter((game) => {
+    if (favoriteOnly.value && !isFavorite(game.id)) return false
+    if (keyword) {
+      const haystack = [
+        game.name,
+        game.en,
+        game.tagline,
+        game.description,
+        game.category,
+        ...(game.tags || []),
+      ]
+        .join(' ')
+        .toLowerCase()
+      if (!haystack.includes(keyword)) return false
+    } else if (activeCategory.value !== '全部' && (game.categoryKey || game.category) !== activeCategory.value) {
+      return false
+    }
+    return true
+  })
+  const order = new Map(localizedGames.value.map((game, index) => [game.id, index]))
+  return matches.sort((a, b) => {
+    const favoriteRank = (id) => {
+      const index = favoriteState.ids.indexOf(id)
+      return index < 0 ? 999 : index
+    }
+    return favoriteRank(a.id) - favoriteRank(b.id) || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)
+  })
 })
+const visibleGames = computed(() =>
+  isMobile.value ? filteredGames.value.slice(0, mobileLimit.value) : filteredGames.value,
+)
+const hiddenCount = computed(() => Math.max(0, filteredGames.value.length - visibleGames.value.length))
 const categoryOptions = computed(() =>
   categoryKeys.map((key) => ({
     key,
@@ -26,10 +71,55 @@ const featured = computed(() => localizedGames.value.find((game) => game.id === 
 const totalLabel = computed(() => String(stats.totalPlays).padStart(2, '0'))
 const winLabel = computed(() => (stats.totalPlays ? `${winRate.value}%` : '—'))
 
+onMounted(() => {
+  if (typeof window === 'undefined') return
+  mobileMedia = window.matchMedia('(max-width: 700px)')
+  isMobile.value = mobileMedia.matches
+  const handleChange = (event) => {
+    isMobile.value = event.matches
+    if (!event.matches) mobileLimit.value = 6
+  }
+  mobileMedia._handleChange = handleChange
+  if (mobileMedia.addEventListener) mobileMedia.addEventListener('change', handleChange)
+  else mobileMedia.addListener?.(handleChange)
+})
+
+onBeforeUnmount(() => {
+  if (!mobileMedia?._handleChange) return
+  if (mobileMedia.removeEventListener) mobileMedia.removeEventListener('change', mobileMedia._handleChange)
+  else mobileMedia.removeListener?.(mobileMedia._handleChange)
+})
+
+watch([query, favoriteOnly, activeCategory], () => {
+  mobileLimit.value = 6
+})
+
 function selectCategory(category) {
+  if (query.value) query.value = ''
   if (activeCategory.value === category) return
   activeCategory.value = category
   sfx('tick')
+}
+
+function toggleFavoriteOnly() {
+  favoriteOnly.value = !favoriteOnly.value
+  sfx('tick')
+}
+
+function toggleFavoriteGame(id) {
+  toggleFavorite(id)
+  sfx('tick')
+}
+
+function showMore() {
+  mobileLimit.value += 6
+  sfx('tick')
+}
+
+function clearFilters() {
+  query.value = ''
+  favoriteOnly.value = false
+  activeCategory.value = '全部'
 }
 
 function open(id) {
@@ -133,11 +223,43 @@ function randomGame() {
     </section>
 
     <section class="library">
+      <div class="library-tools">
+        <label class="game-search">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="5.6" stroke="currentColor" stroke-width="1.3" />
+            <path d="m13.2 13.2 3.6 3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          <input
+            v-model="query"
+            type="search"
+            :placeholder="t('home.searchPlaceholder')"
+            :aria-label="t('home.searchPlaceholder')"
+            autocomplete="off"
+          />
+          <button v-if="query" class="search-clear" type="button" :aria-label="t('home.searchClear')" @click="query = ''">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+            </svg>
+          </button>
+        </label>
+        <button class="random-inline" type="button" :aria-label="t('home.randomShort')" :title="t('home.randomShort')" @click="randomGame">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.8" y="2.8" width="14.4" height="14.4" rx="3.6" stroke="currentColor" stroke-width="1.2" />
+            <circle cx="7.1" cy="7.1" r="1.1" fill="currentColor" />
+            <circle cx="12.9" cy="7.1" r="1.1" fill="currentColor" />
+            <circle cx="7.1" cy="12.9" r="1.1" fill="currentColor" />
+            <circle cx="12.9" cy="12.9" r="1.1" fill="currentColor" />
+            <circle cx="10" cy="10" r="1.1" fill="currentColor" />
+          </svg>
+          <span>{{ t('home.randomShort') }}</span>
+        </button>
+      </div>
+
       <div class="library-head">
         <div class="library-title">
           <span class="eyebrow">THE LIBRARY</span>
           <h2>{{ t('home.library') }}</h2>
-          <span class="library-count">{{ filteredGames.length }} {{ t('home.librarySub') }}</span>
+          <span class="library-count">{{ filteredGames.length }} {{ t('home.gamesUnit') }}</span>
         </div>
         <div class="filters" role="tablist" :aria-label="t('home.library')">
           <button
@@ -145,26 +267,59 @@ function randomGame() {
             :key="item.key"
             type="button"
             class="filter"
-            :class="{ active: activeCategory === item.key }"
+            :class="{ active: activeCategory === item.key && !query && !favoriteOnly }"
             role="tab"
-            :aria-selected="activeCategory === item.key"
+            :aria-selected="activeCategory === item.key && !query && !favoriteOnly"
             @click="selectCategory(item.key)"
           >
             {{ item.label }}
             <span v-if="item.key === '全部'">{{ item.count }}</span>
           </button>
+          <button
+            class="filter favorite-filter"
+            type="button"
+            :class="{ active: favoriteOnly }"
+            :aria-pressed="favoriteOnly"
+            @click="toggleFavoriteOnly"
+          >
+            <span class="filter-star">★</span>
+            {{ t('home.favorites') }}
+            <span>{{ favoriteCount }}</span>
+          </button>
         </div>
+      </div>
+
+      <div v-if="favoriteGames.length" class="favorites-strip">
+        <span class="favorites-label"><span>★</span>{{ t('home.favorites') }}</span>
+        <button
+          v-for="game in favoriteGames.slice(0, 6)"
+          :key="game.id"
+          type="button"
+          class="favorite-chip"
+          @click="open(game.id)"
+        >
+          {{ game.name }}
+        </button>
+        <button v-if="favoriteGames.length > 6" class="favorite-chip more" type="button" @click="toggleFavoriteOnly">
+          +{{ favoriteGames.length - 6 }}
+        </button>
       </div>
 
       <TransitionGroup name="cards" tag="div" class="card-grid">
         <GameCard
-          v-for="(game, index) in filteredGames"
+          v-for="(game, index) in visibleGames"
           :key="game.id"
           :game="game"
           :index="localizedGames.findIndex((item) => item.id === game.id)"
+          :favorite="isFavorite(game.id)"
           @open="open"
+          @favorite="toggleFavoriteGame"
         />
-        <article v-if="activeCategory === '全部'" class="coming-card" :aria-label="t('home.coming')">
+        <article
+          v-if="activeCategory === '全部' && !query && !favoriteOnly && !isMobile"
+          class="coming-card"
+          :aria-label="t('home.coming')"
+        >
           <div class="coming-inner">
             <span class="coming-plus">+</span>
             <span class="eyebrow">IN PROGRESS</span>
@@ -175,6 +330,19 @@ function randomGame() {
           <span class="coming-watermark">{{ t('home.comingWatermark') }}</span>
         </article>
       </TransitionGroup>
+
+      <div v-if="!filteredGames.length" class="empty-results">
+        <span class="empty-mark">⌕</span>
+        <strong>{{ t('home.noResults') }}</strong>
+        <p>{{ t('home.noResultsHint') }}</p>
+        <button class="btn btn-sm" type="button" @click="clearFilters">{{ t('home.clearFilters') }}</button>
+      </div>
+
+      <div v-else-if="isMobile && hiddenCount" class="load-more-wrap">
+        <button class="load-more" type="button" @click="showMore">
+          {{ t('home.showMore', { n: hiddenCount }) }}
+        </button>
+      </div>
     </section>
 
     <footer class="hall-footer">
@@ -704,6 +872,222 @@ function randomGame() {
   color: rgba(var(--accent-rgb), 0.55);
 }
 
+.library-tools {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+}
+
+.game-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--field-bg);
+  color: var(--faint);
+  transition: 0.2s;
+}
+
+.game-search:focus-within {
+  border-color: rgba(var(--accent-rgb), 0.48);
+  background: var(--field-bg-focus);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.07);
+}
+
+.game-search > svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+}
+
+.game-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: calc((12px) * var(--text-scale, 1));
+}
+
+.game-search input::placeholder {
+  color: var(--faint);
+}
+
+.game-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.search-clear svg {
+  width: 11px;
+  height: 11px;
+}
+
+.random-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--button-bg);
+  color: var(--muted);
+  font-size: calc((10px) * var(--text-scale, 1));
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.random-inline svg {
+  width: 16px;
+  height: 16px;
+}
+
+.random-inline:hover {
+  border-color: rgba(var(--accent-rgb), 0.35);
+  color: var(--jade);
+}
+
+.favorite-filter {
+  color: var(--gold);
+}
+
+.filter-star {
+  color: var(--gold);
+  font-size: calc((12px) * var(--text-scale, 1));
+}
+
+.favorite-filter.active {
+  background: rgba(var(--gold-rgb), 0.13);
+  color: var(--gold);
+}
+
+.favorite-filter.active span {
+  color: rgba(var(--gold-rgb), 0.6);
+}
+
+.favorites-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -3px 0 15px;
+}
+
+.favorites-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 2px;
+  color: var(--faint);
+  font-size: calc((9px) * var(--text-scale, 1));
+  letter-spacing: 0.06em;
+}
+
+.favorites-label span {
+  color: var(--gold);
+}
+
+.favorite-chip {
+  max-width: 150px;
+  height: 28px;
+  padding: 0 9px;
+  overflow: hidden;
+  border: 1px solid rgba(var(--gold-rgb), 0.22);
+  border-radius: 999px;
+  background: rgba(var(--gold-rgb), 0.06);
+  color: #cdbb96;
+  font-size: calc((9px) * var(--text-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.favorite-chip:hover {
+  border-color: rgba(var(--gold-rgb), 0.45);
+  color: var(--gold);
+}
+
+.favorite-chip.more {
+  color: var(--muted);
+}
+
+.empty-results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 54px 20px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+  text-align: center;
+}
+
+.empty-mark {
+  color: var(--faint);
+  font-size: calc((30px) * var(--text-scale, 1));
+  line-height: 1;
+}
+
+.empty-results strong {
+  margin-top: 4px;
+  color: var(--text-soft);
+  font-size: calc((15px) * var(--text-scale, 1));
+  font-weight: 500;
+}
+
+.empty-results p {
+  color: var(--faint);
+  font-size: calc((10px) * var(--text-scale, 1));
+}
+
+.empty-results .btn {
+  margin-top: 8px;
+}
+
+.load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.load-more {
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1px solid rgba(var(--accent-rgb), 0.24);
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.05);
+  color: var(--jade);
+  font-size: calc((10px) * var(--text-scale, 1));
+  cursor: pointer;
+}
+
+.load-more:hover {
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
 .card-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -918,37 +1302,98 @@ function randomGame() {
 
 @media (max-width: 700px) {
   .hall {
-    padding: 0 18px 18px;
+    padding: 12px 12px 18px;
   }
 
-  .masthead-copy h1 {
-    font-size: calc((34px) * var(--text-scale, 1));
+  .masthead,
+  .hero,
+  .hall-footer {
+    display: none;
   }
 
-  .masthead-side {
-    gap: 12px;
+  .library {
+    padding-top: 0;
   }
 
-  .qs {
-    padding: 0 13px;
+  .library-tools {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    margin: 0 -2px 10px;
+    padding: 6px 2px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(12px);
   }
 
-  .card-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+  .game-search {
+    height: 40px;
   }
 
-  .coming-card {
-    min-height: 290px;
+  .random-inline {
+    height: 40px;
+  }
+
+  .library-head {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+
+  .library-title {
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .library-title .eyebrow {
+    display: none;
+  }
+
+  .library-title h2 {
+    font-size: calc((21px) * var(--text-scale, 1));
+  }
+
+  .library-count {
+    font-size: calc((8px) * var(--text-scale, 1));
   }
 
   .filters {
     align-self: stretch;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 2px;
+    padding: 2px;
   }
 
   .filter {
     flex: 0 0 auto;
+    height: 30px;
+    padding: 0 8px;
+    font-size: calc((9px) * var(--text-scale, 1));
+  }
+
+  .favorites-strip {
+    gap: 4px;
+    margin: 0 0 10px;
+  }
+
+  .favorite-chip {
+    max-width: 108px;
+    height: 27px;
+    padding: 0 8px;
+  }
+
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .load-more-wrap {
+    margin-top: 12px;
+  }
+
+  .empty-results {
+    padding: 36px 16px;
   }
 
   .footer-note {
@@ -958,17 +1403,17 @@ function randomGame() {
 
 @media (max-width: 480px) {
   .card-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .random-btn span {
-    display: none;
-  }
-
-  .random-btn {
-    width: 38px;
+  .random-inline {
+    width: 40px;
     padding: 0;
     justify-content: center;
+  }
+
+  .random-inline span {
+    display: none;
   }
 }
 </style>
