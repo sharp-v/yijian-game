@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
 import LanModal from '../components/LanModal.vue'
@@ -7,8 +7,10 @@ import PlayingCard from '../components/PlayingCard.vue'
 import {
   beats,
   cardLabel,
+  choosePlay,
   classify,
   createGame,
+  decideBid,
   describeCombo,
   getMultiplier,
   getPlayableOptions,
@@ -30,6 +32,7 @@ const lan = useLan()
 const lanOpen = ref(true)
 const active = ref(false)
 const role = ref(null)
+const auto = ref(false)
 const mySlot = ref(0)
 const myIndex = ref(0)
 const names = ref(['房主', '玩家一', '玩家二'])
@@ -47,6 +50,7 @@ const hintIndex = ref(0)
 let peerSlots = {}
 let resultTimer = null
 let noticeTimer = null
+let autoTimer = null
 let offLanMessage = null
 let offLanPeer = null
 let offLanClosed = null
@@ -150,8 +154,10 @@ function showNotice(message, duration = 1800) {
 function clearTimers() {
   if (resultTimer) clearTimeout(resultTimer)
   if (noticeTimer) clearTimeout(noticeTimer)
+  if (autoTimer) clearTimeout(autoTimer)
   resultTimer = null
   noticeTimer = null
+  autoTimer = null
 }
 
 function snapshotFor(slot) {
@@ -428,6 +434,61 @@ function hint() {
   sfx('tick')
 }
 
+function toggleAuto() {
+  auto.value = !auto.value
+  showNotice(auto.value ? '已开启托管，轮到你时自动行动' : '已取消托管', 1300)
+  if (auto.value) scheduleAuto(250)
+  else if (autoTimer) {
+    clearTimeout(autoTimer)
+    autoTimer = null
+  }
+}
+
+function scheduleAuto(delay = 500) {
+  if (autoTimer) clearTimeout(autoTimer)
+  autoTimer = null
+  if (!auto.value || !active.value || roomBroken.value) return
+  const state = game.value
+  if (state.phase === 'bidding' && state.bidTurn === myIndex.value) {
+    autoTimer = setTimeout(() => {
+      autoTimer = null
+      if (!auto.value || !active.value || !myTurnReadyForBid()) return
+      humanBid(decideBid(hand.value, game.value.highestBid))
+    }, delay)
+  } else if (state.phase === 'playing' && state.current === myIndex.value && !state.winner) {
+    autoTimer = setTimeout(() => {
+      autoTimer = null
+      if (!auto.value || !active.value || !myTurn.value) return
+      let cards = choosePlay(game.value, myIndex.value)
+      if (!cards) {
+        if (game.value.lastPlay) {
+          humanPass()
+          return
+        }
+        cards = [hand.value[hand.value.length - 1]]
+      }
+      selectedIds.value = cards.map((card) => card.id)
+      humanPlay()
+    }, delay)
+  }
+}
+
+function myTurnReadyForBid() {
+  return active.value && game.value.phase === 'bidding' && game.value.bidTurn === myIndex.value
+}
+
+watch(
+  [
+    auto,
+    active,
+    () => phase.value,
+    () => game.value.bidTurn,
+    () => game.value.current,
+    () => game.value.winner,
+  ],
+  () => scheduleAuto(),
+)
+
 function finishGame() {
   if (resultRecorded.value) return
   resultRecorded.value = true
@@ -582,6 +643,9 @@ onBeforeUnmount(() => {
     <template #actions>
       <button v-if="!active" class="btn btn-sm" type="button" @click="openLan">联机面板</button>
       <button v-else class="btn btn-sm" type="button" @click="leaveOnline">退出联机</button>
+      <button v-if="active" class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
+        {{ auto ? '取消托管' : '托管' }}
+      </button>
       <button v-if="active" class="btn btn-sm" type="button" @click="handleResultRestart">重新开局</button>
     </template>
 
@@ -1631,5 +1695,10 @@ onBeforeUnmount(() => {
   .setup-actions .btn {
     width: 100%;
   }
+}
+.auto-on {
+  border-color: rgba(var(--gold-rgb), 0.48);
+  background: rgba(var(--gold-rgb), 0.08);
+  color: var(--gold);
 }
 </style>

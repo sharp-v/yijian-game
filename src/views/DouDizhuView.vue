@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
 import PlayingCard from '../components/PlayingCard.vue'
@@ -36,12 +36,14 @@ const notice = ref('')
 const seatMessages = reactive({ 0: '', 1: '', 2: '' })
 const result = ref({ show: false, tone: 'win', title: '', subtitle: '' })
 const resultRecorded = ref(false)
+const auto = ref(false)
 const hintOptions = ref([])
 const hintIndex = ref(0)
 
 let aiTimer = null
 let resultTimer = null
 let noticeTimer = null
+let autoTimer = null
 let disposed = false
 
 const phase = computed(() => match.value.phase)
@@ -114,9 +116,11 @@ function clearTimers() {
   if (aiTimer) clearTimeout(aiTimer)
   if (resultTimer) clearTimeout(resultTimer)
   if (noticeTimer) clearTimeout(noticeTimer)
+  if (autoTimer) clearTimeout(autoTimer)
   aiTimer = null
   resultTimer = null
   noticeTimer = null
+  autoTimer = null
   thinking.value = false
 }
 
@@ -338,6 +342,56 @@ function hint() {
   sfx('tick')
 }
 
+function toggleAuto() {
+  auto.value = !auto.value
+  showNotice(auto.value ? '已开启托管，轮到你时自动出牌' : '已取消托管', 1300)
+  if (auto.value) scheduleAuto(200)
+  else if (autoTimer) {
+    clearTimeout(autoTimer)
+    autoTimer = null
+  }
+}
+
+function scheduleAuto(delay = 450) {
+  if (autoTimer) clearTimeout(autoTimer)
+  autoTimer = null
+  if (!auto.value || disposed || !match.value) return
+  const state = match.value
+  if (state.phase === 'bidding' && state.bidTurn === 0 && !thinking.value) {
+    autoTimer = setTimeout(() => {
+      autoTimer = null
+      if (!auto.value || disposed || match.value !== state || state.bidTurn !== 0) return
+      humanBid(decideBid(state.hands[0], state.highestBid))
+    }, delay)
+  } else if (state.phase === 'playing' && state.current === 0 && !state.winner && !thinking.value) {
+    autoTimer = setTimeout(() => {
+      autoTimer = null
+      if (!auto.value || disposed || match.value !== state || state.current !== 0 || !myTurn.value) return
+      let cards = choosePlay(state, 0)
+      if (!cards) {
+        if (state.lastPlay) {
+          humanPass()
+          return
+        }
+        cards = [state.hands[0][state.hands[0].length - 1]]
+      }
+      selectedIds.value = cards.map((card) => card.id)
+      humanPlay()
+    }, delay)
+  }
+}
+
+watch(
+  [
+    auto,
+    () => phase.value,
+    () => match.value.bidTurn,
+    () => match.value.current,
+    () => match.value.winner,
+  ],
+  () => scheduleAuto(),
+)
+
 function finishGame() {
   if (resultRecorded.value) return
   resultRecorded.value = true
@@ -384,6 +438,9 @@ onBeforeUnmount(() => {
   <DouDizhuOnlineView v-if="online" :game="props.game" @exit="online = false" />
   <GameShell v-else :game="props.game" @back="$emit('back')">
     <template #actions>
+      <button class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
+        {{ auto ? '取消托管' : '托管' }}
+      </button>
       <button class="btn btn-sm" type="button" @click="online = true">
         <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <circle cx="9" cy="9" r="6.2" stroke="currentColor" stroke-width="1.2" />
@@ -1531,5 +1588,10 @@ onBeforeUnmount(() => {
   .play-btn {
     min-width: 85px;
   }
+}
+.auto-on {
+  border-color: rgba(var(--gold-rgb), 0.48);
+  background: rgba(var(--gold-rgb), 0.08);
+  color: var(--gold);
 }
 </style>

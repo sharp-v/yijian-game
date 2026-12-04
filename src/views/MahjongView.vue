@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
 import LanModal from '../components/LanModal.vue'
@@ -40,6 +40,7 @@ const resultRecorded = ref(false)
 const roomBroken = ref(false)
 const claimSubmitted = ref(false)
 const lastClaimKey = ref(null)
+const auto = ref(false)
 const remoteCounts = ref([0, 0, 0, 0])
 const remoteWall = ref(0)
 const remoteClaims = ref(null)
@@ -49,6 +50,7 @@ let peerSlots = {}
 let aiTimer = null
 let resultTimer = null
 let noticeTimer = null
+let autoTimer = null
 let offLanMessage = null
 let offLanPeer = null
 let offLanClosed = null
@@ -153,9 +155,11 @@ function clearTimers() {
   if (aiTimer) clearTimeout(aiTimer)
   if (resultTimer) clearTimeout(resultTimer)
   if (noticeTimer) clearTimeout(noticeTimer)
+  if (autoTimer) clearTimeout(autoTimer)
   aiTimer = null
   resultTimer = null
   noticeTimer = null
+  autoTimer = null
 }
 
 function showNotice(message, duration = 1600) {
@@ -488,6 +492,90 @@ function runAiTurn() {
   afterEngine()
 }
 
+function toggleAuto() {
+  auto.value = !auto.value
+  showNotice(auto.value ? '已开启托管，轮到你时自动摸打 / 响应' : '已取消托管', 1300)
+  if (auto.value) scheduleAuto(300)
+  else if (autoTimer) {
+    clearTimeout(autoTimer)
+    autoTimer = null
+  }
+}
+
+function scheduleAuto(delay = 650) {
+  if (autoTimer) clearTimeout(autoTimer)
+  autoTimer = null
+  if (!auto.value || roomBroken.value) return
+  if (match.value.phase === 'finished' || match.value.winner !== null) return
+  if (match.value.phase === 'claim' && canClaim.value) {
+    autoTimer = setTimeout(() => {
+      autoTimer = null
+      if (!auto.value || !canClaim.value) return
+      autoClaim()
+    }, delay)
+    return
+  }
+  if (match.value.phase === 'discard' && isMyTurn.value) {
+    autoTimer = setTimeout(() => {
+      autoTimer = null
+      if (!auto.value || !isMyTurn.value) return
+      autoTurn()
+    }, delay)
+  }
+}
+
+function autoClaim() {
+  const options = claimOptions.value
+  if (!options) return
+  if (options.hu) {
+    humanClaim('hu')
+    return
+  }
+  if (options.gang) {
+    humanClaim('gang')
+    return
+  }
+  if (options.peng) {
+    humanClaim('peng')
+    return
+  }
+  if (options.chi?.length) {
+    humanClaim('chi', options.chi[0])
+    return
+  }
+  humanClaim('pass')
+}
+
+function autoTurn() {
+  if (!isMyTurn.value) return
+  if (selfOptions.value?.hu) {
+    humanSelfHu()
+    return
+  }
+  const gang = selfOptions.value?.gangs?.[0]
+  if (gang) {
+    humanSelfGang(gang)
+    return
+  }
+  const tile = aiChooseDiscard(hand.value)
+  if (!tile) return
+  selectedId.value = tile.id
+  discardSelected()
+}
+
+watch(
+  [
+    auto,
+    roomBroken,
+    () => mode.value,
+    () => phase.value,
+    () => turn.value,
+    () => claimKey.value,
+    () => match.value.winner,
+  ],
+  () => scheduleAuto(),
+)
+
 function handleLanMessage({ peerId, event, payload }) {
   if (event === 'start') {
     if (mode.value !== 'host') beginGuestGame(payload)
@@ -634,6 +722,9 @@ onBeforeUnmount(() => {
         四人联机
       </button>
       <button v-else class="btn btn-sm" type="button" @click="leaveOnline">退出联机</button>
+      <button class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
+        {{ auto ? '取消托管' : '托管' }}
+      </button>
       <button class="btn btn-sm" type="button" @click="restartGame">
         <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path d="M14.5 6A6 6 0 1 0 15 10M14.5 3v3.2h-3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
@@ -1374,5 +1465,10 @@ onBeforeUnmount(() => {
     margin-right: 0;
     text-align: center;
   }
+}
+.auto-on {
+  border-color: rgba(var(--gold-rgb), 0.48);
+  background: rgba(var(--gold-rgb), 0.08);
+  color: var(--gold);
 }
 </style>
