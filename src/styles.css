@@ -963,11 +963,72 @@ a {
 
 @media (pointer: coarse), (max-width: 700px) {
   .titlebar.is-game {
+    position: fixed;
+    top: calc(6px + env(safe-area-inset-top));
+    right: 8px;
+    left: auto;
+    z-index: 90;
+    display: flex;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .titlebar.is-game .titlebar-left,
+  .titlebar.is-game .offline-pill,
+  .titlebar.is-game .preview-pill,
+  .titlebar.is-game .window-controls {
     display: none;
   }
 
-  .game-screen.game-screen {
-    padding-top: calc(14px + env(safe-area-inset-top));
+  .titlebar.is-game .titlebar-right {
+    gap: 3px;
+    padding: 4px;
+    border: 1px solid rgba(var(--line-rgb), 0.12);
+    border-radius: 999px;
+    background: rgba(9, 18, 13, 0.74);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+    backdrop-filter: blur(12px);
+  }
+
+  .titlebar.is-game .tb-button {
+    width: 31px;
+    height: 31px;
+  }
+
+  .titlebar.is-game .tb-button svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .game-screen.compact-landscape {
+    position: relative;
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+
+  .game-screen.compact-landscape .game-head {
+    position: absolute;
+    top: calc(9px + env(safe-area-inset-top));
+    left: 10px;
+    z-index: 85;
+    display: block;
+    width: auto;
+    height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .game-screen.compact-landscape .heading,
+  .game-screen.compact-landscape .toolbar {
+    display: none;
+  }
+
+  .game-screen.compact-landscape .back-link {
+    pointer-events: auto;
   }
 }
 
