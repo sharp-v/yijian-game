@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import TitleBar from './components/TitleBar.vue'
 import GameLoading from './components/GameLoading.vue'
+import GameLoadError from './components/GameLoadError.vue'
 import HomeView from './views/HomeView.vue'
 import { getGame } from './data/games'
 import { exitMobileFullscreen, requestMobileFullscreen, displayState } from './lib/display'
@@ -15,7 +16,13 @@ const LanChat = defineAsyncComponent(() => import('./components/LanChat.vue'))
 const gameView = (loader) => defineAsyncComponent({
   loader,
   loadingComponent: GameLoading,
+  errorComponent: GameLoadError,
   delay: 120,
+  timeout: 20000,
+  onError(error, retry, fail, attempts) {
+    if (attempts < 2) retry()
+    else fail()
+  },
 })
 
 const views = {
