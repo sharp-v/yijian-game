@@ -28,12 +28,14 @@ import { sfx } from '../lib/audio'
 
 const props = defineProps({
   game: { type: Object, required: true },
+  initialRoom: { type: String, default: '' },
 })
 
 const emit = defineEmits(['exit'])
 
 const lan = useLan()
 const lanOpen = ref(true)
+const inviteRoom = ref(props.initialRoom || '')
 const active = ref(false)
 const role = ref(null)
 const auto = ref(false)
@@ -651,6 +653,7 @@ function handleLanClosed(reason) {
 
 function closeLanModal() {
   lanOpen.value = false
+  inviteRoom.value = ''
   if (!active.value && lan.state.mode) lan.leave()
 }
 
@@ -910,7 +913,7 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <LanModal v-if="lanOpen" :game="props.game" :max-peers="2" @close="closeLanModal" @start="beginHostedGame" />
+    <LanModal v-if="lanOpen" :game="props.game" :max-peers="2" :initial-room="inviteRoom" @close="closeLanModal" @start="beginHostedGame" />
 
     <GameResult
       :show="result.show"

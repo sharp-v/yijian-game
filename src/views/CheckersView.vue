@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
 import LanModal from '../components/LanModal.vue'
+import { readOnlineInvite } from '../lib/online-invite'
 import {
   BLACK,
   BOARD_SIZE,
@@ -40,6 +41,7 @@ const resultRecorded = ref(false)
 const history = ref([])
 const lan = useLan()
 const lanOpen = ref(false)
+const inviteRoom = ref('')
 const lanActive = ref(false)
 const lanRole = ref(null)
 const lanSide = ref(RED)
@@ -386,6 +388,7 @@ function leaveLan() {
 
 function closeLanModal() {
   lanOpen.value = false
+  inviteRoom.value = ''
   if (lan.state.mode && !lanActive.value) lan.leave()
 }
 
@@ -433,6 +436,11 @@ function onKey(event) {
 function onResize() {}
 
 onMounted(() => {
+  const invite = readOnlineInvite()
+  if (invite) {
+    inviteRoom.value = invite
+    lanOpen.value = true
+  }
   recordPlay('checkers')
   window.addEventListener('resize', onResize)
   window.addEventListener('keydown', onKey)
@@ -550,6 +558,7 @@ onBeforeUnmount(() => {
       v-if="lanOpen"
       :game="props.game"
       :max-peers="1"
+      :initial-room="inviteRoom"
       @close="closeLanModal"
       @start="beginHostedGame"
     />

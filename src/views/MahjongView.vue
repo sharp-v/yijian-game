@@ -4,6 +4,7 @@ import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
 import BaseModal from '../components/BaseModal.vue'
 import LanModal from '../components/LanModal.vue'
+import { readOnlineInvite } from '../lib/online-invite'
 import LandscapeGate from '../components/LandscapeGate.vue'
 import MahjongTile from '../components/MahjongTile.vue'
 import {
@@ -37,6 +38,7 @@ const emit = defineEmits(['back'])
 const lan = useLan()
 const mode = ref('solo')
 const lanOpen = ref(false)
+const inviteRoom = ref('')
 const mobileConfigOpen = ref(false)
 const variant = ref('tuiduhu')
 const match = ref(createGame(Math.random, variant.value))
@@ -788,6 +790,7 @@ function handleLanClosed(reason) {
 
 function closeLanModal() {
   lanOpen.value = false
+  inviteRoom.value = ''
   if (mode.value === 'solo' && lan.state.mode) lan.leave()
 }
 
@@ -845,6 +848,11 @@ function onKeyDown(event) {
 }
 
 onMounted(() => {
+  const invite = readOnlineInvite()
+  if (invite) {
+    inviteRoom.value = invite
+    lanOpen.value = true
+  }
   startSolo()
   offLanMessage = lan.onMessage(handleLanMessage)
   offLanPeer = lan.onPeer(handleLanPeer)
@@ -1129,7 +1137,7 @@ onBeforeUnmount(() => {
       </aside>
     </div>
 
-    <LanModal v-if="lanOpen" :game="props.game" :max-peers="3" @close="closeLanModal" @start="beginHostedGame" />
+    <LanModal v-if="lanOpen" :game="props.game" :max-peers="3" :initial-room="inviteRoom" @close="closeLanModal" @start="beginHostedGame" />
     <GameResult
       :show="result.show"
       :tone="result.tone"

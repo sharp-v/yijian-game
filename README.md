@@ -270,7 +270,7 @@ npm run vscode:package
 安装：
 
 ```bash
-code --install-extension release/Yijian-0.7.19.vsix
+code --install-extension release/Yijian-0.7.20.vsix
 ```
 
 然后在命令面板执行 **“弈间: 打开游戏厅”**。扩展会在 `127.0.0.1` 启动仅本机可访问的静态服务器，并通过 VS Code Simple Browser 打开游戏。
@@ -438,6 +438,7 @@ code --install-extension release/Yijian-0.7.19.vsix
 - 规则 / 联机 / 结算弹窗增加焦点陷阱，Tab 不再跑出弹窗，Esc 可关闭或回大厅
 - 手机横屏五子棋 / 中国象棋 / 四子棋 / 黑白棋 / 井字棋完整显示棋盘，头部操作压缩为一行
 - 联机等待房间增加座位占位、空位提示、邀请分享与横屏紧凑布局
+- 联机邀请链接自带房间码，打开后自动进入加入房间并预填房间码
 
 ## 显示大小与长辈模式
 
@@ -518,12 +519,12 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.7.19-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.7.19-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.7.19-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
-| `release/Yijian-0.7.19-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
-| `release/Yijian-0.7.19-Web.zip` | 浏览器静态站点包 |
-| `release/Yijian-0.7.19.vsix` | VS Code 扩展包 |
+| `release/Yijian-0.7.20-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.7.20-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.7.20-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.7.20-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
+| `release/Yijian-0.7.20-Web.zip` | 浏览器静态站点包 |
+| `release/Yijian-0.7.20.vsix` | VS Code 扩展包 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 

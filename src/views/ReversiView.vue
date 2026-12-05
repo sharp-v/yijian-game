@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
 import LanModal from '../components/LanModal.vue'
+import { readOnlineInvite } from '../lib/online-invite'
 import {
   REVERSI_BLACK,
   REVERSI_LEVELS,
@@ -28,6 +29,7 @@ defineEmits(['back'])
 
 const lan = useLan()
 const lanOpen = ref(false)
+const inviteRoom = ref('')
 const lanActive = ref(false)
 const lanRole = ref(null)
 const lanSide = ref(REVERSI_BLACK)
@@ -340,6 +342,7 @@ function handleLanClosed(reason) {
 
 function closeLanModal() {
   lanOpen.value = false
+  inviteRoom.value = ''
   if (!lanActive.value && lan.state.mode) lan.leave()
 }
 
@@ -358,6 +361,11 @@ function handleResultRestart() {
 }
 
 onMounted(() => {
+  const invite = readOnlineInvite()
+  if (invite) {
+    inviteRoom.value = invite
+    lanOpen.value = true
+  }
   offLanMessage = lan.onMessage(handleLanMessage)
   offLanPeer = lan.onPeer(handleLanPeer)
   offLanClosed = lan.onClosed(handleLanClosed)
@@ -456,7 +464,7 @@ onBeforeUnmount(() => {
       </aside>
     </div>
 
-    <LanModal v-if="lanOpen" :game="props.game" :max-peers="1" @close="closeLanModal" @start="beginHostedGame" />
+    <LanModal v-if="lanOpen" :game="props.game" :max-peers="1" :initial-room="inviteRoom" @close="closeLanModal" @start="beginHostedGame" />
     <GameResult
       :show="result.show"
       :tone="result.tone"

@@ -10,6 +10,7 @@ import { loadRecentRooms, removeRecentRoom, roomKey, saveRecentRoom } from '../l
 const props = defineProps({
   game: { type: Object, required: true },
   maxPeers: { type: Number, default: 1 },
+  initialRoom: { type: String, default: '' },
 })
 
 const emit = defineEmits(['close', 'start'])
@@ -23,6 +24,8 @@ function randomPassword() {
 
 const nickname = ref(loadNickname())
 
+const inviteCode = String(props.initialRoom || '').trim().toUpperCase()
+
 function persistNickname() {
   const saved = saveNickname(nickname.value)
   if (saved) nickname.value = saved
@@ -30,7 +33,7 @@ function persistNickname() {
 
 onMounted(persistNickname)
 onBeforeUnmount(persistNickname)
-const tab = ref(lan.canHost ? 'host' : (p2pAvailable.value ? 'p2p' : 'join'))
+const tab = ref(inviteCode ? 'p2p' : (lan.canHost ? 'host' : (p2pAvailable.value ? 'p2p' : 'join')))
 const port = ref('8765')
 const password = ref(randomPassword())
 const joinHost = ref('')
@@ -40,12 +43,12 @@ const spectateMode = ref(false)
 const busy = ref(false)
 const localError = ref('')
 const copied = ref('')
-const p2pMode = ref(null)
+const p2pMode = ref(inviteCode ? 'join' : null)
 const p2pOffer = ref('')
 const p2pAnswer = ref('')
 const p2pInput = ref('')
 const p2pAnswerInput = ref('')
-const peerCodeInput = ref('')
+const peerCodeInput = ref(inviteCode)
 const recentRooms = ref([])
 const discoveredRooms = ref([])
 const scanning = ref(false)
@@ -115,11 +118,12 @@ const roomSeats = computed(() => {
 
 const shareUrl = computed(() => {
   if (typeof window === 'undefined') return ''
-  return `${window.location.origin}${window.location.pathname}#/${props.game.id}`
+  const suffix = lan.state.roomId ? `?room=${encodeURIComponent(lan.state.roomId)}` : ''
+  return `${window.location.origin}${window.location.pathname}#/${props.game.id}${suffix}`
 })
 
 const inviteText = computed(
-  () => `来弈间一起玩「${props.game.name}」！打开 ${shareUrl.value}，选择联机，输入房间码 ${lan.state.roomId} 加入。`,
+  () => `来弈间一起玩「${props.game.name}」！打开链接会自动填入房间码 ${lan.state.roomId}：${shareUrl.value}`,
 )
 
 function seatInitial(name) {

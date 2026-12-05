@@ -7,6 +7,7 @@ import LandscapeGate from '../components/LandscapeGate.vue'
 import PlayingCard from '../components/PlayingCard.vue'
 import DoudizhuCounter from '../components/DoudizhuCounter.vue'
 import DouDizhuOnlineView from './DouDizhuOnlineView.vue'
+import { readOnlineInvite } from '../lib/online-invite'
 import {
   AI_LEVELS,
   AI_NAMES,
@@ -39,6 +40,8 @@ const match = ref(createGame(Math.random, { doubling: true }))
 const difficulty = ref('normal')
 const showCounter = ref(true)
 const online = ref(false)
+const inviteRoom = ref(readOnlineInvite())
+if (inviteRoom.value) online.value = true
 const mobileConfigOpen = ref(false)
 const selectedIds = ref([])
 const thinking = ref(false)
@@ -521,7 +524,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <DouDizhuOnlineView v-if="online" :game="props.game" @exit="online = false" />
+  <DouDizhuOnlineView v-if="online" :game="props.game" :initial-room="inviteRoom" @exit="online = false" />
   <GameShell v-else :game="props.game" class="compact-landscape" @back="$emit('back')">
     <template #actions>
       <button class="btn btn-sm" type="button" @click="online = true">

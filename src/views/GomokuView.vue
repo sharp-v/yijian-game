@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'v
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
 import LanModal from '../components/LanModal.vue'
+import { readOnlineInvite } from '../lib/online-invite'
 import {
   AI_LEVELS,
   BLACK,
@@ -52,6 +53,7 @@ const result = ref({ show: false, tone: 'win', title: '', subtitle: '' })
 
 const lan = useLan()
 const lanOpen = ref(false)
+const inviteRoom = ref('')
 const lanActive = ref(false)
 const lanRole = ref(null)
 const lanSide = ref(BLACK)
@@ -836,6 +838,7 @@ function handleLanClosed(reason) {
 
 function closeLanModal() {
   lanOpen.value = false
+  inviteRoom.value = ''
   if (!lanActive.value && lan.state.mode) lan.leave()
 }
 
@@ -857,6 +860,11 @@ function handleResultRestart() {
 }
 
 onMounted(() => {
+  const invite = readOnlineInvite()
+  if (invite) {
+    inviteRoom.value = invite
+    lanOpen.value = true
+  }
   offLanMessage = lan.onMessage(handleLanMessage)
   offLanPeer = lan.onPeer(handleLanPeer)
   offLanClosed = lan.onClosed(handleLanClosed)
@@ -1054,6 +1062,7 @@ onBeforeUnmount(() => {
       v-if="lanOpen"
       :game="props.game"
       :max-peers="1"
+      :initial-room="inviteRoom"
       @close="closeLanModal"
       @start="beginHostedGame"
     />
