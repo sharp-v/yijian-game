@@ -371,6 +371,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 贪吃蛇新增穿墙模式、随机障碍物、金色加速食物；玩法开关可随时切换并持久化
 - 麻将、斗地主桌面纹理与内阴影覆盖整块绿毡，手牌区和桌面之间不再出现分隔面板
 - 斗地主记牌器改为右上角浮层（可收起），托管移到底部提示/不要/出牌按钮旁
+- 手机开房入口改名并补充说明：手机通过 P2P 房间码开房，不需要监听本机端口，配对阶段需联网
 
 ## 显示大小与长辈模式
 
@@ -415,6 +416,14 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 4. 对手打开同一款游戏，点击「局域网联机」→「加入房间」，填入三项信息。
 5. 棋类满 1 位对手、斗地主满 2 位、麻将满 3 位后，房主点击「开始对局」。
 
+### 手机开房
+
+- 手机 / 平板浏览器不能像 Electron 一样监听本地 TCP / WebSocket 端口，所以「创建房间」（IP + 端口）只出现在电脑版
+- 手机在联机弹窗里使用「手机开房」：创建 6 位房间码，其他电脑或手机输入房间码加入
+- 配对阶段需要联网（PeerJS 信令）；连接建立后，牌局 / 棋局数据点对点传输
+- 手机也可以直接「加入房间」，填电脑 IP + 手机端口 + 口令
+- 同一局域网但没有外网时，请由电脑创建局域网房间，手机加入
+
 ### 网络说明
 
 - 房主监听 `0.0.0.0:<端口>`，对方通过局域网 IP 直连；数据只经过这两台机器。
@@ -443,10 +452,10 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.4.9-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.4.9-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.4.9-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
-| `release/Yijian-0.4.9-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
+| `release/Yijian-0.4.10-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.4.10-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.4.10-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.4.10-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
