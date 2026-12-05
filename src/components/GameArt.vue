@@ -560,6 +560,113 @@ defineProps({
       <circle cx="238" cy="32" r="2.5" fill="#d8c08a" opacity="0.55" />
       <text x="238" y="115" fill="#d8c08a" opacity="0.42" font-size="8" font-family="monospace">1.e4</text>
     </template>
+
+    <template v-else-if="id === 'checkers'">
+      <circle cx="145" cy="75" r="62" fill="#d98b72" opacity="0.05" />
+      <rect x="76" y="9" width="128" height="128" rx="9" fill="#d98b72" opacity="0.04" stroke="#d98b72" stroke-opacity="0.22" />
+      <g v-for="row in 8" :key="`checkers-row-${row}`">
+        <g v-for="col in 8" :key="`checkers-${row}-${col}`">
+          <rect
+            :x="80 + (col - 1) * 15"
+            :y="13 + (row - 1) * 15"
+            width="15"
+            height="15"
+            :fill="(row + col) % 2 === 0 ? '#d98b72' : '#1b251d'"
+            :opacity="(row + col) % 2 === 0 ? 0.16 : 0.32"
+          />
+          <circle
+            v-if="(row + col) % 2 === 0 && (row <= 3 || row >= 6)"
+            :cx="87.5 + (col - 1) * 15"
+            :cy="20.5 + (row - 1) * 15"
+            r="5.4"
+            :fill="row <= 3 ? '#e2a18c' : '#2d3c31'"
+            :stroke="row >= 6 ? '#d98b72' : 'none'"
+            stroke-opacity="0.5"
+          />
+        </g>
+      </g>
+      <circle cx="238" cy="32" r="2.5" fill="#d98b72" opacity="0.55" />
+      <text x="238" y="115" fill="#d98b72" opacity="0.42" font-size="8" font-family="monospace">8×8</text>
+    </template>
+
+    <template v-else-if="id === 'solitaire'">
+      <circle cx="145" cy="75" r="62" fill="#c8a6dd" opacity="0.05" />
+      <g v-for="col in 7" :key="`solitaire-col-${col}`">
+        <rect
+          :x="48 + (col - 1) * 25"
+          y="84"
+          width="21"
+          height="31"
+          rx="3"
+          fill="#c8a6dd"
+          opacity="0.05"
+          stroke="#c8a6dd"
+          stroke-opacity="0.22"
+        />
+        <rect
+          v-if="col !== 2 && col !== 6"
+          :x="48 + (col - 1) * 25"
+          :y="76 + (col % 3) * 3"
+          width="21"
+          height="31"
+          rx="3"
+          fill="#20231f"
+          stroke="#c8a6dd"
+          stroke-opacity="0.3"
+        />
+        <text
+          v-if="col !== 2 && col !== 6"
+          :x="58.5 + (col - 1) * 25"
+          :y="93 + (col % 3) * 3"
+          fill="#c8a6dd"
+          opacity="0.6"
+          font-size="8"
+          text-anchor="middle"
+          font-family="serif"
+        >{{ ['A', 'K', 'Q', 'J', '9', '7', '5'][col - 1] }}</text>
+      </g>
+      <g v-for="slot in 4" :key="`solitaire-foundation-${slot}`">
+        <rect :x="101 + (slot - 1) * 23" y="19" width="20" height="28" rx="3" fill="#c8a6dd" opacity="0.05" stroke="#c8a6dd" stroke-opacity="0.25" />
+        <text :x="111 + (slot - 1) * 23" y="37" fill="#c8a6dd" opacity="0.5" font-size="10" text-anchor="middle" font-family="serif">♠</text>
+      </g>
+      <circle cx="238" cy="32" r="2.5" fill="#c8a6dd" opacity="0.55" />
+      <text x="238" y="115" fill="#c8a6dd" opacity="0.42" font-size="8" font-family="monospace">52→4</text>
+    </template>
+
+    <template v-else-if="id === 'jigsaw'">
+      <circle cx="145" cy="75" r="62" fill="#e6b27c" opacity="0.05" />
+      <g v-for="row in 3" :key="`jigsaw-row-${row}`">
+        <g v-for="col in 3" :key="`jigsaw-${row}-${col}`">
+          <rect
+            v-if="!(row === 3 && col === 2)"
+            :x="80 + (col - 1) * 38"
+            :y="10 + (row - 1) * 38"
+            width="36"
+            height="36"
+            rx="4"
+            :fill="row === 1 ? '#8ba477' : row === 2 ? '#b9825a' : '#d8a76f'"
+            :opacity="0.3 + (col % 3) * 0.05"
+            stroke="#e6b27c"
+            stroke-opacity="0.28"
+          />
+          <circle
+            v-if="!(row === 3 && col === 2)"
+            :cx="80 + (col - 1) * 38 + (col % 2 ? 36 : 0)"
+            :cy="28 + (row - 1) * 38"
+            r="4.5"
+            :fill="row === 1 ? '#8ba477' : row === 2 ? '#b9825a' : '#d8a76f'"
+            :opacity="0.3 + (col % 3) * 0.05"
+          />
+        </g>
+      </g>
+      <rect x="156" y="86" width="36" height="36" rx="4" fill="#e6b27c" opacity="0.1" stroke="#e6b27c" stroke-dasharray="4 3" stroke-opacity="0.45" />
+      <g transform="rotate(9 244 108)">
+        <rect x="226" y="88" width="30" height="30" rx="4" fill="#b9825a" opacity="0.45" stroke="#e6b27c" stroke-opacity="0.4" />
+        <circle cx="256" cy="103" r="4" fill="#b9825a" opacity="0.45" />
+      </g>
+      <circle cx="238" cy="32" r="2.5" fill="#e6b27c" opacity="0.55" />
+      <text x="238" y="132" fill="#e6b27c" opacity="0.42" font-size="8" font-family="monospace">3×3</text>
+    </template>
   </svg>
 </template>
 
