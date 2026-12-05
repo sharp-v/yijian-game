@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('yijian', {
     host: (options) => ipcRenderer.invoke('lan:host', options),
     join: (options) => ipcRenderer.invoke('lan:join', options),
     send: (payload) => ipcRenderer.invoke('lan:send', payload),
+    sendSpectators: (payload) => ipcRenderer.invoke('lan:send-spectators', payload),
     kick: (payload) => ipcRenderer.invoke('lan:kick', payload),
     leave: () => ipcRenderer.invoke('lan:leave'),
     status: () => ipcRenderer.invoke('lan:status'),

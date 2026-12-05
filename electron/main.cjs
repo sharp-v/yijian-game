@@ -261,6 +261,10 @@ ipcMain.handle('lan:send', (event, payload) => {
   if (!fromAppWindow(event)) return { ok: false, error: '无效的调用来源' }
   return lan.send(payload?.event, payload?.payload, payload?.peerId ?? null)
 })
+ipcMain.handle('lan:send-spectators', (event, payload) => {
+  if (!fromAppWindow(event)) return { ok: false, error: '无效的调用来源' }
+  return lan.sendSpectators(payload?.event, payload?.payload)
+})
 ipcMain.handle('lan:kick', (event, payload) => {
   if (!fromAppWindow(event)) return { ok: false, error: '无效的调用来源' }
   return lan.kick(payload?.peerId, payload?.reason)

@@ -67,11 +67,14 @@ function blankGame() {
 const phase = computed(() => game.value.phase)
 const hand = computed(() => game.value.hands[myIndex.value] ?? [])
 const counts = computed(() =>
-  role.value === 'guest' ? remoteCounts.value : game.value.hands.map((cards) => cards.length),
+  role.value === 'guest' || role.value === 'spectator'
+    ? remoteCounts.value
+    : game.value.hands.map((cards) => cards.length),
 )
 const leftIndex = computed(() => (myIndex.value + 2) % 3)
 const rightIndex = computed(() => (myIndex.value + 1) % 3)
 const myRole = computed(() => {
+  if (role.value === 'spectator') return game.value.landlord === null ? '待定' : '观战'
   if (game.value.landlord === null) return '待定'
   return game.value.landlord === myIndex.value ? '地主' : '农民'
 })
@@ -81,6 +84,7 @@ const previousCombo = computed(() => game.value.lastPlay?.combo ?? null)
 const myTurn = computed(
   () =>
     active.value &&
+    role.value !== 'spectator' &&
     phase.value === 'playing' &&
     game.value.current === myIndex.value &&
     !game.value.winner,
@@ -127,6 +131,7 @@ function playerName(index) {
 }
 
 function displayName(index) {
+  if (role.value === 'spectator') return playerName(index)
   return index === myIndex.value ? '你' : playerName(index)
 }
 
@@ -226,6 +231,7 @@ function broadcastState() {
   for (const [peerId, slot] of Object.entries(peerSlots)) {
     lan.send('state', { state: snapshotFor(Number(slot)) }, peerId)
   }
+  lan.sendSpectators('state', { state: snapshotFor(0), spectator: true })
 }
 
 function broadcastStart(record) {
@@ -241,6 +247,18 @@ function broadcastStart(record) {
       },
       peerId,
     )
+  }
+  lan.sendSpectators('start', spectatorStartPayload())
+}
+
+function spectatorStartPayload() {
+  return {
+    gameId: 'doudizhu',
+    slot: 0,
+    spectator: true,
+    names: names.value,
+    record: false,
+    state: snapshotFor(0),
   }
 }
 
@@ -280,8 +298,9 @@ function beginHostedGame() {
 function beginGuestGame(payload) {
   if (!payload || (payload.gameId && payload.gameId !== 'doudizhu')) return
   clearTimers()
-  role.value = 'guest'
-  mySlot.value = Number(payload.slot) || 1
+  const spectating = Boolean(payload.spectator || lan.state.spectator)
+  role.value = spectating ? 'spectator' : 'guest'
+  mySlot.value = spectating ? 0 : Number(payload.slot) || 1
   myIndex.value = mySlot.value
   names.value = payload.names ?? ['房主', '玩家一', '玩家二']
   active.value = true
@@ -294,7 +313,7 @@ function beginGuestGame(payload) {
   notice.value = ''
   clearMessages()
   game.value = blankGame()
-  if (payload.record) recordPlay('doudizhu')
+  if (payload.record && !spectating) recordPlay('doudizhu')
   applyState(payload.state)
 }
 
@@ -499,17 +518,20 @@ function finishGame() {
   if (resultRecorded.value) return
   resultRecorded.value = true
   const state = game.value
+  const spectating = role.value === 'spectator'
   const humanWon =
-    (state.landlord === myIndex.value && state.winnerSide === 'landlord') ||
-    (state.landlord !== myIndex.value && state.winnerSide === 'farmers')
-  const myRoleLabel = state.landlord === myIndex.value ? '地主' : '农民'
+    !spectating &&
+    ((state.landlord === myIndex.value && state.winnerSide === 'landlord') ||
+      (state.landlord !== myIndex.value && state.winnerSide === 'farmers'))
   const winnerSide = state.winnerSide === 'landlord' ? '地主' : '农民'
-  recordResult('doudizhu', humanWon ? 'win' : 'loss')
-  sfx(humanWon ? 'win' : 'lose')
+  if (!spectating) recordResult('doudizhu', humanWon ? 'win' : 'loss')
+  sfx(spectating ? 'tick' : humanWon ? 'win' : 'lose')
   result.value = {
     show: false,
-    tone: humanWon ? 'win' : 'loss',
-    title: humanWon ? `${myRoleLabel}获胜，你赢了` : `${winnerSide}获胜，这局惜败`,
+    tone: spectating ? 'draw' : humanWon ? 'win' : 'loss',
+    title: spectating
+      ? `${winnerSide}获胜 · 观战结束`
+      : humanWon ? `${winnerSide}获胜，你赢了` : `${winnerSide}获胜，这局惜败`,
     subtitle: `${playerName(state.winner)} 先出完手牌，${winnerSide}拿下本局。`,
   }
   clearTimers()
@@ -519,6 +541,10 @@ function finishGame() {
 }
 
 function handleResultRestart() {
+  if (role.value === 'spectator') {
+    showNotice('观战中不能操作牌局', 1400)
+    return
+  }
   if (roomBroken.value) {
     showNotice('已经有玩家离开，请退出联机重新创建房间', 1800)
     return
@@ -546,7 +572,7 @@ function handleLanMessage({ peerId, event, payload }) {
     return
   }
   if (event === 'state') {
-    if (role.value === 'guest') applyState(payload?.state)
+    if (role.value === 'guest' || role.value === 'spectator') applyState(payload?.state)
     return
   }
   if (role.value !== 'host' || !active.value) return
@@ -574,6 +600,10 @@ function handleLanMessage({ peerId, event, payload }) {
 }
 
 function handleLanPeer(payload) {
+  if (payload.type === 'spectator-joined') {
+    if (role.value === 'host') lan.sendSpectators('start', spectatorStartPayload())
+    return
+  }
   if (payload.type !== 'left' || role.value !== 'host' || !active.value) return
   if (game.value.phase === 'finished') {
     roomBroken.value = true
@@ -649,7 +679,7 @@ onBeforeUnmount(() => {
     <template #actions>
       <button v-if="!active" class="btn btn-sm" type="button" @click="openLan">联机面板</button>
       <button v-else class="btn btn-sm" type="button" @click="leaveOnline">退出联机</button>
-      <button v-if="active" class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
+      <button v-if="active && role !== 'spectator'" class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
         {{ auto ? '取消托管' : '托管' }}
       </button>
       <button v-if="active" class="btn btn-sm" type="button" @click="handleResultRestart">重新开局</button>
@@ -674,6 +704,7 @@ onBeforeUnmount(() => {
       <div class="play-layout">
         <section class="play-main odz-main">
           <div class="odz-table">
+            <div v-if="role === 'spectator'" class="ddz-spectator-badge">观战中 · 房主视角 · 不能操作</div>
             <div class="table-vignette"></div>
             <div class="table-top">
               <div class="bottom-zone">
@@ -733,7 +764,7 @@ onBeforeUnmount(() => {
                 <span class="eyebrow">BIDDING</span>
                 <h3>{{ game.bidTurn === myIndex ? '轮到你叫地主' : `${playerName(game.bidTurn)} 正在叫分` }}</h3>
                 <p>当前最高：{{ game.highestBid ? `${game.highestBid} 分` : '无人叫分' }}</p>
-                <div v-if="game.bidTurn === myIndex" class="bid-actions">
+                <div v-if="role !== 'spectator' && game.bidTurn === myIndex" class="bid-actions">
                   <button type="button" class="bid-pass" @click="humanBid(0)">不叫</button>
                   <button
                     v-for="value in 3"
@@ -776,7 +807,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="you-strip" :class="{ active: myTurn }">
-              <span class="you-avatar">你</span>
+              <span class="you-avatar">{{ role === 'spectator' ? '观' : '你' }}</span>
               <div class="you-info">
                 <span>{{ myRole }} · {{ hand.length }} 张</span>
                 <em v-if="myTurn">轮到你出牌</em>
@@ -809,7 +840,7 @@ onBeforeUnmount(() => {
                 @select="toggleCard"
               />
             </div>
-            <div class="hand-actions">
+            <div v-if="role !== 'spectator'" class="hand-actions">
               <button class="btn btn-sm hand-hint" type="button" :disabled="!myTurn" @click="hint">
                 提示
               </button>
@@ -828,7 +859,7 @@ onBeforeUnmount(() => {
           <div class="side-card">
             <div class="side-card-title"><span>联机牌桌</span><span>LAN · 3P</span></div>
             <div class="side-row"><span class="label">你的身份</span><span class="value">{{ myRole }}</span></div>
-            <div class="side-row"><span class="label">角色</span><span class="value">{{ role === 'host' ? '房主' : '挑战者' }}</span></div>
+            <div class="side-row"><span class="label">角色</span><span class="value">{{ role === 'spectator' ? '观战' : role === 'host' ? '房主' : '挑战者' }}</span></div>
             <div class="side-row"><span class="label">叫分</span><span class="value">{{ game.baseScore ? `${game.baseScore} 分` : '—' }}</span></div>
             <div class="side-row"><span class="label">倍数</span><span class="value">× {{ multiplier }}</span></div>
             <div class="side-row"><span class="label">剩余手牌</span><span class="value">{{ hand.length }} 张</span></div>
@@ -1825,6 +1856,22 @@ onBeforeUnmount(() => {
     padding-bottom: 0;
   }
 }
+.ddz-spectator-badge {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
+  border-radius: 999px;
+  background: rgba(10, 17, 13, 0.72);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+  pointer-events: none;
+}
+
 .auto-on {
   border-color: rgba(var(--gold-rgb), 0.48);
   background: rgba(var(--gold-rgb), 0.08);

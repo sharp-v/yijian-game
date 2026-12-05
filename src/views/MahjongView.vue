@@ -82,9 +82,13 @@ function emptyGame(variantId = variant.value) {
 const phase = computed(() => match.value.phase)
 const hand = computed(() => match.value.hands[myIndex.value] ?? [])
 const counts = computed(() =>
-  mode.value === 'guest' ? remoteCounts.value : match.value.hands.map((tiles) => tiles.length),
+  mode.value === 'solo' || mode.value === 'host'
+    ? match.value.hands.map((tiles) => tiles.length)
+    : remoteCounts.value,
 )
-const wallCount = computed(() => (mode.value === 'guest' ? remoteWall.value : match.value.wall.length))
+const wallCount = computed(() =>
+  mode.value === 'solo' || mode.value === 'host' ? match.value.wall.length : remoteWall.value,
+)
 const turn = computed(() => match.value.turn)
 const variantConfig = computed(() => getMahjongVariant(variant.value))
 const missingSuit = computed(() => match.value.missingSuit?.[myIndex.value] ?? null)
@@ -96,7 +100,7 @@ const topIndex = computed(() => (myIndex.value + 2) % 4)
 const rightIndex = computed(() => (myIndex.value + 1) % 4)
 const leftIndex = computed(() => (myIndex.value + 3) % 4)
 const isMyTurn = computed(
-  () => phase.value === 'discard' && turn.value === myIndex.value && match.value.winner === null,
+  () => mode.value !== 'spectator' && phase.value === 'discard' && turn.value === myIndex.value && match.value.winner === null,
 )
 const currentName = computed(() => playerName(turn.value))
 const claimKey = computed(() => {
@@ -104,16 +108,19 @@ const claimKey = computed(() => {
   return window ? `${window.discarder}:${window.tile.id}` : null
 })
 const claimOptions = computed(() => {
+  if (mode.value === 'spectator') return null
   if (mode.value === 'guest') return remoteClaims.value
   return getClaimOptions(match.value, myIndex.value)
 })
 const selfOptions = computed(() => {
+  if (mode.value === 'spectator') return null
   if (mode.value === 'guest') return remoteSelf.value
   if (!isMyTurn.value) return null
   return getSelfOptions(match.value)
 })
 const canClaim = computed(
   () =>
+    mode.value !== 'spectator' &&
     phase.value === 'claim' &&
     claimOptions.value &&
     !claimOptions.value.responded &&
@@ -155,6 +162,7 @@ function playerName(index) {
 }
 
 function displayName(index) {
+  if (mode.value === 'spectator') return playerName(index)
   return index === myIndex.value ? '你' : playerName(index)
 }
 
@@ -254,16 +262,29 @@ function beginHostedGame() {
 function beginGuestGame(payload) {
   if (!payload || (payload.gameId && payload.gameId !== 'mahjong')) return
   clearTimers()
-  mode.value = 'guest'
+  const spectating = Boolean(payload.spectator || lan.state.spectator)
+  mode.value = spectating ? 'spectator' : 'guest'
   variant.value = getMahjongVariant(payload.variant ?? payload.state?.variant).id
-  myIndex.value = Number(payload.slot) || 1
+  myIndex.value = spectating ? 0 : Number(payload.slot) || 1
   names.value = payload.names ?? ['房主', '玩家一', '玩家二', '玩家三']
   lanOpen.value = false
   roomBroken.value = false
   resetRoundState()
   match.value = emptyGame(variant.value)
-  if (payload.record) recordPlay('mahjong')
+  if (payload.record && !spectating) recordPlay('mahjong')
   applyState(payload.state)
+}
+
+function spectatorStartPayload(record = false) {
+  return {
+    gameId: 'mahjong',
+    slot: 0,
+    spectator: true,
+    names: names.value,
+    variant: variant.value,
+    record: false,
+    state: snapshotFor(0),
+  }
 }
 
 function snapshotFor(slot) {
@@ -298,6 +319,7 @@ function broadcastState() {
   for (const [peerId, slot] of Object.entries(peerSlots)) {
     lan.send('state', { state: snapshotFor(Number(slot)) }, peerId)
   }
+  lan.sendSpectators('state', { state: snapshotFor(0), spectator: true })
 }
 
 function broadcastStart(record) {
@@ -315,6 +337,7 @@ function broadcastStart(record) {
       peerId,
     )
   }
+  lan.sendSpectators('start', spectatorStartPayload(record))
 }
 
 function applyState(state) {
@@ -361,16 +384,17 @@ function checkFinish() {
   clearTimers()
   const r = match.value.result
   const draw = r.winner === null
-  const humanWon = !draw && r.winner === myIndex.value
-  recordResult('mahjong', draw ? 'draw' : humanWon ? 'win' : 'loss')
-  sfx(draw ? 'tick' : humanWon ? 'win' : 'lose')
+  const spectating = mode.value === 'spectator'
+  const humanWon = !spectating && !draw && r.winner === myIndex.value
+  if (!spectating) recordResult('mahjong', draw ? 'draw' : humanWon ? 'win' : 'loss')
+  sfx(draw || spectating ? 'tick' : humanWon ? 'win' : 'lose')
   result.value = {
     show: false,
-    tone: draw ? 'draw' : humanWon ? 'win' : 'loss',
-    title: draw ? '流局' : humanWon ? '你和牌了' : `${playerName(r.winner)} 和牌`,
+    tone: draw || spectating ? 'draw' : humanWon ? 'win' : 'loss',
+    title: draw ? '流局' : spectating ? `${playerName(r.winner)} 和牌` : humanWon ? '你和牌了' : `${playerName(r.winner)} 和牌`,
     subtitle: draw
       ? '牌墙摸完，本局没有人胡牌。'
-      : `${r.label} · ${r.selfDraw ? '自摸' : '点炮'} · ${r.fan} 番。`,
+      : `${r.label} · ${r.selfDraw ? '自摸' : '点炮'} · ${r.fan} 番。${spectating ? '观战结束' : ''}`,
   }
   resultTimer = setTimeout(() => {
     result.value.show = true
@@ -632,7 +656,7 @@ function handleLanMessage({ peerId, event, payload }) {
     return
   }
   if (event === 'state') {
-    if (mode.value === 'guest') applyState(payload?.state)
+    if (mode.value === 'guest' || mode.value === 'spectator') applyState(payload?.state)
     return
   }
   if (event === 'rejected' && mode.value === 'guest') {
@@ -688,6 +712,10 @@ function handleLanMessage({ peerId, event, payload }) {
 }
 
 function handleLanPeer(payload) {
+  if (payload.type === 'spectator-joined') {
+    if (mode.value === 'host') lan.sendSpectators('start', spectatorStartPayload())
+    return
+  }
   if (payload.type !== 'left' || mode.value !== 'host') return
   if (match.value.phase === 'finished') {
     roomBroken.value = true
@@ -706,7 +734,7 @@ function handleLanPeer(payload) {
 }
 
 function handleLanClosed(reason) {
-  if (mode.value !== 'guest') return
+  if (mode.value !== 'guest' && mode.value !== 'spectator') return
   roomBroken.value = true
   if (match.value.phase === 'finished') return
   match.value.phase = 'finished'
@@ -733,6 +761,10 @@ async function leaveOnline() {
 }
 
 function restartGame() {
+  if (mode.value === 'spectator') {
+    showNotice('观战中不能操作牌局', 1400)
+    return
+  }
   if (mode.value === 'guest') {
     if (match.value.phase !== 'finished') {
       showNotice('本局结束后才能申请重开', 1400)
@@ -778,20 +810,21 @@ onBeforeUnmount(() => {
         四人联机
       </button>
       <button v-else class="btn btn-sm" type="button" @click="leaveOnline">退出联机</button>
-      <button class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
+      <button v-if="mode !== 'spectator'" class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
         {{ auto ? '取消托管' : '托管' }}
       </button>
       <button class="btn btn-sm" type="button" @click="restartGame">
         <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path d="M14.5 6A6 6 0 1 0 15 10M14.5 3v3.2h-3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        {{ mode === 'guest' ? '申请重开' : '重新开局' }}
+        {{ mode === 'guest' ? '申请重开' : mode === 'spectator' ? '观战中' : '重新开局' }}
       </button>
     </template>
 
     <div class="play-layout">
       <section class="play-main mj-main">
         <div class="mj-table">
+          <div v-if="mode === 'spectator'" class="mj-spectator-badge">观战中 · 房主视角 · 不能操作</div>
           <div class="table-vignette"></div>
 
           <div class="seat seat-top" :class="{ active: phase === 'discard' && turn === topIndex }">
@@ -1779,6 +1812,22 @@ onBeforeUnmount(() => {
     padding-bottom: 0;
   }
 }
+.mj-spectator-badge {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border: 1px solid rgba(var(--gold-rgb), 0.28);
+  border-radius: 999px;
+  background: rgba(10, 17, 13, 0.72);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+  pointer-events: none;
+}
+
 .auto-on {
   border-color: rgba(var(--gold-rgb), 0.48);
   background: rgba(var(--gold-rgb), 0.08);

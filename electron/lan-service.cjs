@@ -935,6 +935,25 @@ class LanService extends EventEmitter {
     return { ok: false, error: '当前没有联机连接' }
   }
 
+  sendSpectators(event, payload) {
+    if (this.mode !== 'host') return { ok: false, sent: 0 }
+    const message = { t: 'msg', event, payload }
+    let sent = 0
+    for (const spectator of this.spectators.values()) {
+      if (spectator.socket) {
+        writeFrame(spectator.socket, message)
+        sent += 1
+      }
+    }
+    for (const spectator of this.wsSpectators.values()) {
+      if (spectator.socket) {
+        writeWs(spectator.socket, message)
+        sent += 1
+      }
+    }
+    return { ok: true, sent }
+  }
+
   kick(peerId, reason = '已被房主移出房间') {
     if (this.mode !== 'host') return { ok: false }
     const peer = this.peers.get(peerId)

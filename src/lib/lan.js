@@ -763,6 +763,11 @@ export function useLan() {
     return Promise.resolve({ ok: false, error: '联机未就绪' })
   }
 
+  function sendSpectators(event, payload) {
+    if (api?.sendSpectators) return api.sendSpectators({ event, payload })
+    return Promise.resolve({ ok: false, sent: 0 })
+  }
+
   async function getAddresses() {
     if (api?.addresses) {
       try {
@@ -813,6 +818,7 @@ export function useLan() {
     join,
     leave,
     send,
+    sendSpectators,
     discoverRooms,
     peerHost: createPeerHost,
     peerJoin: joinPeerRoom,
