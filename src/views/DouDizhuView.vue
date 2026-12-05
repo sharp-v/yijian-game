@@ -48,7 +48,7 @@ const result = ref({ show: false, tone: 'win', title: '', subtitle: '' })
 const resultRecorded = ref(false)
 const auto = ref(false)
 const hintOptions = ref([])
-const hintIndex = ref(0)
+const hintIndex = ref(-1)
 
 let aiTimer = null
 let resultTimer = null
@@ -163,7 +163,7 @@ function newDeal(record = false) {
   match.value = createGame(Math.random, { doubling: true })
   selectedIds.value = []
   hintOptions.value = []
-  hintIndex.value = 0
+  hintIndex.value = -1
   resultRecorded.value = false
   result.value = { show: false, tone: 'win', title: '', subtitle: '' }
   notice.value = ''
@@ -489,13 +489,31 @@ function cardSummary(cards) {
   return cards.map((card) => cardLabel(card)).join(' ')
 }
 
+function onKeyDown(event) {
+  const tag = event.target?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+  if (event.key === 'Enter') {
+    if (canPlay.value) {
+      event.preventDefault()
+      humanPlay()
+    }
+  } else if (event.key === 'Escape') {
+    selectedIds.value = []
+    hintOptions.value = []
+    hintIndex.value = -1
+    sfx('tick')
+  }
+}
+
 onMounted(() => {
   newDeal(true)
+  window.addEventListener('keydown', onKeyDown)
 })
 
 onBeforeUnmount(() => {
   disposed = true
   clearTimers()
+  window.removeEventListener('keydown', onKeyDown)
 })
 </script>
 
@@ -682,6 +700,7 @@ onBeforeUnmount(() => {
                   <path d="M9 2.5a4.2 4.2 0 0 1 2.5 7.6c-.6.5-.9 1.1-.9 1.9H7.4c0-.8-.3-1.4-.9-1.9A4.2 4.2 0 0 1 9 2.5ZM7.5 14.2h3M8 16h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
                 </svg>
                 提示
+                <span v-if="hintOptions.length" class="hint-count">{{ hintIndex + 1 }}/{{ hintOptions.length }}</span>
               </button>
               <button class="btn btn-sm auto-btn" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
                 {{ auto ? '取消托管' : '托管' }}
@@ -748,6 +767,7 @@ onBeforeUnmount(() => {
           <div class="side-card-title"><span>牌桌提示</span><span>TIPS</span></div>
           <p>农民是一队：队友出牌时，通常让队友继续领牌；只有在能一把走完时才抢回牌权。</p>
           <p>炸弹会让本局倍数翻倍，留着关键时候再用。</p>
+          <p>键盘：Enter 出牌，Esc 取消选择；提示可连续点击轮换候选牌型。</p>
         </div>
       </aside>
     </div>
@@ -1493,6 +1513,13 @@ onBeforeUnmount(() => {
 .hand-hint svg {
   width: 14px;
   height: 14px;
+}
+
+.hint-count {
+  margin-left: 4px;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
 }
 
 .main-actions {

@@ -130,6 +130,28 @@ const selectedTile = computed(() => hand.value.find((tile) => tile.id === select
 const lastDiscardId = computed(() => match.value.lastDiscard?.tile?.id ?? null)
 const myMelds = computed(() => match.value.melds[myIndex.value] ?? [])
 const myFlowers = computed(() => match.value.flowers?.[myIndex.value] ?? [])
+const selectedSafety = computed(() => {
+  const tile = selectedTile.value
+  if (!tile) return ''
+  const key = `${tile.suit}${tile.rank}`
+  let seen = 0
+  const owners = new Set()
+  for (const entry of match.value.discards) {
+    if (`${entry.tile.suit}${entry.tile.rank}` === key) {
+      seen += 1
+      owners.add(entry.player)
+    }
+  }
+  for (const meld of Object.values(match.value.melds).flat()) {
+    seen += meld.tiles.filter((item) => `${item.suit}${item.rank}` === key).length
+  }
+  seen += hand.value.filter((item) => `${item.suit}${item.rank}` === key).length
+  if (seen >= 4) return '已绝张'
+  if (owners.size >= 3) return '三家现物'
+  if (owners.size >= 2) return '两家现物'
+  if (owners.size === 1) return '一家现物'
+  return '生张'
+})
 const waitingTiles = computed(() => {
   if (match.value.phase === 'finished') return []
   const visible = [
@@ -637,6 +659,15 @@ function autoTurn() {
   discardSelected()
 }
 
+function hintDiscard() {
+  if (!isMyTurn.value) return
+  const tile = aiChooseDiscard(hand.value, missingSuit.value)
+  if (!tile) return
+  selectedId.value = tile.id
+  showNotice(`建议打出 ${tileLabel(tile)}`, 1200)
+  sfx('flip')
+}
+
 watch(
   [
     auto,
@@ -783,11 +814,26 @@ function restartGame() {
   else startSolo(true)
 }
 
+function onKeyDown(event) {
+  const tag = event.target?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+  if (event.key === 'Enter') {
+    if (isMyTurn.value && selectedId.value) {
+      event.preventDefault()
+      discardSelected()
+    }
+  } else if (event.key === 'Escape') {
+    selectedId.value = null
+    sfx('tick')
+  }
+}
+
 onMounted(() => {
   startSolo()
   offLanMessage = lan.onMessage(handleLanMessage)
   offLanPeer = lan.onPeer(handleLanPeer)
   offLanClosed = lan.onClosed(handleLanClosed)
+  window.addEventListener('keydown', onKeyDown)
 })
 
 onBeforeUnmount(() => {
@@ -796,6 +842,7 @@ onBeforeUnmount(() => {
   offLanPeer?.()
   offLanClosed?.()
   if (lan.state.mode) lan.leave()
+  window.removeEventListener('keydown', onKeyDown)
 })
 </script>
 
@@ -930,16 +977,18 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="hand-area">
-          <div class="hand-head">
-            <div class="hand-title">
-              <span class="eyebrow">YOUR HAND</span>
-              <strong>{{ hand.length }}</strong>
-              <span>张</span>
+            <div class="hand-head">
+              <div class="hand-title">
+                <span class="eyebrow">YOUR HAND</span>
+                <strong>{{ hand.length }}</strong>
+                <span>张</span>
+              </div>
+              <div class="hand-head-right">
+                <span class="selected-status">
+                  {{ selectedTile ? `已选 ${tileLabel(selectedTile)}${selectedSafety ? ' · ' + selectedSafety : ''}` : '点击手牌选择' }}
+                </span>
+              </div>
             </div>
-            <span class="selected-status">
-              {{ selectedTile ? `已选 ${tileLabel(selectedTile)}` : '点击手牌选择' }}
-            </span>
-          </div>
 
           <div v-if="waitingTiles.length" class="waiting-row">
             <span class="waiting-label">听牌</span>
@@ -986,6 +1035,7 @@ onBeforeUnmount(() => {
 
             <template v-else-if="isMyTurn">
               <span v-if="mustDiscardMissing" class="action-prompt missing-prompt">请先打完定缺的{{ missingSuitLabel }}</span>
+              <span v-else-if="selectedTile" class="action-prompt">{{ tileLabel(selectedTile) }} · {{ selectedSafety }}</span>
               <button v-if="selfOptions?.hu" class="btn btn-primary action-hu" type="button" @click="humanSelfHu">自摸</button>
               <button
                 v-for="(gang, index) in selfOptions?.gangs ?? []"
@@ -996,6 +1046,7 @@ onBeforeUnmount(() => {
               >
                 杠 {{ tileLabel(gang.tile) }}
               </button>
+              <button class="btn mj-hint" type="button" @click="hintDiscard">提示</button>
               <button class="btn btn-primary action-discard" type="button" :disabled="!selectedId" @click="discardSelected">
                 打出
               </button>
@@ -1056,6 +1107,7 @@ onBeforeUnmount(() => {
           <p v-if="variantConfig.scoring === 'guobiao'">采用简化算番：8 番底分 + 自摸、门前清、清一色、混一色、七对、断幺、杠、箭刻等常见番型。</p>
           <p v-if="variantConfig.allowChi">支持吃、碰、明杠、暗杠、补杠；胡 &gt; 杠 &gt; 碰 &gt; 吃。牌墙摸完则流局。</p>
           <p v-else>四川麻将不吃牌，只能碰、杠、胡；胡 &gt; 杠 &gt; 碰。牌墙摸完则流局。</p>
+          <p>选牌后会显示已现/生张/绝张；「提示」会推荐一张弃牌。Enter 打出，Esc 取消选择。</p>
           <p>联机时房主统一校验，手牌只同步给你自己的设备。</p>
         </div>
       </aside>
@@ -1532,6 +1584,18 @@ onBeforeUnmount(() => {
 .selected-status {
   color: var(--muted);
   font-size: calc((9px) * var(--text-scale, 1));
+}
+
+.hand-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mj-hint {
+  border-color: rgba(var(--gold-rgb), 0.28);
+  color: var(--gold);
 }
 
 .hand-cards {

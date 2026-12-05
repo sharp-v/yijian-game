@@ -270,7 +270,7 @@ npm run vscode:package
 安装：
 
 ```bash
-code --install-extension release/Yijian-0.7.1.vsix
+code --install-extension release/Yijian-0.7.2.vsix
 ```
 
 然后在命令面板执行 **“弈间: 打开游戏厅”**。扩展会在 `127.0.0.1` 启动仅本机可访问的静态服务器，并通过 VS Code Simple Browser 打开游戏。
@@ -420,6 +420,7 @@ code --install-extension release/Yijian-0.7.1.vsix
 - 新增丛林突击：魂斗罗风横版跑射、跳跃射击、三关敌兵
 - 新增乒乓球：人机 / 双人同屏、角度反弹、加速球、先到七分
 - 坦克大战新增速射/护盾/基地修复掉落、第三关三向弹 Boss、按住连续开火
+- 麻将新增「提示」推荐弃牌、已现/生张/绝张标记；斗地主提示显示候选序号，支持 Enter/Esc
 
 ## 显示大小与长辈模式
 
@@ -500,12 +501,12 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.7.1-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.7.1-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.7.1-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
-| `release/Yijian-0.7.1-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
-| `release/Yijian-0.7.1-Web.zip` | 浏览器静态站点包 |
-| `release/Yijian-0.7.1.vsix` | VS Code 扩展包 |
+| `release/Yijian-0.7.2-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.7.2-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.7.2-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.7.2-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
+| `release/Yijian-0.7.2-Web.zip` | 浏览器静态站点包 |
+| `release/Yijian-0.7.2.vsix` | VS Code 扩展包 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
