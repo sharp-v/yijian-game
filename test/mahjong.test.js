@@ -119,6 +119,42 @@ test('mahjong peng claim removes the discard and changes turn', () => {
   assert.equal(game.discards.length, 0)
 })
 
+test('mahjong cannot claim while still holding missing-suit tiles', () => {
+  const all = tiles()
+  const t = (suit, rank, copy = 0) => tileAt(all, suit, rank, copy)
+  const p0 = [
+    t('m', 1), t('m', 2), t('m', 3), t('m', 4), t('m', 5),
+    t('m', 6), t('m', 7), t('m', 8), t('m', 9), t('p', 1),
+    t('p', 2), t('p', 3), t('p', 4), t('p', 5),
+  ]
+  const p1 = [
+    t('m', 1, 1), t('m', 1, 2), t('m', 2, 1), t('m', 2, 2),
+    t('p', 6), t('p', 7), t('p', 8), t('s', 1), t('s', 2),
+    t('s', 3), t('z', 1), t('z', 2), t('z', 3),
+  ]
+  const game = {
+    phase: 'discard',
+    turn: 0,
+    dealer: 0,
+    wall: [t('z', 4, 1)],
+    hands: [sortTiles(p0), sortTiles(p1), [t('z', 7, 2)], [t('z', 6, 1)]],
+    melds: [[], [], [], []],
+    discards: [],
+    lastDiscard: null,
+    lastDraw: null,
+    claimWindow: null,
+    winner: null,
+    winType: null,
+    winTile: null,
+    result: null,
+    missingSuit: ['s', 's', 's', 's'],
+  }
+  const outcome = discardTile(game, 0, t('m', 1).id)
+  assert.equal(outcome.claimed, false)
+  assert.equal(game.phase, 'discard')
+  assert.equal(game.claimWindow, null)
+})
+
 test('mahjong self draw can finish a hand', () => {
   const all = tiles()
   const t = (suit, rank, copy = 0) => tileAt(all, suit, rank, copy)

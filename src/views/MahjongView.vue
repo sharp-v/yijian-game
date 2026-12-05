@@ -529,11 +529,23 @@ function scheduleAI(delay = 600) {
   }, delay)
 }
 
+function aiIsReady(player) {
+  const hand = match.value.hands[player] ?? []
+  const meldCount = match.value.melds[player]?.length ?? 0
+  const visible = [
+    ...match.value.discards.map((entry) => entry.tile),
+    ...Object.values(match.value.melds).flat().flatMap((meld) => meld.tiles),
+  ]
+  return getWaitingTiles(hand, meldCount, match.value.missingSuit?.[player], visible).length > 0
+}
+
 function aiClaimDecision(entry) {
   if (entry.hu) return { type: 'hu' }
-  if (entry.gang && Math.random() < 0.42) return { type: 'gang' }
-  if (entry.peng && Math.random() < 0.55) return { type: 'peng' }
-  if (entry.chi.length && Math.random() < 0.34) {
+  // Do not break an already-ready hand just to expose a meld.
+  if (aiIsReady(entry.player)) return { type: 'pass' }
+  if (entry.gang) return { type: 'gang' }
+  if (entry.peng && Math.random() < 0.72) return { type: 'peng' }
+  if (entry.chi.length && Math.random() < 0.5) {
     const option = entry.chi[Math.floor(Math.random() * entry.chi.length)]
     return { type: 'chi', tiles: option }
   }

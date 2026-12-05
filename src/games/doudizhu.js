@@ -598,6 +598,21 @@ function breaksBomb(hand, cards) {
   return penalty
 }
 
+function breaksStructure(hand, cards) {
+  const before = countRanks(hand)
+  const after = countRanks(cards)
+  let penalty = 0
+  for (const rank of Object.keys(before)) {
+    const total = before[rank]
+    const used = after[rank] ?? 0
+    if (!used || used >= total) continue
+    if (total === 2) penalty += 0.8
+    else if (total === 3) penalty += 1
+    else if (total === 4) penalty += 1.6
+  }
+  return penalty
+}
+
 function chooseLead(game, player, plays) {
   const hand = game.hands[player]
   const next = nextPlayer(player)
@@ -617,6 +632,7 @@ function chooseLead(game, player, plays) {
       score += 24
     }
     score -= breaksBomb(hand, play.cards) * 58
+    score -= breaksStructure(hand, play.cards) * 8
     if (play.combo.type === 'single' && play.combo.mainRank >= 15) score -= 80
     if (play.combo.type === 'single' && play.combo.mainRank >= 16) score -= 60
     if (teammate !== null && game.hands[teammate].length === 1 && play.combo.type === 'single' && play.combo.mainRank <= 14) {
@@ -654,6 +670,7 @@ function chooseFollow(game, player, options) {
   if (nonBombs.length) {
     const scored = nonBombs.map((play) => {
       let score = -play.combo.mainRank * 10 - breaksBomb(hand, play.cards) * 30
+      score -= breaksStructure(hand, play.cards) * 14
       if (play.combo.mainRank >= 16) score -= 40
       if (play.combo.mainRank >= 15) score -= 20
       if (landlordInDanger && previousPlayer === game.landlord) score += 18

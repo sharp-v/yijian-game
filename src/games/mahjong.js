@@ -429,6 +429,7 @@ export function discardTile(game, player, tileId) {
     const candidate = (discarder + offset) % 4
     const hand = game.hands[candidate]
     if (game.missingSuit?.[candidate] === tile.suit) continue
+    if (hasMissingTiles(game, candidate, hand)) continue
     const same = hand.filter((item) => item.suit === tile.suit && item.rank === tile.rank).length
     const hu = canWinHand(game, candidate, [...hand, tile])
     const chi = rules.allowChi && candidate === (discarder + 1) % 4
