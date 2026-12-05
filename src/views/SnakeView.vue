@@ -2,6 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
+import {
+  SNAKE_GRID,
+  createSnakeState,
+  queueSnakeDirection,
+  snakeSpeed,
+  stepSnake,
+} from '../games/snake'
 import { recordPlay, recordResult, updateBest } from '../lib/stats'
 import { sfx } from '../lib/audio'
 
@@ -11,19 +18,26 @@ const props = defineProps({
 
 defineEmits(['back'])
 
-const GRID = 20
+const GRID = SNAKE_GRID
 const BEST_KEY = 'yijian.snake.best.v1'
+const MODE_KEY = 'yijian.snake.modes.v1'
 const canvasRef = ref(null)
 const stageRef = ref(null)
 
-const snake = ref([])
-const food = ref({ x: 14, y: 10 })
-const direction = ref('right')
-const queue = ref([])
-const score = ref(0)
-const foods = ref(0)
+function readModes() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MODE_KEY) || '{}')
+    return { wrap: saved.wrap !== false, obstacles: saved.obstacles !== false }
+  } catch {
+    return { wrap: true, obstacles: true }
+  }
+}
+
+const modes = readModes()
+const wrapMode = ref(modes.wrap)
+const obstaclesMode = ref(modes.obstacles)
+const gameState = ref(createSnakeState({ wrap: wrapMode.value, obstacles: obstaclesMode.value }))
 const best = ref(Number(localStorage.getItem(BEST_KEY) || 0))
-const status = ref('ready')
 const result = ref({ show: false })
 const resultRecorded = ref(false)
 
@@ -33,9 +47,18 @@ let timer = null
 let disposed = false
 let resizeObserver = null
 
-const speed = computed(() => Math.max(62, 148 - Math.floor(foods.value / 3) * 8))
+const snake = computed(() => gameState.value.snake)
+const food = computed(() => gameState.value.food)
+const special = computed(() => gameState.value.special)
+const obstacles = computed(() => gameState.value.obstacles)
+const direction = computed(() => gameState.value.direction)
+const score = computed(() => gameState.value.score)
+const foods = computed(() => gameState.value.foods)
+const boost = computed(() => gameState.value.boost)
+const status = computed(() => gameState.value.status)
+const speed = computed(() => snakeSpeed(gameState.value))
 const statusText = computed(() => {
-  if (status.value === 'running') return '游动中'
+  if (status.value === 'running') return boost.value > 0 ? '加速中' : '游动中'
   if (status.value === 'paused') return '已暂停'
   if (status.value === 'over') return '本局结束'
   return '等待开始'
@@ -44,7 +67,16 @@ const resultLines = computed(() => [
   { label: '本局得分', value: String(score.value) },
   { label: '最高分', value: String(best.value) },
   { label: '蛇身长度', value: String(snake.value.length) },
+  { label: '避开障碍', value: String(obstacles.value.length) },
 ])
+
+function saveModes() {
+  try {
+    localStorage.setItem(MODE_KEY, JSON.stringify({ wrap: wrapMode.value, obstacles: obstaclesMode.value }))
+  } catch {
+    /* noop */
+  }
+}
 
 const keyDirs = {
   ArrowUp: 'up',
@@ -61,45 +93,21 @@ const keyDirs = {
   D: 'right',
 }
 
-const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' }
-
 function resetState() {
-  const mid = Math.floor(GRID / 2)
-  snake.value = [
-    { x: mid, y: mid },
-    { x: mid - 1, y: mid },
-    { x: mid - 2, y: mid },
-  ]
-  direction.value = 'right'
-  queue.value = []
-  score.value = 0
-  foods.value = 0
-  status.value = 'ready'
+  clearTimer()
+  gameState.value = createSnakeState({ wrap: wrapMode.value, obstacles: obstaclesMode.value })
   resultRecorded.value = false
   result.value = { show: false }
-  spawnFood()
   draw()
 }
 
 function startGame() {
   clearTimer()
   resetState()
-  status.value = 'running'
+  gameState.value = { ...gameState.value, status: 'running' }
   recordPlay('snake')
   sfx('click')
   schedule()
-}
-
-function spawnFood() {
-  const occupied = new Set(snake.value.map((segment) => `${segment.x},${segment.y}`))
-  const cells = []
-  for (let y = 0; y < GRID; y += 1) {
-    for (let x = 0; x < GRID; x += 1) {
-      if (!occupied.has(`${x},${y}`)) cells.push({ x, y })
-    }
-  }
-  if (!cells.length) return
-  food.value = cells[Math.floor(Math.random() * cells.length)]
 }
 
 function schedule() {
@@ -115,48 +123,25 @@ function clearTimer() {
 
 function tick() {
   if (status.value !== 'running' || disposed) return
-  if (queue.value.length) direction.value = queue.value.shift()
-  const head = snake.value[0]
-  const vector = {
-    up: { x: 0, y: -1 },
-    down: { x: 0, y: 1 },
-    left: { x: -1, y: 0 },
-    right: { x: 1, y: 0 },
-  }[direction.value]
-  const next = { x: head.x + vector.x, y: head.y + vector.y }
-
-  if (next.x < 0 || next.y < 0 || next.x >= GRID || next.y >= GRID) {
-    finishGame()
-    return
-  }
-
-  const eating = next.x === food.value.x && next.y === food.value.y
-  const body = eating ? snake.value : snake.value.slice(0, -1)
-  if (body.some((segment) => segment.x === next.x && segment.y === next.y)) {
-    finishGame()
-    return
-  }
-
-  snake.value = [next, ...snake.value]
-  if (eating) {
-    score.value += 10
-    foods.value += 1
+  const step = stepSnake(gameState.value)
+  gameState.value = step.state
+  if (step.event === 'eat' || step.event === 'special') {
+    sfx(step.event === 'special' ? 'win' : 'place')
     if (score.value > best.value) {
       best.value = score.value
       localStorage.setItem(BEST_KEY, String(best.value))
       updateBest('snake', best.value)
     }
-    sfx('place')
-    spawnFood()
-  } else {
-    snake.value.pop()
+  }
+  if (step.event === 'crash') {
+    finishGame()
+    return
   }
   draw()
   schedule()
 }
 
 function finishGame() {
-  status.value = 'over'
   clearTimer()
   if (!resultRecorded.value) {
     resultRecorded.value = true
@@ -167,6 +152,19 @@ function finishGame() {
   draw()
 }
 
+const resultTitle = computed(() => {
+  if (gameState.value.cause === 'obstacle') return '撞上障碍物了'
+  if (gameState.value.cause === 'self') return '咬到自己了'
+  if (gameState.value.cause === 'wall') return '撞到墙了'
+  return '本局结束'
+})
+
+const resultSubtitle = computed(() => (
+  gameState.value.cause === 'obstacle'
+    ? '障碍物会随得分刷新。留意红色石块，穿墙也绕不过去。'
+    : '差一点就能再长一节。调整方向，再来一次。'
+))
+
 function turn(dir) {
   if (status.value === 'over') return
   if (status.value === 'ready') {
@@ -174,22 +172,41 @@ function turn(dir) {
     if (dir === 'left') return
   }
   if (status.value === 'paused') return
-  const current = queue.value.length ? queue.value[queue.value.length - 1] : direction.value
-  if (dir === current || dir === opposite[current]) return
-  if (queue.value.length >= 2) return
-  queue.value.push(dir)
+  gameState.value = queueSnakeDirection(gameState.value, dir)
 }
 
 function togglePause() {
   if (status.value === 'running') {
-    status.value = 'paused'
+    gameState.value = { ...gameState.value, status: 'paused' }
     clearTimer()
     sfx('tick')
   } else if (status.value === 'paused') {
-    status.value = 'running'
+    gameState.value = { ...gameState.value, status: 'running' }
     sfx('tick')
     schedule()
   }
+}
+
+function toggleWrap() {
+  wrapMode.value = !wrapMode.value
+  gameState.value = { ...gameState.value, wrap: wrapMode.value }
+  saveModes()
+  sfx('tick')
+  draw()
+}
+
+function toggleObstacles() {
+  obstaclesMode.value = !obstaclesMode.value
+  const next = { ...gameState.value, obstaclesEnabled: obstaclesMode.value }
+  if (!obstaclesMode.value) {
+    next.obstacles = []
+  } else if (!next.obstacles.length) {
+    next.nextObstacleAt = next.foods + 1
+  }
+  gameState.value = next
+  saveModes()
+  sfx('tick')
+  draw()
 }
 
 function handleKeydown(event) {
@@ -242,20 +259,66 @@ function draw() {
     context.stroke()
   }
 
-  const fx = (food.value.x + 0.5) * cell
-  const fy = (food.value.y + 0.5) * cell
-  context.save()
-  context.shadowColor = 'rgba(229, 165, 99, 0.8)'
-  context.shadowBlur = cell * 0.9
-  context.fillStyle = '#e5a563'
-  context.beginPath()
-  context.arc(fx, fy, cell * 0.31, 0, Math.PI * 2)
-  context.fill()
-  context.restore()
-  context.fillStyle = '#8fd694'
-  context.beginPath()
-  context.ellipse(fx + cell * 0.18, fy - cell * 0.28, cell * 0.13, cell * 0.06, -0.6, 0, Math.PI * 2)
-  context.fill()
+  if (gameState.value.wrap) {
+    context.fillStyle = 'rgba(143, 214, 148, 0.08)'
+    context.fillRect(0, 0, size, 2)
+    context.fillRect(0, size - 2, size, 2)
+    context.fillRect(0, 0, 2, size)
+    context.fillRect(size - 2, 0, 2, size)
+  }
+
+  obstacles.value.forEach((cellData) => {
+    const x = cellData.x * cell
+    const y = cellData.y * cell
+    context.fillStyle = '#2b211b'
+    roundedRect(context, x + cell * 0.12, y + cell * 0.12, cell * 0.76, cell * 0.76, cell * 0.14)
+    context.fill()
+    context.strokeStyle = 'rgba(229, 165, 99, 0.5)'
+    context.lineWidth = 1
+    context.stroke()
+    context.strokeStyle = 'rgba(229, 165, 99, 0.22)'
+    context.beginPath()
+    context.moveTo(x + cell * 0.25, y + cell * 0.3)
+    context.lineTo(x + cell * 0.75, y + cell * 0.7)
+    context.moveTo(x + cell * 0.3, y + cell * 0.7)
+    context.lineTo(x + cell * 0.7, y + cell * 0.3)
+    context.stroke()
+  })
+
+  if (food.value) {
+    const fx = (food.value.x + 0.5) * cell
+    const fy = (food.value.y + 0.5) * cell
+    context.save()
+    context.shadowColor = 'rgba(229, 165, 99, 0.8)'
+    context.shadowBlur = cell * 0.9
+    context.fillStyle = '#e5a563'
+    context.beginPath()
+    context.arc(fx, fy, cell * 0.31, 0, Math.PI * 2)
+    context.fill()
+    context.restore()
+    context.fillStyle = '#8fd694'
+    context.beginPath()
+    context.ellipse(fx + cell * 0.18, fy - cell * 0.28, cell * 0.13, cell * 0.06, -0.6, 0, Math.PI * 2)
+    context.fill()
+  }
+
+  if (special.value) {
+    const sx = (special.value.x + 0.5) * cell
+    const sy = (special.value.y + 0.5) * cell
+    context.save()
+    context.translate(sx, sy)
+    context.shadowColor = 'rgba(244, 211, 128, 0.95)'
+    context.shadowBlur = cell * 1.1
+    context.fillStyle = '#f4d380'
+    context.beginPath()
+    context.moveTo(0, -cell * 0.36)
+    context.lineTo(cell * 0.26, 0)
+    context.lineTo(0, cell * 0.36)
+    context.lineTo(-cell * 0.26, 0)
+    context.closePath()
+    context.fill()
+    context.restore()
+  }
 
   const length = snake.value.length
   snake.value.forEach((segment, index) => {
@@ -280,6 +343,13 @@ function draw() {
   if (head) {
     const hx = (head.x + 0.5) * cell
     const hy = (head.y + 0.5) * cell
+    if (boost.value > 0) {
+      context.strokeStyle = 'rgba(244, 211, 128, 0.7)'
+      context.lineWidth = 2
+      context.beginPath()
+      context.arc(hx, hy, cell * 0.52, 0, Math.PI * 2)
+      context.stroke()
+    }
     const eyeOffset = cell * 0.15
     const forward = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[direction.value]
     const side = { up: [1, 0], down: [1, 0], left: [0, 1], right: [0, 1] }[direction.value]
@@ -353,13 +423,20 @@ onBeforeUnmount(() => {
           <div class="board-meta"><span>得分 {{ score }}</span><span>最高 {{ best }}</span></div>
         </div>
 
+        <div class="snake-modebar">
+          <span class="mode-label">玩法</span>
+          <button type="button" :class="{ active: wrapMode }" @click="toggleWrap">穿墙 {{ wrapMode ? '开' : '关' }}</button>
+          <button type="button" :class="{ active: obstaclesMode }" @click="toggleObstacles">障碍 {{ obstaclesMode ? '开' : '关' }}</button>
+          <span v-if="boost > 0" class="boost-tag">⚡ 加速 {{ boost }}</span>
+        </div>
+
         <div ref="stageRef" class="snake-stage">
           <canvas ref="canvasRef" class="snake-canvas" aria-label="贪吃蛇游戏区域"></canvas>
 
           <div v-if="status === 'ready'" class="snake-overlay">
             <span class="eyebrow">READY</span>
             <h3>准备好了吗</h3>
-            <p>方向键或 WASD 控制方向，空格暂停。<br />吃到光点，小蛇会越来越长。</p>
+            <p>方向键或 WASD 控制方向，空格暂停。<br />穿墙、躲避随机石块，吃加速食物冲分。</p>
             <button class="btn btn-primary" type="button" @click="startGame">开始游戏</button>
           </div>
           <button v-else-if="status === 'paused'" class="snake-overlay pause-overlay" type="button" @click="togglePause">
@@ -391,12 +468,15 @@ onBeforeUnmount(() => {
           <div class="side-row"><span class="label">最高分</span><span class="value">{{ best }}</span></div>
           <div class="side-row"><span class="label">蛇身长度</span><span class="value">{{ snake.length }}</span></div>
           <div class="side-row"><span class="label">吃掉光点</span><span class="value">{{ foods }}</span></div>
+          <div class="side-row"><span class="label">障碍物</span><span class="value">{{ obstacles.length }}</span></div>
+          <div class="side-row"><span class="label">加速剩余</span><span class="value">{{ boost }} 步</span></div>
         </div>
 
         <div class="side-card">
           <div class="side-card-title"><span>怎么玩</span><span>HOW TO</span></div>
-          <p class="tip">每吃掉一个光点得 10 分，身体会增长一节，游动速度也会慢慢加快。</p>
-          <p class="tip">不能撞墙，也不能咬到自己的身体。越到后面越要提前想好下一步。</p>
+          <p class="tip">普通光点得 10 分。金色菱形是加速食物，得 35 分并短时提速。</p>
+          <p class="tip">每吃 3 个光点刷新一块障碍物；撞上石块、自己，或在关闭穿墙时撞墙都会结束。</p>
+          <p class="tip">穿墙模式下从一边出去会从另一边回来，但绕不开障碍物。</p>
         </div>
       </aside>
     </div>
@@ -404,8 +484,8 @@ onBeforeUnmount(() => {
     <GameResult
       :show="result.show"
       tone="loss"
-      title="撞到了"
-      subtitle="差一点就能再长一节。调整方向，再来一次。"
+      :title="resultTitle"
+      :subtitle="resultSubtitle"
       :lines="resultLines"
       @restart="startGame"
       @home="$emit('back')"
@@ -455,6 +535,45 @@ onBeforeUnmount(() => {
   content: "·";
   margin-right: 12px;
   color: #435149;
+}
+
+.snake-modebar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(100%, 560px);
+  margin: -3px auto 11px;
+  padding: 0 2px;
+}
+
+.mode-label {
+  margin-right: 2px;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+}
+
+.snake-modebar button {
+  padding: 4px 8px;
+  border: 1px solid rgba(var(--line-rgb), 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+  cursor: pointer;
+}
+
+.snake-modebar button.active {
+  border-color: rgba(143, 214, 148, 0.36);
+  background: rgba(143, 214, 148, 0.08);
+  color: #9ee0ab;
+}
+
+.boost-tag {
+  margin-left: auto;
+  color: #f4d380;
+  font-family: var(--font-mono);
+  font-size: calc((9px) * var(--text-scale, 1));
 }
 
 .snake-stage {
