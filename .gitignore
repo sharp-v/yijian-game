@@ -21,6 +21,7 @@ android/local.properties
 android/.idea/
 android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor.config.json
+vscode-extension/dist/
 ios/App/App/public/
 ios/App/App/capacitor.config.json
 ios/App/Pods/

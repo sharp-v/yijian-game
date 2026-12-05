@@ -1,0 +1,43 @@
+{
+  "name": "yijian-game-hall",
+  "displayName": "弈间游戏厅",
+  "description": "在 VS Code 里打开弈间：25 款单机小游戏与局域网联机。",
+  "version": "0.5.0",
+  "publisher": "yijian",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "game",
+    "games",
+    "board",
+    "mahjong",
+    "chess",
+    "弈间"
+  ],
+  "activationEvents": [
+    "onCommand:yijian.openGameHall"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "yijian.openGameHall",
+        "title": "弈间: 打开游戏厅",
+        "category": "弈间"
+      }
+    ]
+  },
+  "icon": "icon.png",
+  "files": [
+    "extension.js",
+    "server.js",
+    "dist/**/*",
+    "README.md",
+    "icon.png"
+  ]
+}

@@ -238,6 +238,45 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 电脑房主统一校验对局，手机只接收自己的手牌 / 棋局快照；断线结束本局。
 - 电脑式局域网房间由电脑创建；手机可以加入，也可以由电脑或手机使用「房间码直连」创建 1v1 / 三人斗地主 / 四人麻将房间。浏览器和手机 WebView 不能监听电脑式 WebSocket 端口，但房间码直连使用 WebRTC，不需要监听端口。
 
+## 浏览器版 / VS Code 扩展
+
+除 Electron 桌面版、Android 壳之外，0.5.0 起提供两种轻量分发：
+
+### 浏览器版
+
+```bash
+npm run web:package
+# 产物：release/Yijian-<version>-Web.zip
+```
+
+解压后用任意静态服务器打开：
+
+```bash
+npx serve .
+```
+
+支持 25 款单机游戏、AI 对战、加入电脑版局域网房间、P2P 房间码开房。浏览器不能监听本机端口，所以不能创建电脑版那种 IP + 端口房间。
+
+### VS Code 扩展
+
+```bash
+npm run vscode:package
+# 产物：release/Yijian-<version>.vsix
+```
+
+安装：
+
+```bash
+code --install-extension release/Yijian-0.5.0.vsix
+```
+
+然后在命令面板执行 **“弈间: 打开游戏厅”**。扩展会在 `127.0.0.1` 启动仅本机可访问的静态服务器，并通过 VS Code Simple Browser 打开游戏。
+
+浏览器版和 VS Code 扩展均为纯前端运行环境：
+- 可单机、可加入联机房间、可 P2P 开房
+- 不能作为局域网 TCP / WebSocket 主机
+- 浏览器 `localStorage` 与桌面版数据互不相通
+
 ## 界面风格
 
 标题栏右上角的调色盘按钮可以切换四套主题，切换会立即生效，**不会中断正在进行的对局**，也不会重置棋盘或手牌。选择会保存到 `localStorage`，下次打开自动恢复。
@@ -454,10 +493,12 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.4.12-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.4.12-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.4.12-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
-| `release/Yijian-0.4.12-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
+| `release/Yijian-0.5.0-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.5.0-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.5.0-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.5.0-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
+| `release/Yijian-0.5.0-Web.zip` | 浏览器静态站点包 |
+| `release/Yijian-0.5.0.vsix` | VS Code 扩展包 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
@@ -479,7 +520,7 @@ Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；�
 npm test
 ```
 
-目前包含 **120 个规则 / 网络测试**：
+目前包含 **121 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。
