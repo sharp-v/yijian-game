@@ -19,9 +19,16 @@ const sessionText = computed(() => {
   if (!connected.value) return '连接已断开'
   const role = lanState.mode === 'host' ? '房主' : lanState.spectator ? '观战' : '玩家'
   const players = lanState.mode === 'guest' && lanState.spectator ? lanState.peers.length : lanState.peers.length + 1
-  const latency = lanState.mode === 'guest'
-    ? ` · ${lanState.latency ? `${lanState.latency}ms` : '延迟 --'}`
-    : ''
+  let latency = ''
+  if (lanState.mode === 'guest') {
+    latency = ` · ${lanState.latency ? `${lanState.latency}ms` : '延迟 --'}`
+  } else if (lanState.mode === 'host') {
+    const values = Object.values(lanState.latencies ?? {})
+    if (values.length) {
+      const avg = Math.round(values.reduce((total, value) => total + value, 0) / values.length)
+      latency = ` · 延迟 ${avg}ms`
+    }
+  }
   return `${role} · ${players} 人 · 房间 ${lanState.roomId || '----'}${latency}`
 })
 const quick = ['好棋', '漂亮', '快点', '再来一局', 'GG', '👍']

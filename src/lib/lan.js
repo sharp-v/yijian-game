@@ -26,6 +26,7 @@ export const lanState = reactive({
   spectator: false,
   spectators: 0,
   latency: null,
+  latencies: {},
   error: '',
 })
 
@@ -38,7 +39,7 @@ watch(
 watch(
   () => lanState.mode,
   (mode) => {
-    if (mode === 'guest') startLatencyProbe()
+    if (mode) startLatencyProbe()
     else stopLatencyProbe()
   },
 )
@@ -64,6 +65,7 @@ let peerRoom = null
 let latencyTimer = null
 let latencySentAt = 0
 let latencyNonce = ''
+const latencyPending = new Map()
 
 function nowMs() {
   return typeof performance !== 'undefined' ? performance.now() : Date.now()
@@ -82,38 +84,77 @@ function stopLatencyProbe() {
   latencyTimer = null
   latencySentAt = 0
   latencyNonce = ''
+  latencyPending.clear()
   lanState.latency = null
+  lanState.latencies = {}
 }
 
 function pingHost() {
   if (lanState.mode !== 'guest') return
   latencyNonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`
   latencySentAt = nowMs()
+  latencyPending.set('host', { nonce: latencyNonce, at: latencySentAt })
   const result = transportSend('_ping', { nonce: latencyNonce })
   if (result?.then) {
     result.then((reply) => {
-      if (!reply?.ok) lanState.latency = null
+      if (!reply?.ok) {
+        latencyPending.delete('host')
+        lanState.latency = null
+      }
     }).catch(() => {
+      latencyPending.delete('host')
       lanState.latency = null
     })
   }
 }
 
+function pingPeers() {
+  if (lanState.mode !== 'host') return
+  const live = new Set()
+  for (const peer of lanState.peers) {
+    const nonce = `${peer.peerId}-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    live.add(peer.peerId)
+    latencyPending.set(peer.peerId, { nonce, at: nowMs() })
+    transportSend('_ping', { nonce }, peer.peerId)
+  }
+  for (const peerId of Object.keys(lanState.latencies)) {
+    if (!live.has(peerId)) delete lanState.latencies[peerId]
+  }
+}
+
+function probeLatency() {
+  if (lanState.mode === 'guest') pingHost()
+  else pingPeers()
+}
+
 function startLatencyProbe() {
   stopLatencyProbe()
-  pingHost()
-  latencyTimer = setInterval(pingHost, 4000)
+  probeLatency()
+  latencyTimer = setInterval(probeLatency, 4000)
 }
 
 function handleInternalMessage(data) {
   if (data.event === '_ping') {
     if (data.peerId) transportSend('_pong', data.payload, data.peerId)
+    else if (lanState.mode === 'guest') transportSend('_pong', data.payload)
     return true
   }
   if (data.event === '_pong') {
-    if (latencySentAt && data.payload?.nonce === latencyNonce) {
-      lanState.latency = Math.max(1, Math.round(nowMs() - latencySentAt))
-      latencySentAt = 0
+    const nonce = data.payload?.nonce
+    if (!nonce) return true
+    let matched = null
+    for (const [key, pending] of latencyPending) {
+      if (pending.nonce === nonce) {
+        matched = key
+        break
+      }
+    }
+    if (matched) {
+      const pending = latencyPending.get(matched)
+      const value = Math.max(1, Math.round(nowMs() - pending.at))
+      if (lanState.mode === 'host') lanState.latencies = { ...lanState.latencies, [matched]: value }
+      else lanState.latency = value
+      latencyPending.delete(matched)
     }
     return true
   }
@@ -136,6 +177,7 @@ function resetState() {
   lanState.spectator = false
   lanState.spectators = 0
   lanState.latency = null
+  lanState.latencies = {}
   lanState.error = ''
 }
 
