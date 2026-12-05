@@ -1,5 +1,6 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useFocusTrap } from '../lib/focus-trap'
 
 defineProps({
   title: { type: String, default: '' },
@@ -9,21 +10,18 @@ defineProps({
 })
 
 const emit = defineEmits(['close'])
+const cardRef = ref(null)
 
-function onKeydown(event) {
-  if (event.key === 'Escape') emit('close')
-}
+useFocusTrap(cardRef, { onEscape: () => emit('close') })
 
 let previousOverflow = ''
 
 onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
   previousOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
   document.body.style.overflow = previousOverflow
 })
 </script>
@@ -32,7 +30,7 @@ onBeforeUnmount(() => {
   <Teleport to="#app">
     <Transition name="modal" appear>
       <div class="modal-mask" @click.self="emit('close')">
-        <div class="modal-card" :class="{ 'is-compact': compact, 'is-wide': wide }" role="dialog" aria-modal="true" :aria-label="title">
+        <div ref="cardRef" class="modal-card" tabindex="-1" :class="{ 'is-compact': compact, 'is-wide': wide }" role="dialog" aria-modal="true" :aria-label="title">
           <div class="modal-head">
             <div>
               <span class="eyebrow">{{ eyebrow }}</span>

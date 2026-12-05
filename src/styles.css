@@ -1187,6 +1187,11 @@ html[data-allow-zoom='false'] body {
   outline-offset: 3px;
 }
 
+.modal-card:focus-visible,
+.result-card:focus-visible {
+  outline: none;
+}
+
 :where(button, a):focus:not(:focus-visible) {
   outline: none;
 }

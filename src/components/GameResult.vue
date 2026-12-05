@@ -1,7 +1,8 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { t } from '../lib/i18n'
 import { tapFeedback } from '../lib/haptics'
+import { useFocusTrap } from '../lib/focus-trap'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -13,7 +14,13 @@ const props = defineProps({
   homeLabel: { type: String, default: '' },
 })
 
-defineEmits(['restart', 'home'])
+const emit = defineEmits(['restart', 'home'])
+const cardRef = ref(null)
+
+useFocusTrap(cardRef, {
+  active: computed(() => props.show),
+  onEscape: () => emit('home'),
+})
 
 const primaryText = computed(() => props.primaryLabel || t('result.again'))
 const homeText = computed(() => props.homeLabel || t('result.home'))
@@ -37,7 +44,7 @@ watch(
   <Teleport to="#app">
     <Transition name="result" appear>
       <div v-if="show" class="result-mask">
-        <div class="result-card" :class="`tone-${tone}`" role="dialog" aria-modal="true" :aria-label="title">
+        <div ref="cardRef" class="result-card" tabindex="-1" :class="`tone-${tone}`" role="dialog" aria-modal="true" :aria-label="title">
           <div class="result-rays" aria-hidden="true"></div>
           <span v-for="n in 10" :key="n" class="spark" :style="{ '--i': n }" aria-hidden="true"></span>
 
