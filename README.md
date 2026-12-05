@@ -370,6 +370,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 补齐大厅跳棋、接龙、拼图三张封面；新增测试保证每个游戏都有封面分支
 - 贪吃蛇新增穿墙模式、随机障碍物、金色加速食物；玩法开关可随时切换并持久化
 - 麻将、斗地主桌面纹理与内阴影覆盖整块绿毡，手牌区和桌面之间不再出现分隔面板
+- 斗地主记牌器改为右上角浮层（可收起），托管移到底部提示/不要/出牌按钮旁
 
 ## 显示大小与长辈模式
 
@@ -442,10 +443,10 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.4.8-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.4.8-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.4.8-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
-| `release/Yijian-0.4.8-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
+| `release/Yijian-0.4.9-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.4.9-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.4.9-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.4.9-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 

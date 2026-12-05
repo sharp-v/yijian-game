@@ -18,6 +18,7 @@ import {
   passTurn,
   placeBid,
   playCards,
+  RANK_LABELS,
 } from '../games/doudizhu'
 import { recordPlay, recordResult } from '../lib/stats'
 import { useLan } from '../lib/lan'
@@ -47,6 +48,7 @@ const notice = ref('')
 const result = ref({ show: false, tone: 'win', title: '', subtitle: '' })
 const resultRecorded = ref(false)
 const roomBroken = ref(false)
+const showCounter = ref(true)
 const hintOptions = ref([])
 const hintIndex = ref(0)
 
@@ -99,6 +101,30 @@ const multiplier = computed(() => getMultiplier(game.value))
 const landlordRevealed = computed(() => game.value.landlord !== null)
 const currentName = computed(() => playerName(game.value.current))
 const lastPlay = computed(() => game.value.lastPlay)
+const counterItems = computed(() => {
+  const totals = {}
+  for (let rank = 3; rank <= 15; rank += 1) totals[rank] = 4
+  totals[16] = 1
+  totals[17] = 1
+  const seenIds = new Set([
+    ...hand.value.map((card) => card.id),
+    ...game.value.bottom.map((card) => card.id),
+    ...game.value.history
+      .filter((entry) => entry.type === 'play')
+      .flatMap((entry) => entry.cards.map((card) => card.id)),
+  ])
+  return Object.keys(totals)
+    .map(Number)
+    .sort((a, b) => b - a)
+    .map((rank) => ({
+      rank,
+      label: rank === 16 ? '小王' : rank === 17 ? '大王' : RANK_LABELS[rank],
+      count: Math.max(
+        0,
+        totals[rank] - [...seenIds].filter((id) => id.startsWith(`${rank}-`) || id === `joker-${rank === 16 ? 'small' : 'big'}`).length,
+      ),
+    }))
+})
 
 const selectedStatus = computed(() => {
   if (!selectedCards.value.length) return '选择手牌后点击出牌'
@@ -679,9 +705,6 @@ onBeforeUnmount(() => {
     <template #actions>
       <button v-if="!active" class="btn btn-sm" type="button" @click="openLan">联机面板</button>
       <button v-else class="btn btn-sm" type="button" @click="leaveOnline">退出联机</button>
-      <button v-if="active && role !== 'spectator'" class="btn btn-sm" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
-        {{ auto ? '取消托管' : '托管' }}
-      </button>
       <button v-if="active" class="btn btn-sm" type="button" @click="handleResultRestart">重新开局</button>
     </template>
 
@@ -725,6 +748,23 @@ onBeforeUnmount(() => {
                 <strong>{{ multiplier }}</strong>
               </div>
               <div v-else class="pot-badge muted"><span>叫分中</span></div>
+            </div>
+
+            <div class="counter-float" :class="{ collapsed: !showCounter }">
+              <button v-if="!showCounter" class="counter-reopen" type="button" @click="showCounter = true">
+                记牌器
+              </button>
+              <template v-else>
+                <div class="counter-head">
+                  <span>记牌器</span>
+                  <button type="button" @click="showCounter = false">收起</button>
+                </div>
+                <div class="counter-chips">
+                  <span v-for="item in counterItems" :key="item.rank" class="counter-chip" :class="{ empty: item.count === 0 }">
+                    {{ item.label }}<b>{{ item.count }}</b>
+                  </span>
+                </div>
+              </template>
             </div>
 
             <div class="seat seat-left" :class="{ active: phase === 'playing' && game.current === leftIndex && !game.winner }">
@@ -841,9 +881,14 @@ onBeforeUnmount(() => {
               />
             </div>
             <div v-if="role !== 'spectator'" class="hand-actions">
-              <button class="btn btn-sm hand-hint" type="button" :disabled="!myTurn" @click="hint">
-                提示
-              </button>
+              <div class="hand-tools">
+                <button class="btn btn-sm hand-hint" type="button" :disabled="!myTurn" @click="hint">
+                  提示
+                </button>
+                <button class="btn btn-sm auto-btn" :class="{ 'auto-on': auto }" type="button" @click="toggleAuto">
+                  {{ auto ? '取消托管' : '托管' }}
+                </button>
+              </div>
               <div class="main-actions">
                 <button class="btn pass-btn" type="button" :disabled="!canPass" @click="humanPass">不要</button>
                 <button class="btn btn-primary play-btn" type="button" :disabled="!canPlay" @click="humanPlay">
@@ -910,17 +955,6 @@ onBeforeUnmount(() => {
   </GameShell>
 
   <div class="mobile-game-config">
-    <button
-      class="mobile-auto-toggle"
-      :class="{ active: auto }"
-      type="button"
-      :aria-label="auto ? '取消托管' : '开启托管'"
-      :aria-pressed="auto"
-      :title="auto ? '取消托管' : '开启托管'"
-      @click="toggleAuto"
-    >
-      {{ auto ? '取消' : '托管' }}
-    </button>
     <button type="button" aria-label="联机配置" title="联机配置" @click="mobileConfigOpen = true">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.35" />
@@ -1515,6 +1549,81 @@ onBeforeUnmount(() => {
   padding: 17px 14px 14px;
 }
 
+.counter-float {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 8;
+  width: min(340px, 45%);
+  padding: 6px 8px;
+  border: 1px solid rgba(var(--gold-rgb), 0.18);
+  border-radius: 10px;
+  background: rgba(6, 18, 12, 0.62);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(8px);
+}
+
+.counter-float.collapsed {
+  width: auto;
+  padding: 4px 7px;
+}
+
+.counter-reopen {
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+  cursor: pointer;
+}
+
+.counter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--faint);
+  font-size: calc((8px) * var(--text-scale, 1));
+  letter-spacing: 0.08em;
+}
+
+.counter-head button {
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.counter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+  margin-top: 4px;
+}
+
+.counter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 24px;
+  padding: 1px 4px;
+  border: 1px solid rgba(var(--line-rgb), 0.08);
+  border-radius: 4px;
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+  justify-content: center;
+}
+
+.counter-chip b {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.counter-chip.empty {
+  opacity: 0.35;
+}
+
 .hand-head {
   display: flex;
   align-items: center;
@@ -1590,6 +1699,12 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 5px 1px;
+}
+
+.hand-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .main-actions {
@@ -1879,6 +1994,17 @@ onBeforeUnmount(() => {
   .hand-actions {
     margin-top: 3px;
     padding-top: 3px;
+  }
+
+  .counter-float {
+    top: 6px;
+    right: 8px;
+    width: 300px;
+    padding: 4px 6px;
+  }
+
+  .counter-chips {
+    gap: 2px 3px;
   }
 
   .play-layout {
