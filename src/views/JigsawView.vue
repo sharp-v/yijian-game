@@ -5,7 +5,6 @@ import GameResult from '../components/GameResult.vue'
 import {
   JIGSAW_SIZES,
   PUZZLE_IMAGE,
-  createSolvedJigsaw,
   isJigsawSolved,
   jigsawProgress,
   puzzleTileOffset,
@@ -21,7 +20,7 @@ defineEmits(['back'])
 
 const BEST_KEY = 'yijian.jigsaw.best.v1'
 const size = ref(3)
-const tiles = ref(createSolvedJigsaw(3))
+const tiles = ref(shuffleJigsaw(3))
 const firstPick = ref(null)
 const moves = ref(0)
 const seconds = ref(0)
