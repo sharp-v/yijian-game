@@ -440,6 +440,7 @@ npm run dist       # 需要 electron-builder
 | `release/Yijian-0.4.3-Setup.exe` | Windows NSIS 安装包 |
 | `release/Yijian-0.4.3-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
 | `release/Yijian-0.4.3-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.4.3-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 

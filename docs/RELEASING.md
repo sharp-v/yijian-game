@@ -64,6 +64,22 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 - 状态通常是 `UnknownError`，因为根证书不受信任
 - 不要把自签名包当作正式发布；正式发布必须换成 CA 证书
 
+## Android 开发 release 签名验证
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\scripts\dev-android-release.ps1
+```
+
+脚本会：
+
+- 在 `.cache/dev-release.keystore` 生成开发 release keystore
+- 设置 `YIJIAN_RELEASE_*` 环境变量
+- 执行 `gradlew assembleRelease`
+- 用 `apksigner` 验证证书
+
+验证通过后会打印 `CN=Yijian Dev Release` 和证书 SHA-256。这个 APK 仅用于验证签名链路，正式发布必须替换为用户自己的 release keystore。
+
 ## 发布检查清单
 
 - [ ] `npm test` 通过
