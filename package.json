@@ -1,6 +1,6 @@
 {
   "name": "yijian-game-hall",
-  "version": "0.7.13",
+  "version": "0.7.14",
   "description": "弈间 · 单机游戏合集（Electron + Vue 3，支持 PC / 手机局域网联机、三人斗地主与四人麻将）",
   "private": true,
   "type": "module",

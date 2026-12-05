@@ -1,4 +1,4 @@
-const FALLBACK_VERSION = '0.7.13'
+const FALLBACK_VERSION = '0.7.14'
 
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : FALLBACK_VERSION
 export const RELEASE_REPO = 'sharp-v/yijian-game'

@@ -1131,6 +1131,38 @@ html[data-allow-zoom='false'] body {
   .xq-piece:active .xq-piece-disc {
     stroke-width: 6;
   }
+
+  .back-link {
+    min-height: 34px;
+    padding: 0 10px;
+  }
+
+  .c4-modes button,
+  .rv-modes button,
+  .ttt-modes button,
+  .chess-mode button,
+  .checkers-levels button {
+    min-width: 44px;
+    min-height: 30px;
+  }
+
+  .difficulty-pills button {
+    min-width: 42px;
+    min-height: 30px;
+  }
+
+  .snake-modebar button {
+    min-height: 28px;
+    padding: 4px 8px;
+  }
+
+  .counter-head button,
+  .counter-reopen {
+    min-width: 32px;
+    min-height: 22px;
+    padding: 4px 3px;
+    text-align: center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
