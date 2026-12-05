@@ -68,6 +68,9 @@
       "electron/**/*",
       "build/icon-256.png",
       "node_modules/ws/**/*",
+      "!node_modules/@capacitor/**",
+      "!**/android/build/**",
+      "!**/android/.gradle/**",
       "package.json"
     ],
     "win": {
