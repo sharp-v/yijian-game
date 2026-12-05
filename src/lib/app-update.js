@@ -1,4 +1,4 @@
-const FALLBACK_VERSION = '0.4.1'
+const FALLBACK_VERSION = '0.4.2'
 
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : FALLBACK_VERSION
 export const RELEASE_REPO = 'sharp-v/yijian-game'
@@ -46,6 +46,28 @@ export function selectWindowsUpdateAsset(assets = []) {
     /^Yijian-.*-Setup\.exe$/i.test(asset?.name || '')
     && /^https:\/\/(github\.com|objects\.githubusercontent\.com)\//i.test(asset?.url || ''),
   ) || null
+}
+
+export function selectChecksumAsset(assets = []) {
+  if (!Array.isArray(assets)) return null
+  return assets.find((asset) =>
+    /^SHA256SUMS-.*\.txt$/i.test(asset?.name || '')
+    && /^https:\/\/(github\.com|objects\.githubusercontent\.com)\//i.test(asset?.url || ''),
+  ) || null
+}
+
+export function parseChecksumFile(text = '') {
+  const entries = new Map()
+  for (const line of String(text).split(/\r?\n/)) {
+    const match = line.trim().match(/^([a-f0-9]{64})\s+\*?(.+)$/i)
+    if (!match) continue
+    entries.set(match[2].trim(), match[1].toLowerCase())
+  }
+  return entries
+}
+
+export function checksumForFile(text, fileName) {
+  return parseChecksumFile(text).get(String(fileName || '')) || null
 }
 
 export function isAllowedUpdateUrl(url) {
@@ -121,15 +143,22 @@ export async function currentAppVersion() {
   return APP_VERSION
 }
 
-export async function downloadAppUpdate(asset) {
+export async function downloadAppUpdate(asset, checksumAsset = null) {
   if (!asset || !isAllowedUpdateUrl(asset.url)) {
     return { ok: false, error: '更新地址不受信任' }
+  }
+  if (checksumAsset && !isAllowedUpdateUrl(checksumAsset.url)) {
+    return { ok: false, error: '校验文件地址不受信任' }
   }
   if (typeof window === 'undefined' || typeof window.yijian?.downloadUpdate !== 'function') {
     return { ok: false, error: '当前环境不支持自动下载，请打开下载页手动安装' }
   }
   try {
-    return await window.yijian.downloadUpdate({ url: asset.url, name: asset.name })
+    return await window.yijian.downloadUpdate({
+      url: asset.url,
+      name: asset.name,
+      checksumUrl: checksumAsset?.url || '',
+    })
   } catch {
     return { ok: false, error: '下载更新失败' }
   }

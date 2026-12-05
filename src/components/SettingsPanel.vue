@@ -5,7 +5,7 @@ import { audio, setMusicVolume, setSfxVolume, toggleAudio, toggleMusic, sfx } fr
 import { displayState, resetDisplay, setAllowZoom, setAutoFullscreen, setGamepad, setTextScale, setUiScale, TEXT_SCALES, UI_SCALES } from '../lib/display'
 import { localeState, setLocale, t } from '../lib/i18n'
 import { loadNickname, saveNickname } from '../lib/nickname'
-import { APP_VERSION, currentAppVersion, checkAppUpdate, downloadAppUpdate, installAppUpdate, selectWindowsUpdateAsset } from '../lib/app-update'
+import { APP_VERSION, currentAppVersion, checkAppUpdate, downloadAppUpdate, installAppUpdate, selectChecksumAsset, selectWindowsUpdateAsset } from '../lib/app-update'
 
 const open = ref(false)
 const nicknameDraft = ref(loadNickname())
@@ -42,14 +42,16 @@ async function checkUpdate() {
   }
   if (result.hasUpdate) {
     const asset = selectWindowsUpdateAsset(result.release.assets)
+    const checksum = selectChecksumAsset(result.release.assets)
     updateState.value = {
       kind: 'update',
       message: `${t('settings.newVersion')} ${result.latest}`,
       url: result.url,
       asset,
+      checksum,
     }
   } else {
-    updateState.value = { kind: 'latest', message: t('settings.latest'), url: result.url, asset: null }
+    updateState.value = { kind: 'latest', message: t('settings.latest'), url: result.url, asset: null, checksum: null }
   }
 }
 
@@ -60,7 +62,7 @@ async function downloadUpdate() {
   downloading.value = true
   updatePercent.value = 0
   updateState.value = { ...updateState.value, message: t('settings.downloading') }
-  const result = await downloadAppUpdate(updateState.value.asset)
+  const result = await downloadAppUpdate(updateState.value.asset, updateState.value.checksum)
   downloading.value = false
   if (!result.ok) {
     updateState.value = { ...updateState.value, message: result.error }
@@ -68,7 +70,10 @@ async function downloadUpdate() {
   }
   updatePath.value = result.path
   updatePercent.value = 100
-  updateState.value = { ...updateState.value, message: t('settings.downloaded') }
+  updateState.value = {
+    ...updateState.value,
+    message: result.verified ? t('settings.downloadedVerified') : t('settings.downloaded'),
+  }
 }
 
 async function installUpdate() {

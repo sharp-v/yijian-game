@@ -2,10 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   checkAppUpdate,
+  checksumForFile,
   compareVersions,
   isAllowedUpdateUrl,
   normalizeRelease,
+  parseChecksumFile,
   parseVersion,
+  selectChecksumAsset,
   selectWindowsUpdateAsset,
 } from '../src/lib/app-update.js'
 
@@ -67,4 +70,23 @@ test('update assets are filtered to trusted Windows installers', () => {
   assert.equal(isAllowedUpdateUrl(setup.url), true)
   assert.equal(isAllowedUpdateUrl('https://evil.example.com/Yijian-0.3.6-Setup.exe'), false)
   assert.equal(isAllowedUpdateUrl('http://github.com/x'), false)
+})
+
+test('checksum files are parsed and selected', () => {
+  const text = [
+    'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  Yijian-0.4.2-Setup.exe',
+    'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *Yijian-0.4.2-Portable.zip',
+    'not-a-checksum  file.exe',
+  ].join('\r\n')
+  const entries = parseChecksumFile(text)
+  assert.equal(entries.size, 2)
+  assert.equal(checksumForFile(text, 'Yijian-0.4.2-Setup.exe'), 'a'.repeat(64))
+  assert.equal(checksumForFile(text, 'Yijian-0.4.2-Portable.zip'), 'b'.repeat(64))
+  assert.equal(checksumForFile(text, 'missing.exe'), null)
+  const asset = selectChecksumAsset([
+    { name: 'Yijian-0.4.2-Setup.exe', url: 'https://github.com/x/Yijian-0.4.2-Setup.exe' },
+    { name: 'SHA256SUMS-0.4.2.txt', url: 'https://github.com/x/SHA256SUMS-0.4.2.txt' },
+  ])
+  assert.equal(asset.name, 'SHA256SUMS-0.4.2.txt')
+  assert.equal(selectChecksumAsset([{ name: 'SHA256SUMS.txt', url: 'https://evil.example/x' }]), null)
 })

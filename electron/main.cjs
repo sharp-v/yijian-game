@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, shell } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const https = require('node:https')
+const crypto = require('node:crypto')
 const { pathToFileURL } = require('node:url')
 const { LanService } = require('./lan-service.cjs')
 
@@ -22,6 +23,71 @@ function fromAppWindow(event) {
 
 function isAllowedUpdateUrl(url) {
   return /^https:\/\/(github\.com|objects\.githubusercontent\.com)\//i.test(String(url || ''))
+}
+
+function fetchText(url, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    if (!isAllowedUpdateUrl(url)) {
+      reject(new Error('不信任的校验地址'))
+      return
+    }
+    if (redirects > 5) {
+      reject(new Error('校验文件重定向过多'))
+      return
+    }
+    const request = https.get(url, {
+      headers: { 'User-Agent': 'Yijian-Game-Hall', Accept: 'text/plain' },
+      timeout: 20000,
+    }, (response) => {
+      if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
+        const location = response.headers.location
+        response.resume()
+        if (!location) {
+          reject(new Error('校验地址无效'))
+          return
+        }
+        fetchText(new URL(location, url).href, redirects + 1).then(resolve, reject)
+        return
+      }
+      if (response.statusCode !== 200) {
+        response.resume()
+        reject(new Error(`校验文件下载失败：HTTP ${response.statusCode}`))
+        return
+      }
+      const chunks = []
+      let size = 0
+      response.on('data', (chunk) => {
+        size += chunk.length
+        if (size > 256 * 1024) {
+          request.destroy()
+          reject(new Error('校验文件过大'))
+          return
+        }
+        chunks.push(chunk)
+      })
+      response.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    })
+    request.on('timeout', () => request.destroy(new Error('校验文件读取超时')))
+    request.on('error', reject)
+  })
+}
+
+function expectedChecksum(text, fileName) {
+  for (const line of String(text).split(/\r?\n/)) {
+    const match = line.trim().match(/^([a-f0-9]{64})\s+\*?(.+)$/i)
+    if (match && match[2].trim() === fileName) return match[1].toLowerCase()
+  }
+  return null
+}
+
+function sha256File(filePath) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256')
+    const stream = fs.createReadStream(filePath)
+    stream.on('data', (chunk) => hash.update(chunk))
+    stream.on('end', () => resolve(hash.digest('hex')))
+    stream.on('error', reject)
+  })
 }
 
 function downloadUpdate(url, destination, redirects = 0, onProgress = null) {
@@ -221,13 +287,29 @@ ipcMain.handle('app:download-update', async (event, options) => {
   const destination = path.join(app.getPath('temp'), name)
   try {
     await fs.promises.rm(destination, { force: true })
+    let expected = null
+    const checksumUrl = String(options?.checksumUrl || '')
+    if (checksumUrl) {
+      if (!isAllowedUpdateUrl(checksumUrl)) return { ok: false, error: '校验地址不受信任' }
+      const checksumText = await fetchText(checksumUrl)
+      expected = expectedChecksum(checksumText, name)
+      if (!expected) return { ok: false, error: '校验文件中没有该安装包' }
+    }
     const result = await downloadUpdate(url, destination, 0, (received, total) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('app:update-progress', { received, total })
       }
     })
-    return { ok: true, path: result.path, size: result.size, name }
+    if (expected) {
+      const actual = await sha256File(result.path)
+      if (actual !== expected) {
+        await fs.promises.rm(destination, { force: true })
+        return { ok: false, error: 'SHA256 校验失败，已删除下载文件' }
+      }
+    }
+    return { ok: true, path: result.path, size: result.size, name, verified: Boolean(expected) }
   } catch (error) {
+    await fs.promises.rm(destination, { force: true }).catch(() => {})
     return { ok: false, error: error?.message || '下载更新失败' }
   }
 })
