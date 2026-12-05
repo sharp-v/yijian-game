@@ -328,6 +328,8 @@ export const gameEnglish = {
     rules: [
       'Move with A/D or the arrow keys, jump with W/Up, shoot with Space and pause with P.',
       'Enemies arrive from both sides and advance on you. A hit costs one life.',
+      'Level 2 adds heavy and fast troopers; level 3 adds a boss with a three-way spread shot.',
+      'Heavy troopers and the boss can drop life or rapid-fire pickups.',
       'Run out of lives and the run ends; clear every enemy to advance through 3 levels.',
     ],
   },

@@ -64,3 +64,38 @@ test('run-gun enemy bullet costs a life', () => {
   stepRunGun(state, {}, 1 / 60)
   assert.equal(state.player.lives, 2)
 })
+
+test('run-gun level 3 includes a boss', () => {
+  const state = createRunGun({ level: 3 })
+  const boss = state.enemies.find((enemy) => enemy.boss)
+  assert.ok(boss)
+  assert.equal(boss.hp, 16)
+  assert.equal(boss.maxHp, 16)
+})
+
+test('run-gun pickups restore life and grant rapid fire', () => {
+  const state = running()
+  state.player.lives = 2
+  state.pickups = [{
+    x: state.player.x,
+    y: state.player.y,
+    w: 16,
+    h: 16,
+    type: 'life',
+    ttl: 5,
+  }]
+  stepRunGun(state, {}, 0.01)
+  assert.equal(state.player.lives, 3)
+  assert.equal(state.pickups.length, 0)
+
+  state.pickups = [{
+    x: state.player.x,
+    y: state.player.y,
+    w: 16,
+    h: 16,
+    type: 'rapid',
+    ttl: 5,
+  }]
+  stepRunGun(state, {}, 0.01)
+  assert.ok(state.player.rapid > 0)
+})

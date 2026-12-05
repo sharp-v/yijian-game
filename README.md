@@ -270,7 +270,7 @@ npm run vscode:package
 安装：
 
 ```bash
-code --install-extension release/Yijian-0.7.4.vsix
+code --install-extension release/Yijian-0.7.5.vsix
 ```
 
 然后在命令面板执行 **“弈间: 打开游戏厅”**。扩展会在 `127.0.0.1` 启动仅本机可访问的静态服务器，并通过 VS Code Simple Browser 打开游戏。
@@ -423,6 +423,7 @@ code --install-extension release/Yijian-0.7.4.vsix
 - 麻将新增「提示」推荐弃牌、已现/生张/绝张标记；斗地主提示显示候选序号，支持 Enter/Esc
 - 修复四川麻将定缺未打完时仍可吃碰的规则漏洞；AI 听牌后不再乱副露；斗地主 AI 减少拆对子
 - 斗地主 / 麻将支持 H 键提示；麻将结算面板显示番型明细
+- 丛林突击新增重甲兵、快速兵、第三关三向弹 Boss、生命/速射掉落
 
 ## 显示大小与长辈模式
 
@@ -503,12 +504,12 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.7.4-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.7.4-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.7.4-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
-| `release/Yijian-0.7.4-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
-| `release/Yijian-0.7.4-Web.zip` | 浏览器静态站点包 |
-| `release/Yijian-0.7.4.vsix` | VS Code 扩展包 |
+| `release/Yijian-0.7.5-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.7.5-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.7.5-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.7.5-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
+| `release/Yijian-0.7.5-Web.zip` | 浏览器静态站点包 |
+| `release/Yijian-0.7.5.vsix` | VS Code 扩展包 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
@@ -530,7 +531,7 @@ Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；�
 npm test
 ```
 
-目前包含 **136 个规则 / 网络测试**：
+目前包含 **138 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。

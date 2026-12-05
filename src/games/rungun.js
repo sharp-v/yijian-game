@@ -33,7 +33,7 @@ const PLATFORMS = [
 ]
 
 export function createRunGun({ level = 1 } = {}) {
-  return {
+  const state = {
     level,
     score: 0,
     kills: 0,
@@ -50,11 +50,30 @@ export function createRunGun({ level = 1 } = {}) {
       cooldown: 0,
       lives: 3,
       invulnerable: 0,
+      rapid: 0,
     },
     enemies: [],
     bullets: [],
+    pickups: [],
     spawnTimer: 0.7,
     enemiesToSpawn: 3 + level * 2,
+  }
+  if (level >= 3) state.enemies.push(makeBoss())
+  return state
+}
+
+function makeBoss() {
+  return {
+    ...box(RUN_WIDTH - 96, RUN_GROUND - 50, 42, 50),
+    vy: 0,
+    onGround: true,
+    dir: -1,
+    cooldown: 1.1,
+    hp: 16,
+    maxHp: 16,
+    speed: 18,
+    boss: true,
+    id: id(),
   }
 }
 
@@ -62,13 +81,27 @@ function spawnEnemy(state) {
   if (state.enemiesToSpawn <= 0) return
   const fromLeft = Math.random() < 0.3
   const x = fromLeft ? 20 : RUN_WIDTH - 44
+  const roll = Math.random()
+  let type = 'grunt'
+  if (state.level >= 2 && roll < 0.28) type = 'heavy'
+  else if (state.level >= 2 && roll < 0.46) type = 'scout'
+  const config = type === 'heavy'
+    ? { w: 26, h: 32, hp: 3, speed: 30, score: 240, color: '#b46a5a' }
+    : type === 'scout'
+      ? { w: 16, h: 24, hp: 1, speed: 68, score: 150, color: '#e8b078' }
+      : { w: 20, h: 28, hp: 1, speed: 42, score: 100, color: '#e08f78' }
   state.enemies.push({
-    ...box(x, RUN_GROUND - 28, 20, 28),
+    ...box(x, RUN_GROUND - config.h, config.w, config.h),
     vy: 0,
     onGround: true,
     dir: fromLeft ? 1 : -1,
     cooldown: 0.8 + Math.random() * 0.8,
-    hp: 1,
+    hp: config.hp,
+    maxHp: config.hp,
+    speed: config.speed,
+    score: config.score,
+    color: config.color,
+    type,
     id: id(),
   })
   state.enemiesToSpawn -= 1
@@ -110,11 +143,50 @@ function spawnBullet(state, owner, entity, dirX, dirY) {
   })
 }
 
+function spawnAimedBullet(state, owner, entity, dx, dy) {
+  const speed = owner === 'player' ? 430 : 210
+  const length = Math.hypot(dx, dy) || 1
+  state.bullets.push({
+    id: id(),
+    owner,
+    x: entity.x + entity.w / 2 - 2,
+    y: entity.y + 10,
+    w: 5,
+    h: 5,
+    vx: (dx / length) * speed,
+    vy: (dy / length) * speed,
+  })
+}
+
 function shoot(state) {
   if (state.player.cooldown > 0 || state.status !== 'running') return
   const aimUp = state.player.aimUp
   spawnBullet(state, 'player', state.player, aimUp ? 0 : state.player.dir, aimUp ? -1 : 0)
-  state.player.cooldown = PLAYER_COOLDOWN
+  state.player.cooldown = state.player.rapid > 0 ? 0.1 : PLAYER_COOLDOWN
+}
+
+function spawnPickup(state, enemy, rng) {
+  const type = enemy.boss ? 'life' : rng() < 0.5 ? 'life' : 'rapid'
+  state.pickups.push({
+    ...box(enemy.x + enemy.w / 2 - 8, enemy.y + enemy.h / 2 - 8, 16, 16),
+    type,
+    ttl: 10,
+    id: id(),
+  })
+}
+
+function updatePickups(state, dt) {
+  for (const pickup of state.pickups) {
+    pickup.ttl -= dt
+    if (pickup.ttl <= 0) pickup.dead = true
+    else if (overlap(pickup, state.player)) {
+      if (pickup.type === 'life') state.player.lives = Math.min(5, state.player.lives + 1)
+      else state.player.rapid = 6
+      state.score += 25
+      pickup.dead = true
+    }
+  }
+  state.pickups = state.pickups.filter((pickup) => !pickup.dead)
 }
 
 function hurtPlayer(state) {
@@ -147,7 +219,10 @@ function applyBullets(state) {
         if (enemy.hp <= 0) {
           state.enemies = state.enemies.filter((item) => item !== enemy)
           state.kills += 1
-          state.score += 100
+          state.score += enemy.boss ? 900 : enemy.score ?? 100
+          if (enemy.boss || (enemy.type === 'heavy' && Math.random() < 0.45)) {
+            spawnPickup(state, enemy, Math.random)
+          }
         }
       }
     } else if (overlap(bullet, state.player)) {
@@ -176,24 +251,33 @@ export function stepRunGun(state, input = {}, dt = 1 / 60, rng = Math.random) {
   moveWithPlatforms(state, player, 0, player.vy * state.dt)
   player.cooldown = Math.max(0, player.cooldown - state.dt)
   player.invulnerable = Math.max(0, player.invulnerable - state.dt)
+  player.rapid = Math.max(0, player.rapid - state.dt)
   if (input.shoot) shoot(state)
 
   for (const enemy of state.enemies) {
     enemy.vy += GRAVITY * state.dt
     moveWithPlatforms(state, enemy, 0, enemy.vy * state.dt)
     const dx = player.x - enemy.x
-    if (Math.abs(dx) > 60) {
+    if (Math.abs(dx) > (enemy.boss ? 150 : 60)) {
       enemy.dir = Math.sign(dx) || enemy.dir
-      moveWithPlatforms(state, enemy, enemy.dir * 42 * state.dt, 0)
+      moveWithPlatforms(state, enemy, enemy.dir * (enemy.speed ?? 42) * state.dt, 0)
     }
     enemy.cooldown -= state.dt
     if (enemy.cooldown <= 0 && Math.abs(dx) < 620) {
-      spawnBullet(state, 'enemy', enemy, enemy.dir, 0)
-      enemy.cooldown = ENEMY_COOLDOWN + rng() * 0.8
+      if (enemy.boss) {
+        spawnAimedBullet(state, 'enemy', enemy, -0.45, 1)
+        spawnAimedBullet(state, 'enemy', enemy, 0, 1)
+        spawnAimedBullet(state, 'enemy', enemy, 0.45, 1)
+        enemy.cooldown = 1.6
+      } else {
+        spawnBullet(state, 'enemy', enemy, enemy.dir, 0)
+        enemy.cooldown = ENEMY_COOLDOWN + rng() * 0.8
+      }
     }
     if (overlap(enemy, player)) hurtPlayer(state)
   }
   applyBullets(state)
+  updatePickups(state, state.dt)
 
   state.spawnTimer -= state.dt
   if (state.spawnTimer <= 0 && state.enemiesToSpawn > 0 && state.enemies.length < 4 + state.level) {

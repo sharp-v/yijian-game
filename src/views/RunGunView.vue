@@ -32,6 +32,8 @@ const status = computed(() => state.value.status)
 const score = computed(() => state.value.score)
 const lives = computed(() => state.value.player.lives)
 const level = computed(() => state.value.level)
+const boss = computed(() => state.value.enemies.find((enemy) => enemy.boss) ?? null)
+const powerLabel = computed(() => (state.value.player.rapid > 0 ? `速射 ${Math.ceil(state.value.player.rapid)}s` : ''))
 const resultLines = computed(() => [
   { label: '本局得分', value: String(state.value.score) },
   { label: '最高分', value: String(best.value) },
@@ -176,12 +178,47 @@ function draw() {
   for (const enemy of state.value.enemies) {
     const ex = enemy.x * scale
     const ey = enemy.y * scale
-    context.fillStyle = '#e08f78'
-    context.fillRect(ex + 3 * scale, ey + 4 * scale, 12 * scale, 22 * scale)
+    const color = enemy.color ?? '#e08f78'
+    context.fillStyle = color
+    context.fillRect(ex + 3 * scale, ey + 4 * scale, Math.max(10, enemy.w - 8) * scale, (enemy.h - 6) * scale)
     context.fillStyle = '#f5c6a8'
-    context.fillRect(ex + 5 * scale, ey, 8 * scale, 8 * scale)
+    context.fillRect(ex + (enemy.w / 2 - 4) * scale, ey, 8 * scale, 8 * scale)
     context.fillStyle = '#6d3e32'
-    context.fillRect(ex + (enemy.dir > 0 ? 15 : -6) * scale, ey + 10 * scale, 9 * scale, 3 * scale)
+    context.fillRect(ex + (enemy.dir > 0 ? enemy.w - 6 : -6) * scale, ey + 10 * scale, 9 * scale, 3 * scale)
+    if (enemy.boss) {
+      context.strokeStyle = 'rgba(240, 160, 142, 0.65)'
+      context.strokeRect(ex, ey, enemy.w * scale, enemy.h * scale)
+    }
+  }
+
+  for (const pickup of state.value.pickups) {
+    const x = (pickup.x + pickup.w / 2) * scale
+    const y = (pickup.y + pickup.h / 2) * scale
+    const color = pickup.type === 'life' ? '#8fd694' : '#e5a563'
+    context.fillStyle = 'rgba(8, 19, 13, 0.85)'
+    context.strokeStyle = color
+    context.lineWidth = 2
+    context.beginPath()
+    context.arc(x, y, Math.max(6, 9 * scale), 0, Math.PI * 2)
+    context.fill()
+    context.stroke()
+    context.fillStyle = color
+    context.font = `700 ${Math.max(10, 12 * scale)}px ui-monospace, monospace`
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    context.fillText(pickup.type === 'life' ? '+' : '⚡', x, y)
+  }
+
+  if (boss.value) {
+    const width = boardPx * 0.34
+    const x = boardPx / 2 - width / 2
+    const y = 10 * scale
+    context.fillStyle = 'rgba(8, 19, 13, 0.78)'
+    context.fillRect(x, y, width, 8)
+    context.fillStyle = '#e08f78'
+    context.fillRect(x, y, width * Math.max(0, boss.value.hp / boss.value.maxHp), 8)
+    context.strokeStyle = 'rgba(240, 160, 142, 0.6)'
+    context.strokeRect(x, y, width, 8)
   }
 
   for (const bullet of state.value.bullets) {
@@ -251,7 +288,7 @@ onBeforeUnmount(() => {
         <div class="rungun-topline">
           <span class="status-dot" :class="{ thinking: status === 'running' }"></span>
           <strong>{{ status === 'running' ? '突进中' : status === 'paused' ? '已暂停' : status === 'ready' ? '等待开始' : '本局结束' }}</strong>
-          <span class="rungun-meta">得分 {{ score }} · 生命 {{ lives }} · 第 {{ level }} 关</span>
+          <span class="rungun-meta">得分 {{ score }} · 生命 {{ lives }} · 第 {{ level }} 关{{ powerLabel ? ' · ' + powerLabel : '' }}</span>
         </div>
 
         <div ref="stageRef" class="rungun-stage">
@@ -289,11 +326,14 @@ onBeforeUnmount(() => {
           <div class="side-row"><span class="label">得分</span><span class="value">{{ score }}</span></div>
           <div class="side-row"><span class="label">击倒</span><span class="value">{{ state.kills }}</span></div>
           <div class="side-row"><span class="label">生命</span><span class="value">{{ lives }}</span></div>
+          <div v-if="boss" class="side-row"><span class="label">Boss</span><span class="value">{{ boss.hp }} / {{ boss.maxHp }}</span></div>
+          <div v-if="powerLabel" class="side-row"><span class="label">道具</span><span class="value">{{ powerLabel }}</span></div>
         </div>
         <div class="side-card">
           <div class="side-card-title"><span>玩法</span><span>HOW TO</span></div>
           <p class="tip">左右移动、跳跃躲避子弹，空格 / 射击键开火。</p>
           <p class="tip">敌兵会从两侧出现并逼近。中弹会损失一条命，三条命耗尽结束。</p>
+          <p class="tip">第二关出现重甲兵和快速兵；第三关 Boss 发射三向弹。击倒重甲/Boss 会掉落生命或速射。</p>
         </div>
       </aside>
     </div>
