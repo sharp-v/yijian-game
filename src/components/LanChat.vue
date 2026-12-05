@@ -7,12 +7,20 @@ const open = ref(false)
 const draft = ref('')
 const messages = ref([])
 const listRef = ref(null)
+const connected = ref(true)
 const seen = new Set()
 let offMessage = null
+let offClosed = null
 let lastSent = 0
 
 const visible = computed(() => Boolean(lanState.mode))
-const canSend = computed(() => draft.value.trim().length > 0 && draft.value.trim().length <= 60)
+const canSend = computed(() => connected.value && draft.value.trim().length > 0 && draft.value.trim().length <= 60)
+const sessionText = computed(() => {
+  if (!connected.value) return '连接已断开'
+  const role = lanState.mode === 'host' ? '房主' : lanState.spectator ? '观战' : '玩家'
+  const players = lanState.mode === 'guest' && lanState.spectator ? lanState.peers.length : lanState.peers.length + 1
+  return `${role} · ${players} 人 · 房间 ${lanState.roomId || '----'}`
+})
 const quick = ['好棋', '漂亮', '快点', '再来一局', 'GG', '👍']
 
 function messageId() {
@@ -39,6 +47,7 @@ function pushMessage(payload) {
 }
 
 async function send(text) {
+  if (!connected.value) return
   const body = String(text ?? '').trim().slice(0, 60)
   if (!body) return
   const now = Date.now()
@@ -67,12 +76,31 @@ function handleMessage(payload) {
   if (lanState.mode === 'host') lan.send('chat', payload.payload)
 }
 
+function pushSystem(text) {
+  messages.value.push({
+    id: `system-${Date.now()}`,
+    text,
+    name: '系统',
+    mine: false,
+    system: true,
+  })
+  if (messages.value.length > 8) messages.value.shift()
+}
+
+function handleClosed() {
+  if (!connected.value) return
+  connected.value = false
+  pushSystem('与房主的连接已断开')
+}
+
 onMounted(() => {
   offMessage = lan.onMessage(handleMessage)
+  offClosed = lan.onClosed(handleClosed)
 })
 
 onBeforeUnmount(() => {
   offMessage?.()
+  offClosed?.()
 })
 </script>
 
@@ -86,24 +114,25 @@ onBeforeUnmount(() => {
     <div v-if="open" class="lan-chat-panel">
       <div class="lan-chat-head">
         <span>联机聊天</span>
-        <span>LAN</span>
+        <span>{{ sessionText }}</span>
       </div>
       <div ref="listRef" class="lan-chat-list">
         <p v-if="!messages.length" class="lan-chat-empty">发个快捷消息，或在下面输入。</p>
-        <div v-for="message in messages" :key="message.id" class="lan-chat-message" :class="{ mine: message.mine }">
+        <div v-for="message in messages" :key="message.id" class="lan-chat-message" :class="{ mine: message.mine, system: message.system }">
           <span class="lan-chat-name">{{ message.mine ? '你' : message.name }}</span>
           <span class="lan-chat-text">{{ message.text }}</span>
         </div>
       </div>
       <div class="lan-chat-quick">
-        <button v-for="text in quick" :key="text" type="button" @click="send(text)">{{ text }}</button>
+        <button v-for="text in quick" :key="text" type="button" :disabled="!connected" @click="send(text)">{{ text }}</button>
       </div>
       <div class="lan-chat-input">
         <input
           v-model="draft"
           maxlength="60"
           type="text"
-          placeholder="输入消息…"
+          :disabled="!connected"
+          :placeholder="connected ? '输入消息…' : '连接已断开'"
           @keydown="onKey"
         />
         <button type="button" :disabled="!canSend" @click="send(draft)">发送</button>
@@ -166,13 +195,26 @@ onBeforeUnmount(() => {
 
 .lan-chat-head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 9px 11px;
   border-bottom: 1px solid rgba(var(--line-rgb), 0.12);
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: calc((8px) * var(--text-scale, 1));
   letter-spacing: 0.12em;
+}
+
+.lan-chat-head span:last-child {
+  max-width: 72%;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-body, inherit);
+  letter-spacing: 0;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lan-chat-list {
@@ -200,8 +242,10 @@ onBeforeUnmount(() => {
 }
 
 .lan-chat-message.mine { color: var(--gold); }
+.lan-chat-message.system { color: var(--faint); font-size: calc((9px) * var(--text-scale, 1)); }
 .lan-chat-name { flex: 0 0 auto; color: var(--faint); }
 .lan-chat-message.mine .lan-chat-name { color: var(--gold); opacity: 0.75; }
+.lan-chat-message.system .lan-chat-name { color: #d98b72; }
 .lan-chat-text { word-break: break-word; }
 
 .lan-chat-quick {
@@ -223,6 +267,7 @@ onBeforeUnmount(() => {
 }
 
 .lan-chat-quick button:hover { color: var(--gold); border-color: rgba(var(--gold-rgb), 0.3); }
+.lan-chat-quick button:disabled { opacity: 0.35; cursor: default; }
 
 .lan-chat-input {
   display: flex;
@@ -244,6 +289,7 @@ onBeforeUnmount(() => {
 }
 
 .lan-chat-input input:focus { border-color: rgba(var(--gold-rgb), 0.35); }
+.lan-chat-input input:disabled { opacity: 0.55; }
 
 .lan-chat-input button {
   height: 28px;
