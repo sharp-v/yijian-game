@@ -59,8 +59,21 @@ function makeWalls(level) {
   return walls
 }
 
-export function createTankGame({ level = 1 } = {}) {
+function makeBoss() {
   return {
+    ...rect(TANK_ARENA / 2 - 20, 18, 40, 40),
+    dir: 'down',
+    cooldown: 1.2,
+    hp: 12,
+    maxHp: 12,
+    speed: 34,
+    boss: true,
+    id: id(),
+  }
+}
+
+export function createTankGame({ level = 1 } = {}) {
+  const state = {
     arena: TANK_ARENA,
     level,
     score: 0,
@@ -72,28 +85,39 @@ export function createTankGame({ level = 1 } = {}) {
       cooldown: 0,
       lives: PLAYER_LIVES,
       invulnerable: 0,
+      rapid: 0,
+      shield: 0,
     },
     enemies: [],
     bullets: [],
+    pickups: [],
     walls: makeWalls(level),
-    base: { ...rect(TANK_ARENA / 2 - 22, 604, 44, 28), hp: BASE_HP },
+    base: { ...rect(TANK_ARENA / 2 - 22, 604, 44, 28), hp: BASE_HP, maxHp: BASE_HP },
     spawnTimer: 0.8,
     enemiesToSpawn: 3 + level * 2,
     spawnSeq: 0,
     notice: '',
     cause: null,
   }
+  if (level >= 3) state.enemies.push(makeBoss())
+  return state
 }
 
-function deepState(state) {
-  return {
-    ...state,
-    player: { ...state.player },
-    enemies: state.enemies.map((enemy) => ({ ...enemy })),
-    bullets: state.bullets.map((bullet) => ({ ...bullet })),
-    walls: state.walls.map((wall) => ({ ...wall })),
-    base: { ...state.base },
-  }
+function spawnPickup(state, x, y, rng) {
+  const types = ['rapid', 'shield', 'repair']
+  const type = types[Math.floor(rng() * types.length)]
+  state.pickups.push({
+    ...rect(x, y, 16, 16),
+    type,
+    ttl: 12,
+    id: id(),
+  })
+}
+
+function collectPickup(state, pickup) {
+  if (pickup.type === 'rapid') state.player.rapid = 8
+  else if (pickup.type === 'shield') state.player.shield = 7
+  else state.base.hp = Math.min(state.base.maxHp, state.base.hp + 1)
 }
 
 function collideWalls(state, box) {
@@ -134,13 +158,27 @@ function spawnBullet(state, owner, x, y, dir) {
   })
 }
 
+function spawnBulletVector(state, owner, x, y, vx, vy) {
+  const length = Math.hypot(vx, vy) || 1
+  state.bullets.push({
+    id: id(),
+    owner,
+    x: x - 3,
+    y: y - 3,
+    w: 6,
+    h: 6,
+    vx: (vx / length) * BULLET_SPEED,
+    vy: (vy / length) * BULLET_SPEED,
+  })
+}
+
 export function tankShoot(state) {
   if (state.status !== 'running' || state.player.cooldown > 0) return state
   const player = state.player
   const centerX = player.x + player.w / 2
   const centerY = player.y + player.h / 2
   spawnBullet(state, 'player', centerX, centerY, player.dir)
-  state.player.cooldown = PLAYER_COOLDOWN
+  state.player.cooldown = player.rapid > 0 ? 0.11 : PLAYER_COOLDOWN
   return state
 }
 
@@ -164,8 +202,9 @@ function enemyStep(state, enemy, dt, rng) {
   const baseCenter = state.base.x + state.base.w / 2
   const dx = baseCenter - (enemy.x + enemy.w / 2)
   const dy = state.base.y - (enemy.y + enemy.h)
-  let vx = Math.abs(dx) > 12 ? Math.sign(dx) * enemy.speed * dt : 0
-  let vy = dy > 10 ? enemy.speed * dt : 0
+  const speed = enemy.boss ? enemy.speed * 0.45 : enemy.speed
+  let vx = Math.abs(dx) > (enemy.boss ? 60 : 12) ? Math.sign(dx) * speed * dt : 0
+  let vy = dy > 10 ? speed * dt : 0
   enemy.dir = vx ? (vx > 0 ? 'right' : 'left') : 'down'
   const next = { ...enemy, x: enemy.x + vx, y: enemy.y + vy }
   if (!collideWalls(state, next) && next.y + next.h < state.arena) {
@@ -174,13 +213,22 @@ function enemyStep(state, enemy, dt, rng) {
   } else if (vy) {
     // Slide sideways when a brick blocks the direct approach.
     const side = dx > 0 ? 1 : -1
-    const slide = { ...enemy, x: enemy.x + side * enemy.speed * dt }
+    const slide = { ...enemy, x: enemy.x + side * speed * dt }
     if (!collideWalls(state, slide)) enemy.x = slide.x
   }
   enemy.cooldown -= dt
   if (enemy.cooldown <= 0 && enemy.y < state.base.y - 40) {
-    spawnBullet(state, 'enemy', enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, 'down')
-    enemy.cooldown = ENEMY_COOLDOWN + rng() * 0.6
+    const centerX = enemy.x + enemy.w / 2
+    const centerY = enemy.y + enemy.h / 2
+    if (enemy.boss) {
+      spawnBulletVector(state, 'enemy', centerX, centerY, -0.42, 1)
+      spawnBulletVector(state, 'enemy', centerX, centerY, 0, 1)
+      spawnBulletVector(state, 'enemy', centerX, centerY, 0.42, 1)
+      enemy.cooldown = 1.45 + rng() * 0.3
+    } else {
+      spawnBullet(state, 'enemy', centerX, centerY, 'down')
+      enemy.cooldown = ENEMY_COOLDOWN + rng() * 0.6
+    }
   }
 }
 
@@ -194,7 +242,33 @@ function bulletHitWall(state, bullet) {
   return true
 }
 
-function applyBullets(state) {
+function hurtPlayer(state) {
+  const player = state.player
+  if (player.invulnerable > 0) return
+  if (player.shield > 0) {
+    player.shield = 0
+    player.invulnerable = 0.9
+    return
+  }
+  player.lives -= 1
+  player.invulnerable = 2
+  if (player.lives <= 0) endGame(state, 'player')
+}
+
+function updatePickups(state, dt) {
+  for (const pickup of state.pickups) {
+    pickup.ttl -= dt
+    if (pickup.ttl <= 0) pickup.dead = true
+    else if (overlap(pickup, state.player)) {
+      collectPickup(state, pickup)
+      pickup.dead = true
+      state.score += 25
+    }
+  }
+  state.pickups = state.pickups.filter((pickup) => !pickup.dead)
+}
+
+function applyBullets(state, rng) {
   for (const bullet of state.bullets) {
     if (bullet.dead) continue
     bullet.x += bullet.vx * state.dt
@@ -215,7 +289,13 @@ function applyBullets(state) {
         if (enemy.hp <= 0) {
           state.enemies = state.enemies.filter((item) => item !== enemy)
           state.kills += 1
-          state.score += 100
+          if (enemy.boss) {
+            state.score += 800
+            state.notice = 'Boss 击破'
+          } else {
+            state.score += 100
+            if (rng() < 0.32) spawnPickup(state, enemy.x, enemy.y, rng)
+          }
         }
       }
     } else {
@@ -223,11 +303,9 @@ function applyBullets(state) {
         bullet.dead = true
         state.base.hp -= 1
         if (state.base.hp <= 0) endGame(state, 'base')
-      } else if (state.player.invulnerable <= 0 && overlap(bullet, state.player)) {
+      } else if (overlap(bullet, state.player)) {
         bullet.dead = true
-        state.player.lives -= 1
-        state.player.invulnerable = 2
-        if (state.player.lives <= 0) endGame(state, 'player')
+        hurtPlayer(state)
       }
     }
   }
@@ -256,10 +334,16 @@ export function stepTankGame(state, input = {}, dt = 1 / 60, rng = Math.random) 
   if (dx || dy) movePlayer(state, dx * PLAYER_SPEED * state.dt, dy * PLAYER_SPEED * state.dt)
   state.player.cooldown = Math.max(0, state.player.cooldown - state.dt)
   state.player.invulnerable = Math.max(0, state.player.invulnerable - state.dt)
+  state.player.rapid = Math.max(0, state.player.rapid - state.dt)
+  state.player.shield = Math.max(0, state.player.shield - state.dt)
   if (current.shoot) tankShoot(state)
 
-  for (const enemy of state.enemies) enemyStep(state, enemy, state.dt, rng)
-  applyBullets(state)
+  for (const enemy of state.enemies) {
+    enemyStep(state, enemy, state.dt, rng)
+    if (overlap(enemy, state.player)) hurtPlayer(state)
+  }
+  applyBullets(state, rng)
+  updatePickups(state, state.dt)
 
   state.spawnTimer -= state.dt
   if (state.spawnTimer <= 0 && state.enemiesToSpawn > 0 && state.enemies.length < 4 + state.level) {

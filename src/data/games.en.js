@@ -314,6 +314,7 @@ export const gameEnglish = {
       'Move with the arrow keys or WASD; Space fires and P pauses.',
       'Bricks are destructible, steel walls block every shell.',
       'The base has 3 HP. Lose it or run out of lives and the run ends.',
+      'Destroyed tanks can drop rapid fire, a shield or base repair. Level 3 adds a boss with a three-way cannon.',
       'Destroy every enemy tank to advance; there are 3 levels.',
     ],
   },

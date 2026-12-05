@@ -74,3 +74,40 @@ test('tank base damage can end the game', () => {
   assert.equal(state.status, 'over')
   assert.equal(state.cause, 'base')
 })
+
+test('tank level 3 includes a boss', () => {
+  const state = createTankGame({ level: 3 })
+  const boss = state.enemies.find((enemy) => enemy.boss)
+  assert.ok(boss)
+  assert.equal(boss.hp, 12)
+  assert.equal(boss.maxHp, 12)
+})
+
+test('tank pickups grant rapid fire and shield', () => {
+  const state = running()
+  state.pickups = [{
+    x: state.player.x,
+    y: state.player.y,
+    w: 16,
+    h: 16,
+    type: 'rapid',
+    ttl: 5,
+  }]
+  stepTankGame(state, {}, 0.01)
+  assert.ok(state.player.rapid > 0)
+  assert.equal(state.pickups.length, 0)
+
+  state.player.shield = 3
+  state.bullets = [{
+    x: state.player.x + 4,
+    y: state.player.y + 4,
+    w: 6,
+    h: 6,
+    vx: 0,
+    vy: 0,
+    owner: 'enemy',
+  }]
+  stepTankGame(state, {}, 0.01)
+  assert.equal(state.player.lives, 3)
+  assert.equal(state.player.shield, 0)
+})

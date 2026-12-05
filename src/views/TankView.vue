@@ -33,6 +33,13 @@ const score = computed(() => state.value.score)
 const lives = computed(() => state.value.player.lives)
 const level = computed(() => state.value.level)
 const baseHp = computed(() => state.value.base.hp)
+const boss = computed(() => state.value.enemies.find((enemy) => enemy.boss) ?? null)
+const powerLabel = computed(() => {
+  const tags = []
+  if (state.value.player.rapid > 0) tags.push(`速射 ${Math.ceil(state.value.player.rapid)}s`)
+  if (state.value.player.shield > 0) tags.push(`护盾 ${Math.ceil(state.value.player.shield)}s`)
+  return tags.join(' · ')
+})
 const resultLines = computed(() => [
   { label: '本局得分', value: String(state.value.score) },
   { label: '最高分', value: String(best.value) },
@@ -106,7 +113,7 @@ function keyDir(key, down) {
 function onKeyDown(event) {
   if (event.code === 'Space') {
     event.preventDefault()
-    touch.shoot = true
+    input.shoot = true
     fire()
     return
   }
@@ -119,15 +126,15 @@ function onKeyDown(event) {
 
 function onKeyUp(event) {
   if (event.code === 'Space') {
-    touch.shoot = false
+    input.shoot = false
     return
   }
   keyDir(event.key, false)
 }
 
 function setTouch(dir, down) {
-  touch[dir] = down
   input[dir] = down
+  touch[dir] = down
   if (dir === 'shoot' && down) fire()
 }
 
@@ -217,6 +224,35 @@ function draw() {
 
   for (const enemy of state.value.enemies) drawTank(context, enemy, '#d46d62', true)
   drawTank(context, state.value.player, '#8fd694')
+  for (const pickup of state.value.pickups) {
+    const x = (pickup.x + pickup.w / 2) * cell
+    const y = (pickup.y + pickup.h / 2) * cell
+    const color = pickup.type === 'rapid' ? '#e5a563' : pickup.type === 'shield' ? '#8fb8d8' : '#8fd694'
+    context.fillStyle = 'rgba(8, 19, 13, 0.82)'
+    context.strokeStyle = color
+    context.lineWidth = 2
+    context.beginPath()
+    context.arc(x, y, Math.max(6, cell * 10), 0, Math.PI * 2)
+    context.fill()
+    context.stroke()
+    context.fillStyle = color
+    context.font = `700 ${Math.max(9, cell * 14)}px ui-monospace, monospace`
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    context.fillText(pickup.type === 'rapid' ? '⚡' : pickup.type === 'shield' ? '◇' : '+', x, y)
+  }
+  const bossTank = boss.value
+  if (bossTank) {
+    const width = boardPx * 0.4
+    const x = boardPx / 2 - width / 2
+    const y = boardPx * 0.035
+    context.fillStyle = 'rgba(8, 19, 13, 0.72)'
+    context.fillRect(x, y, width, 8)
+    context.fillStyle = '#d46d62'
+    context.fillRect(x, y, width * Math.max(0, bossTank.hp / bossTank.maxHp), 8)
+    context.strokeStyle = 'rgba(240, 160, 142, 0.55)'
+    context.strokeRect(x, y, width, 8)
+  }
   for (const bullet of state.value.bullets) {
     context.fillStyle = bullet.owner === 'player' ? '#f0d58a' : '#ef9b88'
     context.beginPath()
@@ -282,7 +318,7 @@ onBeforeUnmount(() => {
         <div class="tank-topline">
           <span class="status-dot" :class="{ thinking: status === 'running' }"></span>
           <strong>{{ status === 'running' ? '守卫基地' : status === 'paused' ? '已暂停' : status === 'ready' ? '等待开始' : '本局结束' }}</strong>
-          <span class="tank-meta">得分 {{ score }} · 生命 {{ lives }} · 基地 {{ baseHp }} · 第 {{ level }} 关</span>
+          <span class="tank-meta">得分 {{ score }} · 生命 {{ lives }} · 基地 {{ baseHp }} · 第 {{ level }} 关{{ powerLabel ? ' · ' + powerLabel : '' }}</span>
         </div>
 
         <div ref="stageRef" class="tank-stage">
@@ -308,7 +344,7 @@ onBeforeUnmount(() => {
             <button type="button" class="right" @pointerdown.prevent="setTouch('right', true)" @pointerup="setTouch('right', false)" @pointerleave="setTouch('right', false)">→</button>
             <button type="button" class="down" @pointerdown.prevent="setTouch('down', true)" @pointerup="setTouch('down', false)" @pointerleave="setTouch('down', false)">↓</button>
           </div>
-          <button class="tank-fire" type="button" @pointerdown.prevent="fire">开火</button>
+          <button class="tank-fire" type="button" @pointerdown.prevent="setTouch('shoot', true)" @pointerup="setTouch('shoot', false)" @pointerleave="setTouch('shoot', false)">开火</button>
         </div>
       </section>
 
@@ -320,11 +356,14 @@ onBeforeUnmount(() => {
           <div class="side-row"><span class="label">击毁</span><span class="value">{{ state.kills }}</span></div>
           <div class="side-row"><span class="label">生命</span><span class="value">{{ lives }}</span></div>
           <div class="side-row"><span class="label">基地</span><span class="value">{{ baseHp }} / 3</span></div>
+          <div v-if="boss" class="side-row"><span class="label">Boss</span><span class="value">{{ boss.hp }} / {{ boss.maxHp }}</span></div>
+          <div v-if="powerLabel" class="side-row"><span class="label">道具</span><span class="value">{{ powerLabel }}</span></div>
         </div>
         <div class="side-card">
           <div class="side-card-title"><span>玩法</span><span>HOW TO</span></div>
           <p class="tip">击毁全部敌坦进入下一关，共 3 关。基地被击毁或生命耗尽即结束。</p>
-          <p class="tip">砖墙可以被炮弹打穿，钢墙只能绕开。</p>
+          <p class="tip">砖墙可以被炮弹打穿，钢墙只能绕开。击毁敌坦有几率掉落速射、护盾或基地修复。</p>
+          <p class="tip">第三关会出现 Boss，发射三向炮弹。</p>
         </div>
       </aside>
     </div>
