@@ -518,6 +518,25 @@ export const games = [
       '生命耗尽即结束；击倒当前关全部敌兵后进入下一关，共 3 关。',
     ],
   },
+  {
+    id: 'pong',
+    name: '乒乓球',
+    en: 'PONG',
+    category: '休闲',
+    accent: '#f0e2b5',
+    accentSoft: 'rgba(240, 226, 181, 0.16)',
+    tagline: '一板一球，先到七分',
+    description: '经典乒乓球。移动球拍接住小球，击球位置决定反弹角度；支持人机对战与双人同屏。',
+    tags: ['街机', '双人同屏', '人机对战'],
+    players: '1–2 人',
+    duration: '1–5 分钟',
+    rules: [
+      'W / S 移动左拍，方向键移动右拍；双人同屏时各控制一侧。',
+      '球拍击球位置越靠边，反弹角度越大；每次接球球速都会提升。',
+      '球出界对方得 1 分，先到 7 分获胜。',
+      '手机可以拖动屏幕左右半区移动对应球拍。',
+    ],
+  },
 ]
 
 export const gameMap = Object.fromEntries(games.map((game) => [game.id, game]))

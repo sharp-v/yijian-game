@@ -1,8 +1,8 @@
 {
   "name": "yijian-game-hall",
   "displayName": "弈间游戏厅",
-  "description": "在 VS Code 里打开弈间：27 款单机小游戏与局域网联机。",
-  "version": "0.6.0",
+  "description": "在 VS Code 里打开弈间：28 款单机小游戏与局域网联机。",
+  "version": "0.7.0",
   "publisher": "yijian",
   "license": "MIT",
   "engines": {

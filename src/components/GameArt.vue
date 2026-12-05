@@ -721,6 +721,17 @@ defineProps({
       </g>
       <text x="164" y="34" fill="#e2b96f" opacity="0.42" font-size="8" font-family="monospace">RUN &amp; GUN</text>
     </template>
+    <template v-else-if="id === 'pong'">
+      <rect x="24" y="24" width="232" height="120" rx="8" fill="#08130d" opacity="0.85" stroke="#f0e2b5" stroke-opacity="0.18" />
+      <line x1="140" y1="28" x2="140" y2="140" stroke="#8fd694" stroke-opacity="0.25" stroke-dasharray="6 8" />
+      <rect x="46" y="56" width="8" height="52" rx="3" fill="#8fd694" opacity="0.8" />
+      <rect x="226" y="44" width="8" height="52" rx="3" fill="#e2b96f" opacity="0.8" />
+      <circle cx="164" cy="78" r="9" fill="#f0e2b5" opacity="0.9" />
+      <circle cx="164" cy="78" r="17" fill="none" stroke="#f0e2b5" stroke-opacity="0.2" />
+      <text x="92" y="50" fill="#f0e2b5" opacity="0.5" font-size="20" font-family="monospace">3</text>
+      <text x="170" y="50" fill="#f0e2b5" opacity="0.5" font-size="20" font-family="monospace">5</text>
+      <text x="206" y="134" fill="#f0e2b5" opacity="0.4" font-size="8" font-family="monospace">FIRST TO 7</text>
+    </template>
   </svg>
 </template>
 

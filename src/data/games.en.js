@@ -330,4 +330,18 @@ export const gameEnglish = {
       'Run out of lives and the run ends; clear every enemy to advance through 3 levels.',
     ],
   },
+  pong: {
+    name: 'Pong',
+    tagline: 'One paddle, first to seven',
+    description: 'The classic paddle duel. Move your paddle to meet the ball; where it lands changes the return angle. Play the AI or a friend on the same screen.',
+    tags: ['Arcade', 'Same screen', 'vs AI'],
+    players: '1–2 players',
+    duration: '1–5 min',
+    rules: [
+      'W/S moves the left paddle and the arrow keys move the right paddle; in two-player mode each side controls one paddle.',
+      'Hitting nearer the paddle edge changes the return angle. Every return speeds the ball up.',
+      'A ball out of bounds scores a point for the other side. First to 7 wins.',
+      'On touch screens, drag the left or right half of the court to move that paddle.',
+    ],
+  },
 }

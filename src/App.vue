@@ -36,6 +36,7 @@ const views = {
   jigsaw: defineAsyncComponent(() => import('./views/JigsawView.vue')),
   tank: defineAsyncComponent(() => import('./views/TankView.vue')),
   rungun: defineAsyncComponent(() => import('./views/RunGunView.vue')),
+  pong: defineAsyncComponent(() => import('./views/PongView.vue')),
 }
 
 function idFromHash() {
