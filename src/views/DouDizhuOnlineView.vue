@@ -675,7 +675,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GameShell :game="props.game" class="compact-landscape" @back="$emit('exit')">
+  <GameShell :game="props.game" class="compact-landscape" :audience="role === 'host' ? lan.state.spectators : 0" @back="$emit('exit')">
     <template #actions>
       <button v-if="!active" class="btn btn-sm" type="button" @click="openLan">联机面板</button>
       <button v-else class="btn btn-sm" type="button" @click="leaveOnline">退出联机</button>

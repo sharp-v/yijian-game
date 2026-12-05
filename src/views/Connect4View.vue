@@ -361,7 +361,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GameShell :game="props.game" @back="$emit('back')">
+  <GameShell :game="props.game" :audience="lan.state.mode === 'host' ? lan.state.spectators : 0" @back="$emit('back')">
     <template #actions>
       <button v-if="!lanActive" class="btn btn-sm" type="button" @click="lanOpen = true">局域网联机</button>
       <button v-else class="btn btn-sm" type="button" @click="leaveLan">断开联机</button>

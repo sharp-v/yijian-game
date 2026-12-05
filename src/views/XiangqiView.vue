@@ -747,7 +747,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GameShell :game="props.game" @back="$emit('back')">
+  <GameShell :game="props.game" :audience="lan.state.mode === 'host' ? lan.state.spectators : 0" @back="$emit('back')">
     <template #actions>
       <button v-if="!lanActive" class="btn btn-sm" type="button" @click="lanOpen = true">
         <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">

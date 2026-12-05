@@ -5,6 +5,7 @@ import { t } from '../lib/i18n'
 
 defineProps({
   game: { type: Object, required: true },
+  audience: { type: Number, default: 0 },
 })
 
 defineEmits(['back'])
@@ -32,6 +33,9 @@ const rulesOpen = ref(false)
       </div>
 
       <div class="toolbar">
+        <span v-if="audience > 0" class="audience-chip" :title="`${audience} 位观众正在观战`">
+          <i></i>观众 {{ audience }}
+        </span>
         <slot name="actions" />
         <button class="btn btn-sm rules-btn" type="button" @click="rulesOpen = true">
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -158,6 +162,29 @@ const rulesOpen = ref(false)
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.audience-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid rgba(var(--gold-rgb), 0.24);
+  border-radius: 999px;
+  background: rgba(var(--gold-rgb), 0.06);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.audience-chip i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(var(--gold-rgb), 0.7);
 }
 
 .rules-btn svg {
