@@ -4,6 +4,7 @@ import GameShell from '../components/GameShell.vue'
 import GameResult from '../components/GameResult.vue'
 import { recordPlay, recordResult } from '../lib/stats'
 import { sfx } from '../lib/audio'
+import { useAutoPause } from '../lib/auto-pause'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -146,6 +147,11 @@ function togglePause() {
     scheduleMole()
   }
 }
+
+useAutoPause(
+  () => running.value && !paused.value,
+  togglePause,
+)
 
 onMounted(() => {
   best.value = readBest()

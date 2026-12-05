@@ -6,6 +6,7 @@ import { PONG_HEIGHT, PONG_WIDTH, createPongGame, startPong, stepPong, togglePon
 import { recordPlay, recordResult } from '../lib/stats'
 import { sfx } from '../lib/audio'
 import { tapFeedback } from '../lib/haptics'
+import { useAutoPause } from '../lib/auto-pause'
 
 const props = defineProps({ game: { type: Object, required: true } })
 defineEmits(['back'])
@@ -77,6 +78,8 @@ function togglePause() {
   lastTime = 0
   sfx('tick')
 }
+
+useAutoPause(() => state.value.status === 'running', togglePause)
 
 function onKeyDown(event) {
   if (event.key === 'p' || event.key === 'P') {

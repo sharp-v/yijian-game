@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import GameShell from '../components/GameShell.vue'
+import { useAutoPause } from '../lib/auto-pause'
 import {
   TETRIS_COLS,
   TETRIS_ROWS,
@@ -255,6 +256,11 @@ function pauseToggle() {
   togglePause(game)
   paused.value = game.paused
 }
+
+useAutoPause(
+  () => started.value && Boolean(game) && !game.over && !game.paused,
+  pauseToggle,
+)
 
 function afterAction() {
   if (!game) return

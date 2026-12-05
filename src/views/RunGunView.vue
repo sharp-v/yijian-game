@@ -6,6 +6,7 @@ import { RUN_GROUND, RUN_HEIGHT, RUN_WIDTH, createRunGun, startRunGun, stepRunGu
 import { recordPlay, recordResult, updateBest } from '../lib/stats'
 import { sfx } from '../lib/audio'
 import { tapFeedback } from '../lib/haptics'
+import { useAutoPause } from '../lib/auto-pause'
 
 const BEST_KEY = 'yijian.rungun.best.v1'
 const props = defineProps({ game: { type: Object, required: true } })
@@ -82,6 +83,8 @@ function togglePause() {
   lastTime = 0
   sfx('tick')
 }
+
+useAutoPause(() => state.value.status === 'running', togglePause)
 
 function queueJump() {
   input.jump = true

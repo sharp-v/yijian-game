@@ -12,6 +12,7 @@ import {
 } from '../games/breakout'
 import { recordPlay } from '../lib/stats'
 import { sfx } from '../lib/audio'
+import { useAutoPause } from '../lib/auto-pause'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -236,6 +237,11 @@ function onPointerMove(event) {
 function onPointerDown() {
   launch()
 }
+
+useAutoPause(
+  () => Boolean(game) && !paused.value,
+  () => { paused.value = true },
+)
 
 onMounted(() => {
   best.value = readBest()

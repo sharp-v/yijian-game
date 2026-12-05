@@ -11,6 +11,7 @@ import {
 } from '../games/snake'
 import { recordPlay, recordResult, updateBest } from '../lib/stats'
 import { sfx } from '../lib/audio'
+import { useAutoPause } from '../lib/auto-pause'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -179,13 +180,14 @@ function togglePause() {
   if (status.value === 'running') {
     gameState.value = { ...gameState.value, status: 'paused' }
     clearTimer()
-    sfx('tick')
-  } else if (status.value === 'paused') {
+    sfx('tick')  } else if (status.value === 'paused') {
     gameState.value = { ...gameState.value, status: 'running' }
     sfx('tick')
     schedule()
   }
 }
+
+useAutoPause(() => status.value === 'running', togglePause)
 
 function toggleWrap() {
   wrapMode.value = !wrapMode.value

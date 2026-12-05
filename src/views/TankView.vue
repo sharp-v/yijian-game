@@ -6,6 +6,7 @@ import { createTankGame, startTankGame, stepTankGame, tankShoot } from '../games
 import { recordPlay, recordResult, updateBest } from '../lib/stats'
 import { sfx } from '../lib/audio'
 import { tapFeedback } from '../lib/haptics'
+import { useAutoPause } from '../lib/auto-pause'
 
 const BEST_KEY = 'yijian.tank.best.v1'
 const props = defineProps({ game: { type: Object, required: true } })
@@ -90,6 +91,8 @@ function togglePause() {
   lastTime = 0
   sfx('tick')
 }
+
+useAutoPause(() => state.value.status === 'running', togglePause)
 
 function fire() {
   if (state.value.status !== 'running') return

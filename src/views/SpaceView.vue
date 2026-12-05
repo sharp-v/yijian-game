@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import GameShell from '../components/GameShell.vue'
 import { recordPlay } from '../lib/stats'
 import { sfx } from '../lib/audio'
+import { useAutoPause } from '../lib/auto-pause'
 
 const props = defineProps({
   game: { type: Object, required: true },
@@ -104,6 +105,11 @@ function togglePause() {
   if (state.value === 'ready' || state.value === 'over') return
   paused.value = !paused.value
 }
+
+useAutoPause(
+  () => state.value === 'playing' && !paused.value,
+  () => { paused.value = true },
+)
 
 function launch() {
   if (state.value === 'over') start()
