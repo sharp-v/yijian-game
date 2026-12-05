@@ -706,7 +706,6 @@ onBeforeUnmount(() => {
           <div class="odz-felt">
           <div class="odz-table">
             <div v-if="role === 'spectator'" class="ddz-spectator-badge">观战中 · 房主视角 · 不能操作</div>
-            <div class="table-vignette"></div>
             <div class="table-top">
               <div class="bottom-zone">
                 <span class="zone-label">底牌 · BOTTOM</span>
@@ -1007,6 +1006,7 @@ onBeforeUnmount(() => {
 }
 
 .odz-felt {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1019,16 +1019,11 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.35);
 }
 
-.odz-table {
-  position: relative;
-  min-height: 430px;
-  overflow: hidden;
-}
-
-.odz-table::before {
+.odz-felt::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 0;
   opacity: 0.14;
   background-image:
     linear-gradient(30deg, transparent 48%, rgba(213, 238, 218, 0.13) 49%, rgba(213, 238, 218, 0.13) 51%, transparent 52%),
@@ -1036,6 +1031,13 @@ onBeforeUnmount(() => {
   background-size: 46px 46px;
   mask-image: radial-gradient(80% 80% at 50% 40%, #000, transparent 80%);
   pointer-events: none;
+}
+
+.odz-table {
+  position: relative;
+  z-index: 1;
+  min-height: 430px;
+  overflow: hidden;
 }
 
 .odz-table::after {
@@ -1049,14 +1051,6 @@ onBeforeUnmount(() => {
   font-size: 170px;
   letter-spacing: 0.12em;
   white-space: nowrap;
-  pointer-events: none;
-}
-
-.table-vignette {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.28);
   pointer-events: none;
 }
 
@@ -1516,6 +1510,8 @@ onBeforeUnmount(() => {
 }
 
 .hand-area {
+  position: relative;
+  z-index: 1;
   padding: 17px 14px 14px;
 }
 
