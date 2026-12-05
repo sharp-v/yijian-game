@@ -451,6 +451,8 @@ Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；�
 
 移动端路由、局域网观战入口与构建验证结果见 [docs/QA-REPORT.md](docs/QA-REPORT.md)。
 
+路线图完成情况见 [docs/ROADMAP-STATUS.md](docs/ROADMAP-STATUS.md)。
+
 ### 更新检查
 
 设置里的「检查更新」会读取 GitHub 最新 Release 并比较版本，发现新版本时给出下载页链接。当前不自动下载或替换安装包，避免未签名更新破坏安装。

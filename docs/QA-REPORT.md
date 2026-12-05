@@ -58,6 +58,16 @@ checkers solitaire jigsaw
 - Windows Setup：开发自签名（非受信任）
 - Windows Portable：文件数 74，已排除 Android 构建缓存
 
+## 顶栏观众徽标
+
+运行时验证：
+
+- 在五子棋页面设置 `lan.state.mode='host'`、`lan.state.spectators=3`
+- GameShell 顶栏渲染 `观众 3`
+- 无运行时错误
+
+说明主机顶栏能读取并响应观众人数状态。
+
 ## 已知限制
 
 - Windows / Android 均使用开发签名材料，不是正式受信任发布
