@@ -49,6 +49,21 @@ YIJIAN_RELEASE_KEY_PASSWORD
 
 缺少这些变量时 release 构建不会签名。
 
+## 开发自签名验证
+
+没有正式证书时，可以用仓库脚本验证签名链路：
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\scripts\dev-sign.ps1
+```
+
+脚本会生成 `CN=Yijian Dev Signing` 自签名证书，签名当前版本的 Setup 和 `release/win-unpacked/*.exe`。
+
+- 签名后 `Get-AuthenticodeSignature` 会显示 signer
+- 状态通常是 `UnknownError`，因为根证书不受信任
+- 不要把自签名包当作正式发布；正式发布必须换成 CA 证书
+
 ## 发布检查清单
 
 - [ ] `npm test` 通过
