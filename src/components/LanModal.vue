@@ -105,6 +105,48 @@ const roomPlayers = computed(() => {
   return []
 })
 
+const roomSeats = computed(() => {
+  const players = roomPlayers.value
+  const total = Math.max(players.length, props.maxPeers + 1)
+  return Array.from({ length: total }, (_, index) => (
+    players[index] ?? { key: `empty-${index}`, empty: true }
+  ))
+})
+
+const shareUrl = computed(() => {
+  if (typeof window === 'undefined') return ''
+  return `${window.location.origin}${window.location.pathname}#/${props.game.id}`
+})
+
+const inviteText = computed(
+  () => `来弈间一起玩「${props.game.name}」！打开 ${shareUrl.value}，选择联机，输入房间码 ${lan.state.roomId} 加入。`,
+)
+
+function seatInitial(name) {
+  return (name || '?').replace(/[（(].*$/, '').trim().slice(0, 1).toUpperCase() || '?'
+}
+
+function seatName(seat) {
+  return String(seat?.name || '').replace(/（房主）$/, '')
+}
+
+async function shareInvite() {
+  if (!lan.state.roomId) return
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: `弈间 · ${props.game.name}`, text: inviteText.value })
+      return
+    }
+  } catch (error) {
+    if (error?.name === 'AbortError') return
+  }
+  await copyText(inviteText.value)
+  copied.value = 'invite'
+  window.setTimeout(() => {
+    if (copied.value === 'invite') copied.value = ''
+  }, 1800)
+}
+
 function latencyText(player) {
   if (player.self) return '本机'
   if (!player.latency) return '探测中'
@@ -492,22 +534,35 @@ function close() {
           </div>
         </div>
 
-        <div class="lan-roster">
-          <span v-for="player in roomPlayers" :key="player.key" class="lan-roster-player">
-            <i class="status-dot" :class="{ thinking: !player.self && !player.latency }"></i>
-            <span class="lan-roster-name">{{ player.name }}</span>
-            <em :class="latencyTone(player)">{{ latencyText(player) }}</em>
-          </span>
+        <div class="lan-seats">
+          <div
+            v-for="seat in roomSeats"
+            :key="seat.key"
+            class="lan-seat"
+            :class="{ empty: seat.empty, self: seat.self }"
+          >
+            <span class="lan-seat-avatar">{{ seat.empty ? '+' : seatInitial(seat.name) }}</span>
+            <div class="lan-seat-info">
+              <strong>{{ seat.empty ? '等待玩家加入' : seatName(seat) }}</strong>
+              <small>{{ seat.empty ? '空位' : seat.self ? '房主 · 本机' : '已连接' }}</small>
+            </div>
+            <em v-if="!seat.empty" :class="latencyTone(seat)">{{ latencyText(seat) }}</em>
+          </div>
         </div>
 
         <template v-if="!peerAllReady">
-          <p class="lan-desc">把这个 6 位房间码告诉其他玩家，他们输入后即可加入。</p>
+          <p class="lan-desc lan-room-desc">把这个 6 位房间码告诉其他玩家，他们输入后即可加入。</p>
           <div class="peer-code-display">{{ lan.state.roomId }}</div>
-          <button class="mini-action p2p-copy" type="button" @click="copyText(lan.state.roomId)">
-            {{ copied === lan.state.roomId ? '已复制' : '复制房间码' }}
-          </button>
+          <div class="lan-invite-actions">
+            <button class="mini-action p2p-copy" type="button" @click="copyText(lan.state.roomId)">
+              {{ copied === lan.state.roomId ? '已复制' : '复制房间码' }}
+            </button>
+            <button class="mini-action p2p-copy" type="button" @click="shareInvite">
+              {{ copied === 'invite' ? '已复制邀请' : '分享邀请' }}
+            </button>
+          </div>
           <div class="lan-waiting">
-            <span class="waiting-line ready"><i class="status-dot"></i>{{ lan.state.peers.length }}/{{ props.maxPeers }} 位玩家已连接</span>
+            <span class="waiting-line ready"><i class="status-dot"></i>{{ lan.state.peers.length }}/{{ props.maxPeers }} 位玩家已连接 · 共 {{ roomSeats.length }} 席</span>
           </div>
           <div class="lan-actions">
             <button class="btn" type="button" @click="leaveRoom">关闭房间</button>
@@ -1148,6 +1203,112 @@ function close() {
 .lan-roster-player em.mid { color: var(--gold); }
 .lan-roster-player em.slow { color: #d98b72; }
 
+.lan-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+  gap: 7px;
+  padding: 10px 0 12px;
+  border-bottom: 1px dashed rgba(var(--line-rgb), 0.08);
+}
+
+.lan-seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 9px;
+  background: rgba(var(--accent-rgb), 0.045);
+}
+
+.lan-seat.empty {
+  border-style: dashed;
+  border-color: rgba(var(--line-rgb), 0.16);
+  background: transparent;
+}
+
+.lan-seat.self {
+  border-color: rgba(var(--gold-rgb), 0.28);
+  background: rgba(var(--gold-rgb), 0.04);
+}
+
+.lan-seat-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--jade, #7fd6ad);
+  font-family: var(--font-display);
+  font-size: calc((13px) * var(--text-scale, 1));
+}
+
+.lan-seat.empty .lan-seat-avatar {
+  background: transparent;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: calc((15px) * var(--text-scale, 1));
+}
+
+.lan-seat.self .lan-seat-avatar {
+  background: rgba(var(--gold-rgb), 0.1);
+  color: var(--gold);
+}
+
+.lan-seat-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.lan-seat-info strong {
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: calc((10px) * var(--text-scale, 1));
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lan-seat.empty .lan-seat-info strong {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.lan-seat-info small {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: calc((7px) * var(--text-scale, 1));
+  letter-spacing: 0.04em;
+}
+
+.lan-seat em {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: calc((7px) * var(--text-scale, 1));
+  font-style: normal;
+}
+
+.lan-seat em.fast { color: var(--jade, #7fd6ad); }
+.lan-seat em.mid { color: var(--gold); }
+.lan-seat em.slow { color: #d98b72; }
+
+.lan-invite-actions {
+  display: flex;
+  gap: 7px;
+}
+
+.lan-invite-actions .p2p-copy {
+  flex: 1;
+  width: auto;
+  margin-top: 0;
+}
+
 .lan-addresses {
   margin-top: 16px;
 }
@@ -1546,6 +1707,85 @@ function close() {
 
   .lan-submit {
     margin-top: 8px;
+  }
+
+  .lan-room-desc {
+    display: none;
+  }
+
+  .modal-card .lan-seats {
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 4px;
+    padding: 5px 0 6px;
+  }
+
+  .modal-card .lan-seat {
+    gap: 5px;
+    min-width: 0;
+    padding: 5px 7px;
+  }
+
+  .modal-card .lan-seat-avatar {
+    width: 21px;
+    height: 21px;
+    font-size: calc((10px) * var(--text-scale, 1));
+  }
+
+  .modal-card .lan-seat-info strong {
+    font-size: calc((9px) * var(--text-scale, 1));
+  }
+
+  .modal-card .lan-seat-info small,
+  .modal-card .lan-seat em {
+    font-size: calc((6px) * var(--text-scale, 1));
+  }
+
+  .modal-card .online-config {
+    margin-bottom: 4px;
+    padding: 4px 8px;
+  }
+
+  .modal-card .online-config-title {
+    display: none;
+  }
+
+  .modal-card .online-config label {
+    font-size: calc((9px) * var(--text-scale, 1));
+  }
+
+  .modal-card .online-config select {
+    height: 26px;
+  }
+
+  .modal-card .lan-room-head {
+    padding-bottom: 6px;
+  }
+
+  .modal-card .lan-room-head strong {
+    font-size: calc((11px) * var(--text-scale, 1));
+  }
+
+  .modal-card .lan-room-head span:not(.status-dot) {
+    font-size: calc((7px) * var(--text-scale, 1));
+  }
+
+  .modal-card .peer-code-display {
+    margin: 3px 0 6px;
+    padding: 6px 8px;
+    font-size: calc((24px) * var(--text-scale, 1));
+  }
+
+  .modal-card .lan-waiting {
+    margin-top: 4px;
+  }
+
+  .modal-card .lan-actions {
+    margin-top: 5px;
+  }
+
+  .modal-card .lan-actions .btn {
+    height: 32px;
+    min-height: 32px;
   }
 }
 </style>
