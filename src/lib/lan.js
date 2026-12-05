@@ -23,6 +23,7 @@ export const lanState = reactive({
   selfName: null,
   maxPeers: 1,
   spectator: false,
+  spectators: 0,
   error: '',
 })
 
@@ -59,6 +60,7 @@ function resetState() {
   lanState.selfName = null
   lanState.maxPeers = 1
   lanState.spectator = false
+  lanState.spectators = 0
   lanState.error = ''
 }
 
@@ -90,6 +92,7 @@ function handleEvent(data) {
     lanState.port = data.port ?? lanState.port
     lanState.wsPort = data.wsPort ?? lanState.wsPort
     lanState.maxPeers = data.maxPeers ?? lanState.maxPeers
+    lanState.spectators = 0
     return
   }
   if (data.type === 'peer-joined') {
@@ -105,6 +108,8 @@ function handleEvent(data) {
     return
   }
   if (data.type === 'spectator-joined' || data.type === 'spectator-left') {
+    if (data.type === 'spectator-joined') lanState.spectators += 1
+    else lanState.spectators = Math.max(0, lanState.spectators - 1)
     notifyPeer({ ...data, type: data.type === 'spectator-joined' ? 'spectator-joined' : 'spectator-left' })
     return
   }

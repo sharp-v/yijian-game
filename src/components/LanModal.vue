@@ -625,6 +625,7 @@ function close() {
           <span>手机端口 <strong>{{ phonePort }}</strong></span>
           <span>口令 <strong>{{ password }}</strong></span>
           <span>人数 <strong>{{ lan.state.peers.length }}/{{ props.maxPeers }}</strong></span>
+          <span>观众 <strong>{{ lan.state.spectators }}</strong></span>
         </div>
 
         <div class="lan-mobile-hint">
