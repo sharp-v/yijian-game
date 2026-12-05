@@ -481,6 +481,43 @@ export const games = [
       '可随时打开原图预览辅助记忆。',
     ],
   },
+  {
+    id: 'tank',
+    name: '坦克大战',
+    en: 'TANK DEFENSE',
+    category: '休闲',
+    accent: '#8fd694',
+    accentSoft: 'rgba(143, 214, 148, 0.16)',
+    tagline: '守住基地，打穿砖墙',
+    description: '经典坦克防守玩法。驾驶坦克守护基地，击毁一波波敌坦；砖墙可以被炮弹打穿，钢墙只能绕开。',
+    tags: ['街机', '基地防守', '三关'],
+    players: '1 人',
+    duration: '3–10 分钟',
+    rules: [
+      '方向键或 WASD 移动，空格开火，P 暂停。',
+      '砖墙可以被炮弹打穿，钢墙只能绕行。',
+      '基地有 3 点耐久，被敌弹击毁或生命耗尽即结束。',
+      '击毁当前关全部敌坦后进入下一关，共 3 关。',
+    ],
+  },
+  {
+    id: 'rungun',
+    name: '丛林突击',
+    en: 'RUN & GUN',
+    category: '休闲',
+    accent: '#e2b96f',
+    accentSoft: 'rgba(226, 185, 111, 0.16)',
+    tagline: '跳跃射击，突破封锁',
+    description: '魂斗罗风横版跑射。左右移动、跳跃躲弹、持续射击，在丛林战场击倒一波波敌兵。',
+    tags: ['街机', '横版跑射', '三关'],
+    players: '1 人',
+    duration: '3–10 分钟',
+    rules: [
+      'A / D 或左右方向键移动，W / 上键跳跃，空格射击，P 暂停。',
+      '敌兵会从两侧出现并逼近，中弹损失一条命。',
+      '生命耗尽即结束；击倒当前关全部敌兵后进入下一关，共 3 关。',
+    ],
+  },
 ]
 
 export const gameMap = Object.fromEntries(games.map((game) => [game.id, game]))

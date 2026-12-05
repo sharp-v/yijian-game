@@ -2,7 +2,7 @@
 
 > 一室清风，几局闲棋。
 
-一个用 **Electron + Vue 3** 做的单机游戏合集，同时支持 PC / 手机局域网联机、三人斗地主和四人麻将。不需要账号，没有广告和弹窗，打开就能玩。单机与电脑局域网不需要互联网；电脑或手机之间用房间码直连时，需要联网完成一次握手。当前收录二十五款小游戏，先把「一个人也能安静玩一局」这件事做好，再加几张局域网牌桌。
+一个用 **Electron + Vue 3** 做的单机游戏合集，同时支持 PC / 手机局域网联机、三人斗地主和四人麻将。不需要账号，没有广告和弹窗，打开就能玩。单机与电脑局域网不需要互联网；电脑或手机之间用房间码直连时，需要联网完成一次握手。当前收录二十七款小游戏，先把「一个人也能安静玩一局」这件事做好，再加几张局域网牌桌。
 
 ![弈间游戏大厅](docs/screenshots/home.png)
 
@@ -32,6 +32,8 @@
 | 猜色 | 益智 | 单人 | 四色排列、黑 / 白反馈、十次机会、最佳成绩 |
 | 独立钻石棋 | 益智 | 单人 | 十字棋盘、跳吃、可落点提示、剩余棋子 |
 | 国际象棋 | 棋类 | 人机 / 双人同屏 | 完整走子、将军 / 将死、王车易位、吃过路兵、升变 |
+| 坦克大战 | 休闲 | 单人 | 基地防守、砖墙破坏、钢墙、三关敌坦波次 |
+| 丛林突击 | 休闲 | 单人 | 魂斗罗风横版跑射、跳跃射击、三关敌兵 |
 
 ![斗地主](docs/screenshots/doudizhu.png)
 
@@ -240,7 +242,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 
 ## 浏览器版 / VS Code 扩展
 
-除 Electron 桌面版、Android 壳之外，0.5.0 起提供两种轻量分发：
+除 Electron 桌面版、Android 壳之外，0.6.0 起提供两种轻量分发：
 
 ### 浏览器版
 
@@ -255,7 +257,7 @@ npm run web:package
 npx serve .
 ```
 
-支持 25 款单机游戏、AI 对战、加入电脑版局域网房间、P2P 房间码开房。浏览器不能监听本机端口，所以不能创建电脑版那种 IP + 端口房间。
+支持 27 款单机游戏、AI 对战、加入电脑版局域网房间、P2P 房间码开房。浏览器不能监听本机端口，所以不能创建电脑版那种 IP + 端口房间。
 
 ### VS Code 扩展
 
@@ -267,7 +269,7 @@ npm run vscode:package
 安装：
 
 ```bash
-code --install-extension release/Yijian-0.5.0.vsix
+code --install-extension release/Yijian-0.6.0.vsix
 ```
 
 然后在命令面板执行 **“弈间: 打开游戏厅”**。扩展会在 `127.0.0.1` 启动仅本机可访问的静态服务器，并通过 VS Code Simple Browser 打开游戏。
@@ -413,6 +415,8 @@ code --install-extension release/Yijian-0.5.0.vsix
 - 手机开房入口改名并补充说明：手机通过 P2P 房间码开房，不需要监听本机端口，配对阶段需联网
 - 记牌器剩余牌计算抽成共享纯函数并补测试；单机/联机共用同一浮动组件，修复移动端收起按钮被标题栏遮挡
 - 接龙新增「自动收牌」：牌面全部翻开、牌堆清空后可一键收进基础堆，支持 A 键
+- 新增坦克大战：基地防守、砖墙/钢墙、三关敌坦波次
+- 新增丛林突击：魂斗罗风横版跑射、跳跃射击、三关敌兵
 
 ## 显示大小与长辈模式
 
@@ -493,12 +497,12 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.5.0-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.5.0-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.5.0-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
-| `release/Yijian-0.5.0-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
-| `release/Yijian-0.5.0-Web.zip` | 浏览器静态站点包 |
-| `release/Yijian-0.5.0.vsix` | VS Code 扩展包 |
+| `release/Yijian-0.6.0-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.6.0-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.6.0-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.6.0-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
+| `release/Yijian-0.6.0-Web.zip` | 浏览器静态站点包 |
+| `release/Yijian-0.6.0.vsix` | VS Code 扩展包 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
@@ -520,7 +524,7 @@ Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；�
 npm test
 ```
 
-目前包含 **121 个规则 / 网络测试**：
+目前包含 **129 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。

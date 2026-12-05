@@ -667,6 +667,60 @@ defineProps({
       <circle cx="238" cy="32" r="2.5" fill="#e6b27c" opacity="0.55" />
       <text x="238" y="132" fill="#e6b27c" opacity="0.42" font-size="8" font-family="monospace">3×3</text>
     </template>
+    <template v-else-if="id === 'tank'">
+      <rect x="32" y="18" width="216" height="132" rx="8" fill="#0e2117" opacity="0.65" stroke="#8fd694" stroke-opacity="0.18" />
+      <g fill="#8b5b3e" opacity="0.55">
+        <rect x="58" y="92" width="42" height="16" rx="2" />
+        <rect x="180" y="92" width="42" height="16" rx="2" />
+        <rect x="108" y="116" width="58" height="12" rx="2" />
+      </g>
+      <g fill="#58625b" opacity="0.6">
+        <rect x="128" y="84" width="20" height="20" rx="2" />
+        <rect x="108" y="48" width="60" height="10" rx="2" />
+      </g>
+      <g>
+        <rect x="66" y="62" width="34" height="24" rx="4" fill="#8fd694" opacity="0.75" />
+        <rect x="75" y="49" width="16" height="16" rx="4" fill="#b9f0c8" opacity="0.8" />
+        <rect x="82" y="36" width="4" height="16" rx="2" fill="#8fd694" opacity="0.8" />
+      </g>
+      <g>
+        <rect x="162" y="38" width="32" height="22" rx="4" fill="#d46d62" opacity="0.72" />
+        <rect x="170" y="26" width="16" height="15" rx="4" fill="#f0a08e" opacity="0.8" />
+        <rect x="177" y="16" width="4" height="14" rx="2" fill="#d46d62" opacity="0.8" />
+      </g>
+      <circle cx="100" cy="94" r="2.5" fill="#f0d58a" />
+      <circle cx="176" cy="76" r="2.5" fill="#ef9b88" />
+      <rect x="118" y="134" width="44" height="12" rx="2" fill="#d8b96f" opacity="0.72" />
+      <text x="178" y="30" fill="#8fd694" opacity="0.42" font-size="8" font-family="monospace">3 LEVELS</text>
+    </template>
+    <template v-else-if="id === 'rungun'">
+      <rect x="24" y="18" width="232" height="128" rx="8" fill="#14251d" opacity="0.7" stroke="#e2b96f" stroke-opacity="0.18" />
+      <rect x="24" y="112" width="232" height="34" fill="#1b3a2a" opacity="0.8" />
+      <g fill="#3f5847">
+        <rect x="62" y="88" width="50" height="7" rx="2" />
+        <rect x="158" y="70" width="54" height="7" rx="2" />
+        <rect x="112" y="48" width="44" height="6" rx="2" />
+      </g>
+      <g>
+        <rect x="76" y="68" width="10" height="24" rx="2" fill="#c8e8b9" opacity="0.85" />
+        <rect x="77" y="58" width="8" height="9" rx="2" fill="#f2d19b" opacity="0.9" />
+        <rect x="87" y="70" width="12" height="3" rx="1.5" fill="#d7f0c5" opacity="0.9" />
+      </g>
+      <g fill="#e08f78" opacity="0.85">
+        <rect x="184" y="80" width="10" height="23" rx="2" />
+        <rect x="185" y="70" width="8" height="9" rx="2" fill="#f5c6a8" />
+      </g>
+      <g fill="#f4d380">
+        <circle cx="104" cy="70" r="2.4" />
+        <circle cx="118" cy="64" r="2.2" opacity="0.75" />
+        <circle cx="132" cy="58" r="2" opacity="0.55" />
+      </g>
+      <g fill="#ff9b83">
+        <circle cx="170" cy="84" r="2.2" />
+        <circle cx="154" cy="92" r="2" opacity="0.8" />
+      </g>
+      <text x="164" y="34" fill="#e2b96f" opacity="0.42" font-size="8" font-family="monospace">RUN &amp; GUN</text>
+    </template>
   </svg>
 </template>
 

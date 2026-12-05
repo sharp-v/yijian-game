@@ -8,5 +8,5 @@ const artSource = readFileSync(new URL('../src/components/GameArt.vue', import.m
 test('every lobby game has a GameArt cover branch', () => {
   const missing = games.filter((game) => !artSource.includes(`id === '${game.id}'`)).map((game) => game.id)
   assert.deepEqual(missing, [])
-  assert.equal(games.length, 25)
+  assert.equal(games.length, 27)
 })

@@ -303,4 +303,31 @@ export const gameEnglish = {
       'Play against the AI or take turns on the same device.',
     ],
   },
+  tank: {
+    name: 'Tank Defense',
+    tagline: 'Hold the line, break the bricks',
+    description: 'Classic tank defense. Guard your base against waves of enemy tanks. Bricks break under fire; steel walls must be routed around.',
+    tags: ['Arcade', 'Base defense', '3 levels'],
+    players: '1 player',
+    duration: '3–10 min',
+    rules: [
+      'Move with the arrow keys or WASD; Space fires and P pauses.',
+      'Bricks are destructible, steel walls block every shell.',
+      'The base has 3 HP. Lose it or run out of lives and the run ends.',
+      'Destroy every enemy tank to advance; there are 3 levels.',
+    ],
+  },
+  rungun: {
+    name: 'Jungle Strike',
+    tagline: 'Jump, shoot and break through',
+    description: 'A side-scrolling run-and-gun tribute. Run, jump over bullets and keep firing as enemy soldiers close in across the jungle arena.',
+    tags: ['Arcade', 'Run and gun', '3 levels'],
+    players: '1 player',
+    duration: '3–10 min',
+    rules: [
+      'Move with A/D or the arrow keys, jump with W/Up, shoot with Space and pause with P.',
+      'Enemies arrive from both sides and advance on you. A hit costs one life.',
+      'Run out of lives and the run ends; clear every enemy to advance through 3 levels.',
+    ],
+  },
 }

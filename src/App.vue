@@ -34,6 +34,8 @@ const views = {
   checkers: defineAsyncComponent(() => import('./views/CheckersView.vue')),
   solitaire: defineAsyncComponent(() => import('./views/SolitaireView.vue')),
   jigsaw: defineAsyncComponent(() => import('./views/JigsawView.vue')),
+  tank: defineAsyncComponent(() => import('./views/TankView.vue')),
+  rungun: defineAsyncComponent(() => import('./views/RunGunView.vue')),
 }
 
 function idFromHash() {
