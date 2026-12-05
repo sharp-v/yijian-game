@@ -1786,4 +1786,21 @@ onBeforeUnmount(() => {
     display: none;
   }
 }
+@media (orientation: landscape) and (max-height: 500px) {
+  .play-layout {
+    display: block;
+  }
+
+  .play-side {
+    display: none;
+  }
+
+  .play-main {
+    padding: 8px;
+  }
+
+  .xq-board {
+    width: min(100%, calc((100dvh - 118px) * 0.9), 420px);
+  }
+}
 </style>

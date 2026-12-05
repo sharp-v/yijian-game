@@ -937,25 +937,47 @@ a {
     min-height: 0;
   }
 
-  .game-head {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+  .game-screen.game-screen .game-head {
+    display: flex;
     align-items: center;
     gap: 8px;
     margin-bottom: 6px;
+    padding-right: 108px;
   }
 
-  .back-link,
-  .heading,
-  .toolbar {
+  .game-screen.game-screen .heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .game-screen.game-screen .heading h1 {
+    overflow: hidden;
+    font-size: calc((18px) * var(--text-scale, 1));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .game-screen.game-screen .back-link,
+  .game-screen.game-screen .heading,
+  .game-screen.game-screen .toolbar {
     grid-column: auto;
   }
 
-  .heading h1 {
-    font-size: calc((18px) * var(--text-scale, 1));
+  .game-screen.game-screen .heading p,
+  .game-screen.game-screen .heading-meta {
+    display: none;
   }
 
-  .heading p,
-  .heading-meta {
+  .game-screen.game-screen .toolbar {
+    min-width: 0;
+    margin-left: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .game-screen.game-screen .toolbar::-webkit-scrollbar {
     display: none;
   }
 

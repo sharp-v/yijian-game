@@ -635,4 +635,27 @@ onBeforeUnmount(() => {
     flex-wrap: wrap;
   }
 }
+@media (orientation: landscape) and (max-height: 500px) {
+  .play-layout {
+    display: block;
+  }
+
+  .play-side {
+    display: none;
+  }
+
+  .play-main {
+    padding: 8px;
+  }
+
+  .ttt-board {
+    width: fit-content;
+    margin: 0 auto;
+  }
+
+  .ttt-cell {
+    width: clamp(48px, 15dvh, 72px);
+    height: clamp(48px, 15dvh, 72px);
+  }
+}
 </style>
