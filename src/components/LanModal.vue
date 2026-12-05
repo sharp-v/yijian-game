@@ -79,6 +79,42 @@ const phoneAddress = computed(() => {
   const item = lan.state.addresses?.[0]
   return item ? `${item.address}:${phonePort.value}` : `本机IP:${phonePort.value}`
 })
+const roomPlayers = computed(() => {
+  if (lan.state.mode === 'host') {
+    return [
+      { key: 'self', name: `${lan.state.selfName || '房主'}（房主）`, latency: null, self: true },
+      ...lan.state.peers.map((peer) => ({
+        key: peer.peerId,
+        name: peer.name || '玩家',
+        latency: lan.state.latencies?.[peer.peerId] ?? null,
+        self: false,
+      })),
+    ]
+  }
+  if (lan.state.mode === 'guest') {
+    return [
+      { key: 'host', name: lan.state.hostName || '房主', latency: lan.state.latency, self: false },
+      {
+        key: 'self',
+        name: `${lan.state.selfName || '你'}${lan.state.spectator ? '（观战）' : ''}`,
+        latency: null,
+        self: true,
+      },
+    ]
+  }
+  return []
+})
+
+function latencyText(player) {
+  if (player.self) return '本机'
+  if (!player.latency) return '探测中'
+  return `${player.latency}ms`
+}
+
+function latencyTone(player) {
+  if (!player.latency) return ''
+  return player.latency >= 150 ? 'slow' : player.latency >= 80 ? 'mid' : 'fast'
+}
 
 function validatePort(value) {
   const parsed = Number(value)
@@ -456,6 +492,14 @@ function close() {
           </div>
         </div>
 
+        <div class="lan-roster">
+          <span v-for="player in roomPlayers" :key="player.key" class="lan-roster-player">
+            <i class="status-dot" :class="{ thinking: !player.self && !player.latency }"></i>
+            <span class="lan-roster-name">{{ player.name }}</span>
+            <em :class="latencyTone(player)">{{ latencyText(player) }}</em>
+          </span>
+        </div>
+
         <template v-if="!peerAllReady">
           <p class="lan-desc">把这个 6 位房间码告诉其他玩家，他们输入后即可加入。</p>
           <div class="peer-code-display">{{ lan.state.roomId }}</div>
@@ -603,6 +647,14 @@ function close() {
           </button>
         </div>
 
+        <div class="lan-roster">
+          <span v-for="player in roomPlayers" :key="player.key" class="lan-roster-player">
+            <i class="status-dot" :class="{ thinking: !player.self && !player.latency }"></i>
+            <span class="lan-roster-name">{{ player.name }}</span>
+            <em :class="latencyTone(player)">{{ latencyText(player) }}</em>
+          </span>
+        </div>
+
         <div class="lan-addresses">
           <span class="lan-section-label">把这个地址告诉对手</span>
           <button
@@ -652,6 +704,13 @@ function close() {
             <strong>已加入房间</strong>
             <span>房间号 {{ lan.state.roomId }}</span>
           </div>
+        </div>
+        <div class="lan-roster">
+          <span v-for="player in roomPlayers" :key="player.key" class="lan-roster-player">
+            <i class="status-dot" :class="{ thinking: !player.self && !player.latency }"></i>
+            <span class="lan-roster-name">{{ player.name }}</span>
+            <em :class="latencyTone(player)">{{ latencyText(player) }}</em>
+          </span>
         </div>
         <div class="lan-waiting guest">
           <span class="waiting-line"><i class="status-dot thinking"></i>等待房主开始对局…</span>
@@ -1053,6 +1112,41 @@ function close() {
   font-size: calc((9px) * var(--text-scale, 1));
   letter-spacing: 0.06em;
 }
+
+.lan-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0;
+  border-bottom: 1px dashed rgba(var(--line-rgb), 0.08);
+}
+
+.lan-roster-player {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: calc((10px) * var(--text-scale, 1));
+}
+
+.lan-roster-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lan-roster-player em {
+  font-family: var(--font-mono);
+  font-size: calc((8px) * var(--text-scale, 1));
+  font-style: normal;
+}
+
+.lan-roster-player em.fast { color: var(--jade, #7fd6ad); }
+.lan-roster-player em.mid { color: var(--gold); }
+.lan-roster-player em.slow { color: #d98b72; }
 
 .lan-addresses {
   margin-top: 16px;
