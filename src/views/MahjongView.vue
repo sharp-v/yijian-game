@@ -823,6 +823,7 @@ onBeforeUnmount(() => {
 
     <div class="play-layout">
       <section class="play-main mj-main">
+        <div class="mj-felt">
         <div class="mj-table">
           <div v-if="mode === 'spectator'" class="mj-spectator-badge">观战中 · 房主视角 · 不能操作</div>
           <div class="table-vignette"></div>
@@ -1009,6 +1010,7 @@ onBeforeUnmount(() => {
             </template>
           </div>
         </div>
+        </div>
       </section>
 
       <aside class="play-side">
@@ -1122,9 +1124,9 @@ onBeforeUnmount(() => {
   padding: 14px;
 }
 
-.mj-table {
-  position: relative;
-  min-height: 470px;
+.mj-felt {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid rgba(var(--line-rgb), 0.11);
   border-radius: 18px;
@@ -1133,6 +1135,12 @@ onBeforeUnmount(() => {
     radial-gradient(520px 360px at 50% 110%, rgba(18, 48, 35, 0.9), transparent 75%),
     linear-gradient(155deg, #1c4735, #143729 48%, #0e2a1f);
   box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.35);
+}
+
+.mj-table {
+  position: relative;
+  min-height: 470px;
+  overflow: hidden;
 }
 
 .mj-table::before {
@@ -1437,7 +1445,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   min-height: 35px;
-  padding: 8px 6px 2px;
+  padding: 8px 16px 2px;
 }
 
 .meld-title {
@@ -1452,7 +1460,7 @@ onBeforeUnmount(() => {
 }
 
 .hand-area {
-  padding: 4px 4px 0;
+  padding: 4px 14px 14px;
 }
 
 .hand-head {
@@ -1788,9 +1796,20 @@ onBeforeUnmount(() => {
     min-height: 0;
   }
 
+  .mj-felt {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .mj-center {
+    top: 60%;
+  }
+
   .hand-area {
     flex: 0 0 auto;
-    padding-bottom: 0;
+    padding: 4px 10px 8px;
   }
 
   .hand-head {

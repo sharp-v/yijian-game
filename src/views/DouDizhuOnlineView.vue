@@ -703,6 +703,7 @@ onBeforeUnmount(() => {
     <template v-else>
       <div class="play-layout">
         <section class="play-main odz-main">
+          <div class="odz-felt">
           <div class="odz-table">
             <div v-if="role === 'spectator'" class="ddz-spectator-badge">观战中 · 房主视角 · 不能操作</div>
             <div class="table-vignette"></div>
@@ -852,6 +853,7 @@ onBeforeUnmount(() => {
                 </button>
               </div>
             </div>
+          </div>
           </div>
         </section>
 
@@ -1004,9 +1006,9 @@ onBeforeUnmount(() => {
   padding: 16px;
 }
 
-.odz-table {
-  position: relative;
-  min-height: 430px;
+.odz-felt {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid rgba(var(--line-rgb), 0.11);
   border-radius: 18px;
@@ -1015,6 +1017,12 @@ onBeforeUnmount(() => {
     radial-gradient(500px 350px at 50% 110%, rgba(18, 48, 35, 0.9), transparent 75%),
     linear-gradient(155deg, #1c4735, #143729 48%, #0e2a1f);
   box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.35);
+}
+
+.odz-table {
+  position: relative;
+  min-height: 430px;
+  overflow: hidden;
 }
 
 .odz-table::before {
@@ -1508,7 +1516,7 @@ onBeforeUnmount(() => {
 }
 
 .hand-area {
-  padding: 17px 6px 5px;
+  padding: 17px 14px 14px;
 }
 
 .hand-head {
@@ -1827,9 +1835,34 @@ onBeforeUnmount(() => {
     min-height: 0;
   }
 
+  .odz-felt {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .bottom-zone {
+    display: none;
+  }
+
+  .pot-badge {
+    display: none;
+  }
+
+  .bidding-panel {
+    padding: 8px 12px;
+    gap: 3px;
+  }
+
+  .bidding-panel h3 {
+    margin: 2px 0;
+    font-size: calc((16px) * var(--text-scale, 1));
+  }
+
   .hand-area {
     flex: 0 0 auto;
-    padding: 4px 2px 0;
+    padding: 4px 10px 6px;
   }
 
   .hand-head {

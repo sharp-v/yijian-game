@@ -536,6 +536,7 @@ onBeforeUnmount(() => {
 
     <div class="play-layout">
       <section class="play-main ddz-main">
+        <div class="ddz-felt">
         <div class="ddz-table" :class="{ 'is-bidding': phase === 'bidding' }">
           <div class="table-vignette"></div>
 
@@ -718,6 +719,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
+        </div>
       </section>
 
       <aside class="play-side">
@@ -842,9 +844,9 @@ onBeforeUnmount(() => {
   padding: 16px;
 }
 
-.ddz-table {
-  position: relative;
-  min-height: 430px;
+.ddz-felt {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid rgba(var(--line-rgb), 0.11);
   border-radius: 18px;
@@ -853,6 +855,12 @@ onBeforeUnmount(() => {
     radial-gradient(500px 350px at 50% 110%, rgba(18, 48, 35, 0.9), transparent 75%),
     linear-gradient(155deg, #1c4735, #143729 48%, #0e2a1f);
   box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.35);
+}
+
+.ddz-table {
+  position: relative;
+  min-height: 430px;
+  overflow: hidden;
 }
 
 .ddz-table::before {
@@ -1400,11 +1408,11 @@ onBeforeUnmount(() => {
 
 .hand-area {
   position: relative;
-  padding: 17px 6px 5px;
+  padding: 17px 14px 14px;
 }
 
 .counter-strip {
-  margin-top: 9px;
+  margin: 9px 14px 0;
   padding: 7px 8px;
   border: 1px solid rgba(var(--line-rgb), 0.09);
   border-radius: 9px;
@@ -1931,9 +1939,34 @@ onBeforeUnmount(() => {
     min-height: 0;
   }
 
+  .ddz-felt {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .bottom-zone {
+    display: none;
+  }
+
+  .pot-badge {
+    display: none;
+  }
+
+  .bidding-panel {
+    padding: 8px 12px;
+    gap: 3px;
+  }
+
+  .bidding-panel h3 {
+    margin: 2px 0;
+    font-size: calc((16px) * var(--text-scale, 1));
+  }
+
   .hand-area {
     flex: 0 0 auto;
-    padding: 4px 2px 0;
+    padding: 4px 10px 6px;
   }
 
   .hand-head {
