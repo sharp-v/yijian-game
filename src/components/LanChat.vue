@@ -19,7 +19,10 @@ const sessionText = computed(() => {
   if (!connected.value) return '连接已断开'
   const role = lanState.mode === 'host' ? '房主' : lanState.spectator ? '观战' : '玩家'
   const players = lanState.mode === 'guest' && lanState.spectator ? lanState.peers.length : lanState.peers.length + 1
-  return `${role} · ${players} 人 · 房间 ${lanState.roomId || '----'}`
+  const latency = lanState.mode === 'guest'
+    ? ` · ${lanState.latency ? `${lanState.latency}ms` : '延迟 --'}`
+    : ''
+  return `${role} · ${players} 人 · 房间 ${lanState.roomId || '----'}${latency}`
 })
 const quick = ['好棋', '漂亮', '快点', '再来一局', 'GG', '👍']
 
@@ -105,40 +108,42 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="visible" class="lan-chat">
-    <button class="lan-chat-toggle" type="button" :aria-label="open ? '收起聊天' : '联机聊天'" @click="open = !open">
-      {{ open ? '×' : '💬' }}
-      <i v-if="messages.length && !open" class="lan-chat-dot"></i>
-    </button>
+  <Teleport to="#app">
+    <div v-if="visible" class="lan-chat">
+      <button class="lan-chat-toggle" type="button" :aria-label="open ? '收起聊天' : '联机聊天'" @click="open = !open">
+        {{ open ? '×' : '💬' }}
+        <i v-if="messages.length && !open" class="lan-chat-dot"></i>
+      </button>
 
-    <div v-if="open" class="lan-chat-panel">
-      <div class="lan-chat-head">
-        <span>联机聊天</span>
-        <span>{{ sessionText }}</span>
-      </div>
-      <div ref="listRef" class="lan-chat-list">
-        <p v-if="!messages.length" class="lan-chat-empty">发个快捷消息，或在下面输入。</p>
-        <div v-for="message in messages" :key="message.id" class="lan-chat-message" :class="{ mine: message.mine, system: message.system }">
-          <span class="lan-chat-name">{{ message.mine ? '你' : message.name }}</span>
-          <span class="lan-chat-text">{{ message.text }}</span>
+      <div v-if="open" class="lan-chat-panel">
+        <div class="lan-chat-head">
+          <span>联机聊天</span>
+          <span>{{ sessionText }}</span>
+        </div>
+        <div ref="listRef" class="lan-chat-list">
+          <p v-if="!messages.length" class="lan-chat-empty">发个快捷消息，或在下面输入。</p>
+          <div v-for="message in messages" :key="message.id" class="lan-chat-message" :class="{ mine: message.mine, system: message.system }">
+            <span class="lan-chat-name">{{ message.mine ? '你' : message.name }}</span>
+            <span class="lan-chat-text">{{ message.text }}</span>
+          </div>
+        </div>
+        <div class="lan-chat-quick">
+          <button v-for="text in quick" :key="text" type="button" :disabled="!connected" @click="send(text)">{{ text }}</button>
+        </div>
+        <div class="lan-chat-input">
+          <input
+            v-model="draft"
+            maxlength="60"
+            type="text"
+            :disabled="!connected"
+            :placeholder="connected ? '输入消息…' : '连接已断开'"
+            @keydown="onKey"
+          />
+          <button type="button" :disabled="!canSend" @click="send(draft)">发送</button>
         </div>
       </div>
-      <div class="lan-chat-quick">
-        <button v-for="text in quick" :key="text" type="button" :disabled="!connected" @click="send(text)">{{ text }}</button>
-      </div>
-      <div class="lan-chat-input">
-        <input
-          v-model="draft"
-          maxlength="60"
-          type="text"
-          :disabled="!connected"
-          :placeholder="connected ? '输入消息…' : '连接已断开'"
-          @keydown="onKey"
-        />
-        <button type="button" :disabled="!canSend" @click="send(draft)">发送</button>
-      </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <style scoped>

@@ -25,6 +25,7 @@ export const lanState = reactive({
   maxPeers: 1,
   spectator: false,
   spectators: 0,
+  latency: null,
   error: '',
 })
 
@@ -32,6 +33,14 @@ watch(
   () => lanState.mode,
   (mode) => setLanPresence(Boolean(mode)),
   { immediate: true },
+)
+
+watch(
+  () => lanState.mode,
+  (mode) => {
+    if (mode === 'guest') startLatencyProbe()
+    else stopLatencyProbe()
+  },
 )
 
 const messageListeners = new Set()
@@ -52,6 +61,64 @@ let p2pInviteSession = null
 let p2pInvitePeerId = null
 let p2pPeerSeq = 0
 let peerRoom = null
+let latencyTimer = null
+let latencySentAt = 0
+let latencyNonce = ''
+
+function nowMs() {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now()
+}
+
+function transportSend(event, payload, peerId = null) {
+  if (peerRoom) return sendPeer(event, payload, peerId)
+  if (p2pRole) return sendP2P(event, payload, peerId)
+  if (api?.send) return api.send({ event, payload, peerId })
+  if (mobileApi) return mobileApi.send({ event, payload, peerId })
+  return Promise.resolve({ ok: false, error: '联机未就绪' })
+}
+
+function stopLatencyProbe() {
+  if (latencyTimer) clearInterval(latencyTimer)
+  latencyTimer = null
+  latencySentAt = 0
+  latencyNonce = ''
+  lanState.latency = null
+}
+
+function pingHost() {
+  if (lanState.mode !== 'guest') return
+  latencyNonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  latencySentAt = nowMs()
+  const result = transportSend('_ping', { nonce: latencyNonce })
+  if (result?.then) {
+    result.then((reply) => {
+      if (!reply?.ok) lanState.latency = null
+    }).catch(() => {
+      lanState.latency = null
+    })
+  }
+}
+
+function startLatencyProbe() {
+  stopLatencyProbe()
+  pingHost()
+  latencyTimer = setInterval(pingHost, 4000)
+}
+
+function handleInternalMessage(data) {
+  if (data.event === '_ping') {
+    if (data.peerId) transportSend('_pong', data.payload, data.peerId)
+    return true
+  }
+  if (data.event === '_pong') {
+    if (latencySentAt && data.payload?.nonce === latencyNonce) {
+      lanState.latency = Math.max(1, Math.round(nowMs() - latencySentAt))
+      latencySentAt = 0
+    }
+    return true
+  }
+  return false
+}
 
 function resetState() {
   lanState.mode = null
@@ -68,6 +135,7 @@ function resetState() {
   lanState.maxPeers = 1
   lanState.spectator = false
   lanState.spectators = 0
+  lanState.latency = null
   lanState.error = ''
 }
 
@@ -121,6 +189,7 @@ function handleEvent(data) {
     return
   }
   if (data.type === 'message') {
+    if (handleInternalMessage(data)) return
     for (const listener of messageListeners) {
       try {
         listener(data)
@@ -768,11 +837,7 @@ export function useLan() {
   }
 
   function send(event, payload, peerId = null) {
-    if (peerRoom) return sendPeer(event, payload, peerId)
-    if (p2pRole) return sendP2P(event, payload, peerId)
-    if (api?.send) return api.send({ event, payload, peerId })
-    if (mobileApi) return mobileApi.send({ event, payload, peerId })
-    return Promise.resolve({ ok: false, error: '联机未就绪' })
+    return transportSend(event, payload, peerId)
   }
 
   function sendSpectators(event, payload) {
