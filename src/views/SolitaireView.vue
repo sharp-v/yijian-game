@@ -5,6 +5,8 @@ import GameResult from '../components/GameResult.vue'
 import PlayingCard from '../components/PlayingCard.vue'
 import {
   SUIT_SYMBOLS,
+  autoFinishSolitaire,
+  canAutoFinish,
   createSolitaireState,
   drawStock,
   moveFoundationToTableau,
@@ -29,6 +31,7 @@ const resultRecorded = ref(false)
 const foundations = computed(() => Object.entries(state.value.foundations))
 const stockCount = computed(() => state.value.stock.length)
 const wasteTop = computed(() => topCard(state.value.waste))
+const canAuto = computed(() => canAutoFinish(state.value))
 const winCount = computed(() =>
   Object.values(state.value.foundations).reduce((total, pile) => total + pile.length, 0),
 )
@@ -183,6 +186,15 @@ function clickCard(type, col, index, suit) {
   selectCard(type, col, index, suit)
 }
 
+function autoCollect() {
+  if (!canAuto.value) return
+  const next = autoFinishSolitaire(state.value)
+  if (!next.ok) return
+  apply({ ok: true, state: next.state })
+  tapFeedback(10)
+  sfx('deal')
+}
+
 function undo() {
   if (!history.value.length) return
   const previous = history.value.pop()
@@ -202,6 +214,9 @@ function onKey(event) {
   } else if (event.key === ' ') {
     event.preventDefault()
     draw()
+  } else if (event.key === 'a' || event.key === 'A') {
+    event.preventDefault()
+    autoCollect()
   }
 }
 
@@ -218,6 +233,7 @@ onBeforeUnmount(() => {
 <template>
   <GameShell :game="props.game" @back="$emit('back')">
     <template #actions>
+      <button class="btn btn-sm auto-collect-btn" type="button" :disabled="!canAuto" @click="autoCollect">自动收牌</button>
       <button class="btn btn-sm" type="button" :disabled="!history.length" @click="undo">撤销</button>
       <button class="btn btn-sm" type="button" @click="newGame()">重开</button>
     </template>
@@ -279,7 +295,7 @@ onBeforeUnmount(() => {
         <div class="solitaire-foot">
           <span>{{ state.moves }} 步</span>
           <span>点击选牌，再点目标列；双击收牌</span>
-          <span>空格翻牌 · Z 撤销 · N 重开</span>
+          <span>空格翻牌 · Z 撤销 · A 自动收牌 · N 重开</span>
         </div>
       </section>
 

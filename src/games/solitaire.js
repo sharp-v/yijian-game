@@ -194,3 +194,37 @@ export function moveFoundationToTableau(state, suit, toCol) {
 export function autoCollectFoundation(state, source) {
   return moveToFoundation(state, source)
 }
+
+export function canAutoFinish(state) {
+  if (!state || state.won) return false
+  if (state.stock.length || state.waste.length) return false
+  return state.tableau.every((pile) => pile.every((card) => card.faceUp))
+}
+
+/**
+ * Collect every available tableau top card into its foundation.
+ * Only safe after every remaining card is face up and the stock/waste are empty.
+ */
+export function autoFinishSolitaire(state) {
+  if (!canAutoFinish(state)) return { ok: false, state, moved: 0 }
+  let next = cloneState(state)
+  let moved = 0
+  let guard = 0
+  while (!next.won && guard < 60) {
+    let source = null
+    for (let col = 0; col < next.tableau.length; col += 1) {
+      const card = topCard(next.tableau[col])
+      if (card?.faceUp && canPlaceOnFoundation(card, next.foundations[card.suit])) {
+        source = { type: 'tableau', col, suit: card.suit }
+        break
+      }
+    }
+    if (!source) break
+    const result = moveToFoundation(next, source)
+    if (!result.ok) break
+    next = result.state
+    moved += 1
+    guard += 1
+  }
+  return { ok: moved > 0 || next.won, state: next, moved }
+}

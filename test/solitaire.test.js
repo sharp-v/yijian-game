@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  autoFinishSolitaire,
+  canAutoFinish,
   canPlaceOnFoundation,
   canStackOnTableau,
   createSolitaireDeck,
@@ -94,4 +96,31 @@ test('waste to tableau move', () => {
   assert.equal(moved.ok, true)
   assert.equal(moved.state.waste.length, 0)
   assert.equal(topCard(moved.state.tableau[0]).rank, 6)
+})
+
+test('auto finish only starts when every remaining card is face up', () => {
+  const state = emptyState()
+  state.tableau[0] = [card(1, 's', false, true)]
+  assert.equal(canAutoFinish(state), true)
+  state.stock = [card(5, 's', false, false)]
+  assert.equal(canAutoFinish(state), false)
+  state.stock = []
+  state.tableau[0] = [card(1, 's', false, false)]
+  assert.equal(canAutoFinish(state), false)
+})
+
+test('auto finish collects tableau tops and completes the game', () => {
+  const state = emptyState()
+  for (const [suit, red] of [['s', false], ['h', true], ['c', false], ['d', true]]) {
+    state.foundations[suit] = Array.from({ length: 12 }, (_, index) => card(index + 1, suit, red))
+  }
+  state.tableau[0] = [card(13, 's', false)]
+  state.tableau[1] = [card(13, 'h', true)]
+  state.tableau[2] = [card(13, 'c', false)]
+  state.tableau[3] = [card(13, 'd', true)]
+  const result = autoFinishSolitaire(state)
+  assert.equal(result.ok, true)
+  assert.equal(result.moved, 4)
+  assert.equal(result.state.won, true)
+  assert.equal(Object.values(result.state.foundations).every((pile) => pile.length === 13), true)
 })
