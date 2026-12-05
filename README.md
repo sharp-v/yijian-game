@@ -372,6 +372,7 @@ Capacitor 配置已开启 `server.cleartext` 和 `allowMixedContent`。
 - 麻将、斗地主桌面纹理与内阴影覆盖整块绿毡，手牌区和桌面之间不再出现分隔面板
 - 斗地主记牌器改为右上角浮层（可收起），托管移到底部提示/不要/出牌按钮旁
 - 手机开房入口改名并补充说明：手机通过 P2P 房间码开房，不需要监听本机端口，配对阶段需联网
+- 记牌器剩余牌计算抽成共享纯函数并补测试；单机/联机共用同一浮动组件，修复移动端收起按钮被标题栏遮挡
 
 ## 显示大小与长辈模式
 
@@ -452,10 +453,10 @@ npm run dist       # 需要 electron-builder
 
 | 文件 | 用途 |
 | --- | --- |
-| `release/Yijian-0.4.10-Setup.exe` | Windows NSIS 安装包 |
-| `release/Yijian-0.4.10-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
-| `release/Yijian-0.4.10-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
-| `release/Yijian-0.4.10-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
+| `release/Yijian-0.4.11-Setup.exe` | Windows NSIS 安装包 |
+| `release/Yijian-0.4.11-Portable.zip` | 免安装版，解压后运行 `弈间.exe` |
+| `release/Yijian-0.4.11-Android-debug.apk` | Android 调试签名 APK，可侧载安装 |
+| `release/Yijian-0.4.11-Android-release-dev.apk` | 开发 release keystore 签名 APK，仅验证签名链路 |
 
 Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；免安装版可绕过安装流程。Android APK 使用 Debug 证书签名，可直接侧载测试，不适合直接上架；正式发布需要用 release keystore 重新构建。
 
@@ -477,7 +478,7 @@ Windows 包未做代码签名，首次运行可能出现 SmartScreen 提示；�
 npm test
 ```
 
-目前包含 **116 个规则 / 网络测试**：
+目前包含 **118 个规则 / 网络测试**：
 
 - 五子棋胜负检测、AI 立即取胜 / 堵四、AI 不落已占位置。
 - 中国象棋初始 44 步、马腿 / 象眼 / 炮架、帅将照面、将死判定、记谱、双方 AI 连续对弈。

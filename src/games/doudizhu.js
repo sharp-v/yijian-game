@@ -96,6 +96,26 @@ export function countRanks(cards) {
   return counts
 }
 
+/**
+ * Remaining unseen cards for the Dou Dizhu card counter.
+ * Visible cards are the player's hand, the revealed bottom cards and all plays.
+ */
+export function remainingRankCounts({ hand = [], bottom = [], played = [] } = {}) {
+  const visible = countRanks([...hand, ...bottom, ...played])
+  const totals = {}
+  for (let rank = 3; rank <= 15; rank += 1) totals[rank] = 4
+  totals[16] = 1
+  totals[17] = 1
+  return Object.keys(totals)
+    .map(Number)
+    .sort((a, b) => b - a)
+    .map((rank) => ({
+      rank,
+      label: RANK_LABELS[rank],
+      count: Math.max(0, totals[rank] - (visible[rank] ?? 0)),
+    }))
+}
+
 function isConsecutive(ranks) {
   if (ranks.length < 2) return false
   for (let i = 1; i < ranks.length; i += 1) {

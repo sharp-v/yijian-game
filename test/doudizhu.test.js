@@ -17,6 +17,7 @@ import {
   placeBid,
   placeDouble,
   playCards,
+  remainingRankCounts,
   sortCards,
 } from '../src/games/doudizhu.js'
 
@@ -181,4 +182,26 @@ test('AI difficulty changes doubling conservatism', () => {
   assert.equal(decideDouble(strong, 'normal'), true)
   assert.equal(decideDouble(strong, 'hard'), true)
   assert.ok(decideBid(strong, 0, 'easy') <= 1)
+})
+
+test('card counter counts visible cards by rank', () => {
+  const hand = makeCards([[3], [3, 1]])
+  const bottom = makeCards([[3, 2]])
+  const played = makeCards([[3, 3], [16]])
+  const counts = remainingRankCounts({ hand, bottom, played })
+  const byRank = Object.fromEntries(counts.map((item) => [item.rank, item.count]))
+  assert.equal(byRank[3], 0)
+  assert.equal(byRank[16], 0)
+  assert.equal(byRank[17], 1)
+  assert.equal(byRank[4], 4)
+  assert.equal(byRank[15], 4)
+  assert.equal(counts.reduce((total, item) => total + item.count, 0), 49)
+})
+
+test('empty card counter starts from a full deck', () => {
+  const counts = remainingRankCounts()
+  assert.equal(counts.length, 15)
+  assert.equal(counts.reduce((total, item) => total + item.count, 0), 54)
+  assert.equal(counts[0].rank, 17)
+  assert.equal(counts[counts.length - 1].rank, 3)
 })
