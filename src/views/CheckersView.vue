@@ -749,4 +749,27 @@ onBeforeUnmount(() => {
     width: min(86vw, 430px);
   }
 }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .play-layout {
+    display: block;
+  }
+
+  .play-side {
+    display: none;
+  }
+
+  .checkers-main {
+    padding: 8px;
+  }
+
+  .checkers-board {
+    width: min(100%, calc(100dvh - 175px), 340px);
+    margin: 0 auto;
+  }
+
+  .checkers-foot {
+    display: none;
+  }
+}
 </style>

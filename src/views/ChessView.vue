@@ -620,4 +620,41 @@ onBeforeUnmount(() => {
     font-size: calc((6px) * var(--text-scale, 1));
   }
 }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .play-layout {
+    display: block;
+  }
+
+  .play-side {
+    display: none;
+  }
+
+  .chess-main {
+    padding: 8px;
+  }
+
+  .chess-status {
+    margin-bottom: 4px;
+    padding: 0;
+  }
+
+  .chess-status .eyebrow {
+    display: none;
+  }
+
+  .chess-status strong {
+    font-size: calc((16px) * var(--text-scale, 1));
+    line-height: 1.2;
+  }
+
+  .chess-turn {
+    font-size: calc((8px) * var(--text-scale, 1));
+  }
+
+  .chess-board {
+    width: min(100%, calc(100dvh - 178px), 380px);
+    margin: 0 auto;
+  }
+}
 </style>

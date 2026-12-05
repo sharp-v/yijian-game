@@ -522,4 +522,64 @@ onBeforeUnmount(() => {
     --sol-card-w: clamp(29px, 10vw, 42px);
   }
 }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .play-layout {
+    display: block;
+  }
+
+  .play-side {
+    display: none;
+  }
+
+  .solitaire-main {
+    padding: 8px;
+  }
+
+  .solitaire-toolbar {
+    gap: 5px;
+  }
+
+  .sol-foundation,
+  .sol-waste,
+  .sol-stock {
+    width: 34px;
+    height: 44px;
+  }
+
+  .sol-stock-stack {
+    width: 26px;
+    height: 36px;
+  }
+
+  .sol-stock-label {
+    display: none;
+  }
+
+  .sol-progress {
+    font-size: calc((7px) * var(--text-scale, 1));
+  }
+
+  .solitaire-tableau {
+    height: calc(100dvh - 205px);
+    min-height: 0;
+    gap: 3px;
+  }
+
+  .sol-column {
+    min-height: 0;
+  }
+
+  .sol-column-empty {
+    height: 44px;
+  }
+
+  .sol-card-wrap {
+    --sol-card-w: clamp(22px, 3.4vw, 32px);
+  }
+
+  .solitaire-foot {
+    display: none;
+  }
+}
 </style>
