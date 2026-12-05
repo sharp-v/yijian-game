@@ -1143,3 +1143,18 @@ html[data-allow-zoom='false'] body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Keyboard focus must stay visible on every interactive surface. */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.game-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+:where(button, a):focus:not(:focus-visible) {
+  outline: none;
+}

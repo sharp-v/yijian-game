@@ -1,6 +1,7 @@
 <script setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import TitleBar from './components/TitleBar.vue'
+import GameLoading from './components/GameLoading.vue'
 import HomeView from './views/HomeView.vue'
 import { getGame } from './data/games'
 import { exitMobileFullscreen, requestMobileFullscreen, displayState } from './lib/display'
@@ -11,35 +12,41 @@ import { lanPresence } from './lib/lan-presence'
 
 const LanChat = defineAsyncComponent(() => import('./components/LanChat.vue'))
 
+const gameView = (loader) => defineAsyncComponent({
+  loader,
+  loadingComponent: GameLoading,
+  delay: 120,
+})
+
 const views = {
-  gomoku: defineAsyncComponent(() => import('./views/GomokuView.vue')),
-  xiangqi: defineAsyncComponent(() => import('./views/XiangqiView.vue')),
-  doudizhu: defineAsyncComponent(() => import('./views/DouDizhuView.vue')),
-  mahjong: defineAsyncComponent(() => import('./views/MahjongView.vue')),
-  tetris: defineAsyncComponent(() => import('./views/TetrisView.vue')),
-  breakout: defineAsyncComponent(() => import('./views/BreakoutView.vue')),
-  fifteen: defineAsyncComponent(() => import('./views/FifteenView.vue')),
-  connect4: defineAsyncComponent(() => import('./views/Connect4View.vue')),
-  reversi: defineAsyncComponent(() => import('./views/ReversiView.vue')),
-  space: defineAsyncComponent(() => import('./views/SpaceView.vue')),
-  tictactoe: defineAsyncComponent(() => import('./views/TicTacToeView.vue')),
-  sudoku: defineAsyncComponent(() => import('./views/SudokuView.vue')),
-  whack: defineAsyncComponent(() => import('./views/WhackView.vue')),
-  game2048: defineAsyncComponent(() => import('./views/Game2048View.vue')),
-  snake: defineAsyncComponent(() => import('./views/SnakeView.vue')),
-  memory: defineAsyncComponent(() => import('./views/MemoryView.vue')),
-  minesweeper: defineAsyncComponent(() => import('./views/MinesweeperView.vue')),
-  battleship: defineAsyncComponent(() => import('./views/BattleshipView.vue')),
-  lightsout: defineAsyncComponent(() => import('./views/LightsOutView.vue')),
-  mastermind: defineAsyncComponent(() => import('./views/MastermindView.vue')),
-  pegsolitaire: defineAsyncComponent(() => import('./views/PegSolitaireView.vue')),
-  chess: defineAsyncComponent(() => import('./views/ChessView.vue')),
-  checkers: defineAsyncComponent(() => import('./views/CheckersView.vue')),
-  solitaire: defineAsyncComponent(() => import('./views/SolitaireView.vue')),
-  jigsaw: defineAsyncComponent(() => import('./views/JigsawView.vue')),
-  tank: defineAsyncComponent(() => import('./views/TankView.vue')),
-  rungun: defineAsyncComponent(() => import('./views/RunGunView.vue')),
-  pong: defineAsyncComponent(() => import('./views/PongView.vue')),
+  gomoku: gameView(() => import('./views/GomokuView.vue')),
+  xiangqi: gameView(() => import('./views/XiangqiView.vue')),
+  doudizhu: gameView(() => import('./views/DouDizhuView.vue')),
+  mahjong: gameView(() => import('./views/MahjongView.vue')),
+  tetris: gameView(() => import('./views/TetrisView.vue')),
+  breakout: gameView(() => import('./views/BreakoutView.vue')),
+  fifteen: gameView(() => import('./views/FifteenView.vue')),
+  connect4: gameView(() => import('./views/Connect4View.vue')),
+  reversi: gameView(() => import('./views/ReversiView.vue')),
+  space: gameView(() => import('./views/SpaceView.vue')),
+  tictactoe: gameView(() => import('./views/TicTacToeView.vue')),
+  sudoku: gameView(() => import('./views/SudokuView.vue')),
+  whack: gameView(() => import('./views/WhackView.vue')),
+  game2048: gameView(() => import('./views/Game2048View.vue')),
+  snake: gameView(() => import('./views/SnakeView.vue')),
+  memory: gameView(() => import('./views/MemoryView.vue')),
+  minesweeper: gameView(() => import('./views/MinesweeperView.vue')),
+  battleship: gameView(() => import('./views/BattleshipView.vue')),
+  lightsout: gameView(() => import('./views/LightsOutView.vue')),
+  mastermind: gameView(() => import('./views/MastermindView.vue')),
+  pegsolitaire: gameView(() => import('./views/PegSolitaireView.vue')),
+  chess: gameView(() => import('./views/ChessView.vue')),
+  checkers: gameView(() => import('./views/CheckersView.vue')),
+  solitaire: gameView(() => import('./views/SolitaireView.vue')),
+  jigsaw: gameView(() => import('./views/JigsawView.vue')),
+  tank: gameView(() => import('./views/TankView.vue')),
+  rungun: gameView(() => import('./views/RunGunView.vue')),
+  pong: gameView(() => import('./views/PongView.vue')),
 }
 
 function idFromHash() {
