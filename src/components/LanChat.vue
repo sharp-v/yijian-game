@@ -8,9 +8,11 @@ const draft = ref('')
 const messages = ref([])
 const listRef = ref(null)
 const connected = ref(true)
+const unread = ref(0)
 const seen = new Set()
 let offMessage = null
 let offClosed = null
+let offPeer = null
 let lastSent = 0
 
 const visible = computed(() => Boolean(lanState.mode))
@@ -38,22 +40,28 @@ function messageId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
+function scrollToEnd() {
+  nextTick(() => {
+    if (listRef.value) listRef.value.scrollTop = listRef.value.scrollHeight
+  })
+}
+
 function pushMessage(payload) {
   const text = String(payload?.text ?? '').trim().slice(0, 60)
   const id = String(payload?.id ?? '')
   if (!text || !id || seen.has(id)) return
   seen.add(id)
   if (seen.size > 100) seen.delete(seen.values().next().value)
+  const mine = payload?.name === lanState.selfName
   messages.value.push({
     id,
     text,
     name: String(payload?.name ?? '玩家').slice(0, 16),
-    mine: payload?.name === lanState.selfName,
+    mine,
   })
   if (messages.value.length > 8) messages.value.shift()
-  nextTick(() => {
-    if (listRef.value) listRef.value.scrollTop = listRef.value.scrollHeight
-  })
+  if (!open.value && !mine) unread.value += 1
+  scrollToEnd()
 }
 
 async function send(text) {
@@ -86,15 +94,35 @@ function handleMessage(payload) {
   if (lanState.mode === 'host') lan.send('chat', payload.payload)
 }
 
+function toggleChat() {
+  open.value = !open.value
+  if (open.value) unread.value = 0
+}
+
 function pushSystem(text) {
   messages.value.push({
-    id: `system-${Date.now()}`,
+    id: `system-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     text,
     name: '系统',
     mine: false,
     system: true,
   })
   if (messages.value.length > 8) messages.value.shift()
+  if (!open.value) unread.value += 1
+  scrollToEnd()
+}
+
+function handlePeerEvent(payload) {
+  if (!payload) return
+  if (payload.type === 'joined' && lanState.mode === 'host') {
+    pushSystem(`${payload.name || '玩家'} 加入房间`)
+  } else if (payload.type === 'left') {
+    pushSystem(`${payload.name || '玩家'} 离开房间`)
+  } else if (payload.type === 'spectator-joined') {
+    pushSystem('一名观众加入')
+  } else if (payload.type === 'spectator-left') {
+    pushSystem('一名观众离开')
+  }
 }
 
 function handleClosed() {
@@ -106,20 +134,22 @@ function handleClosed() {
 onMounted(() => {
   offMessage = lan.onMessage(handleMessage)
   offClosed = lan.onClosed(handleClosed)
+  offPeer = lan.onPeer(handlePeerEvent)
 })
 
 onBeforeUnmount(() => {
   offMessage?.()
   offClosed?.()
+  offPeer?.()
 })
 </script>
 
 <template>
   <Teleport to="#app">
     <div v-if="visible" class="lan-chat">
-      <button class="lan-chat-toggle" type="button" :aria-label="open ? '收起聊天' : '联机聊天'" @click="open = !open">
+      <button class="lan-chat-toggle" type="button" :aria-label="open ? '收起聊天' : '联机聊天'" @click="toggleChat">
         {{ open ? '×' : '💬' }}
-        <i v-if="messages.length && !open" class="lan-chat-dot"></i>
+        <i v-if="unread && !open" class="lan-chat-dot">{{ unread > 9 ? '9+' : unread }}</i>
       </button>
 
       <div v-if="open" class="lan-chat-panel">
@@ -180,12 +210,21 @@ onBeforeUnmount(() => {
 
 .lan-chat-dot {
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 8px;
   background: var(--gold);
+  color: #102016;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .lan-chat-panel {
