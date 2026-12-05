@@ -174,6 +174,7 @@ const resultLines = computed(() => {
     { label: '和牌', value: playerName(r.winner) },
     { label: '方式', value: r.selfDraw ? '自摸' : '点炮' },
     { label: '番数', value: `${r.fan} 番` },
+    { label: '番型', value: r.label },
     { label: '庄家', value: playerName(match.value.dealer) },
     { label: '剩余牌墙', value: `${wallCount.value} 张` },
   ]
@@ -837,6 +838,9 @@ function onKeyDown(event) {
   } else if (event.key === 'Escape') {
     selectedId.value = null
     sfx('tick')
+  } else if (event.key === 'h' || event.key === 'H') {
+    event.preventDefault()
+    hintDiscard()
   }
 }
 
@@ -1119,7 +1123,7 @@ onBeforeUnmount(() => {
           <p v-if="variantConfig.scoring === 'guobiao'">采用简化算番：8 番底分 + 自摸、门前清、清一色、混一色、七对、断幺、杠、箭刻等常见番型。</p>
           <p v-if="variantConfig.allowChi">支持吃、碰、明杠、暗杠、补杠；胡 &gt; 杠 &gt; 碰 &gt; 吃。牌墙摸完则流局。</p>
           <p v-else>四川麻将不吃牌，只能碰、杠、胡；胡 &gt; 杠 &gt; 碰。牌墙摸完则流局。</p>
-          <p>选牌后会显示已现/生张/绝张；「提示」会推荐一张弃牌。Enter 打出，Esc 取消选择。</p>
+          <p>选牌后会显示已现/生张/绝张；「提示」会推荐一张弃牌。Enter 打出，Esc 取消，H 提示。</p>
           <p>联机时房主统一校验，手牌只同步给你自己的设备。</p>
         </div>
       </aside>

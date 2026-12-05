@@ -502,6 +502,9 @@ function onKeyDown(event) {
     hintOptions.value = []
     hintIndex.value = -1
     sfx('tick')
+  } else if (event.key === 'h' || event.key === 'H') {
+    event.preventDefault()
+    hint()
   }
 }
 
@@ -767,7 +770,7 @@ onBeforeUnmount(() => {
           <div class="side-card-title"><span>牌桌提示</span><span>TIPS</span></div>
           <p>农民是一队：队友出牌时，通常让队友继续领牌；只有在能一把走完时才抢回牌权。</p>
           <p>炸弹会让本局倍数翻倍，留着关键时候再用。</p>
-          <p>键盘：Enter 出牌，Esc 取消选择；提示可连续点击轮换候选牌型。</p>
+          <p>键盘：Enter 出牌，Esc 取消选择，H 提示；提示可连续点击轮换候选牌型。</p>
         </div>
       </aside>
     </div>
