@@ -7,6 +7,9 @@ import { exitMobileFullscreen, requestMobileFullscreen, displayState } from './l
 import { startGamepad } from './lib/gamepad'
 import { tapFeedback } from './lib/haptics'
 import { localizeGame, localeState } from './lib/i18n'
+import { lanPresence } from './lib/lan-presence'
+
+const LanChat = defineAsyncComponent(() => import('./components/LanChat.vue'))
 
 const views = {
   gomoku: defineAsyncComponent(() => import('./views/GomokuView.vue')),
@@ -116,5 +119,7 @@ onBeforeUnmount(() => {
       />
       <HomeView v-else @open="openGame" />
     </Transition>
+
+    <LanChat v-if="lanPresence.online" />
   </div>
 </template>

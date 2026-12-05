@@ -1,7 +1,8 @@
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import { sha256 } from 'js-sha256'
 import { P2PSession, supportsP2P } from './p2p'
 import { PeerRoom } from './peer-room'
+import { setLanPresence } from './lan-presence'
 
 const api = typeof window !== 'undefined' ? window.yijian?.lan : null
 const hasWebSocket = typeof window !== 'undefined' && typeof WebSocket !== 'undefined'
@@ -26,6 +27,12 @@ export const lanState = reactive({
   spectators: 0,
   error: '',
 })
+
+watch(
+  () => lanState.mode,
+  (mode) => setLanPresence(Boolean(mode)),
+  { immediate: true },
+)
 
 const messageListeners = new Set()
 const peerListeners = new Set()
